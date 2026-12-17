@@ -16,9 +16,9 @@ import type {
  * contract — dedupe by idempotency fingerprint, bounded retry, dead-letter —
  * is identical.
  */
-export class InMemoryWorkerQueue<TPayload extends Record<string, unknown>>
-  implements WorkerQueuePort<TPayload>
-{
+export class InMemoryWorkerQueue<
+  TPayload extends Record<string, unknown>
+> implements WorkerQueuePort<TPayload> {
   private readonly waiting: WorkerJobEnvelope<TPayload>[] = [];
   private readonly deadLetters: WorkerDeadLetterEntry<TPayload>[] = [];
   private readonly seenFingerprints = new Set<string>();

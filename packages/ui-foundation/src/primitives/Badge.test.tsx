@@ -26,12 +26,8 @@ describe("Badge", () => {
   });
 
   it("hides the leading icon from assistive tech", () => {
-    render(
-      <Badge leadingIcon={<span data-testid="icon">●</span>}>Warning</Badge>
-    );
+    render(<Badge leadingIcon={<span data-testid="icon">●</span>}>Warning</Badge>);
     const icon = screen.getByTestId("icon");
-    expect(icon.closest(".nh-badge__icon")?.getAttribute("aria-hidden")).toBe(
-      "true"
-    );
+    expect(icon.closest(".nh-badge__icon")?.getAttribute("aria-hidden")).toBe("true");
   });
 });

@@ -1,9 +1,4 @@
-import {
-  CTASection,
-  FAQAccordion,
-  HeroBlock,
-  TrustBar
-} from "@nelyohealth/ui-foundation";
+import { CTASection, FAQAccordion, HeroBlock, TrustBar } from "@nelyohealth/ui-foundation";
 import { Accessibility, Contrast, Keyboard, Sparkles } from "lucide-react";
 import { marketingMetadata } from "../../src/lib/seo";
 

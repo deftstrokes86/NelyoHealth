@@ -66,7 +66,11 @@ const ActionCard = ({ spec, index, visible, reduced }: ActionCardProps) => {
       className="nh-final-cta__card"
       initial={reduced ? false : { opacity: 0, y: 18 }}
       animate={
-        reduced ? { opacity: 1, y: 0 } : shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }
+        reduced
+          ? { opacity: 1, y: 0 }
+          : shouldAnimate
+            ? { opacity: 1, y: 0 }
+            : { opacity: 0, y: 18 }
       }
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1], delay: 0.08 * index }}
     >
@@ -111,7 +115,11 @@ export const FinalCtaSection = () => {
           className="nh-final-cta__container"
           initial={reducedMotion ? false : { opacity: 0, y: 18 }}
           animate={
-            reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }
+            reducedMotion
+              ? { opacity: 1, y: 0 }
+              : visible
+                ? { opacity: 1, y: 0 }
+                : { opacity: 0, y: 18 }
           }
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         >

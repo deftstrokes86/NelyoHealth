@@ -1,9 +1,4 @@
-import {
-  CTASection,
-  HeroBlock,
-  LegalNoticeStrip,
-  StorySection
-} from "@nelyohealth/ui-foundation";
+import { CTASection, HeroBlock, LegalNoticeStrip, StorySection } from "@nelyohealth/ui-foundation";
 import { marketingMetadata } from "../../src/lib/seo";
 
 export const metadata = marketingMetadata("for-hospitals", "/hospitals");
@@ -22,7 +17,10 @@ export default function HospitalsPage() {
         secondaryCtaHref="/faq"
         illustrationId="hero-organization-partnership"
       />
-      <LegalNoticeStrip noticeId="marketing-segment-hospitals.scope.caveat" approvalStatus="draft" />
+      <LegalNoticeStrip
+        noticeId="marketing-segment-hospitals.scope.caveat"
+        approvalStatus="draft"
+      />
       <StorySection
         headlineId="marketing-segment-hospitals.story.a.headline"
         bodyId="marketing-segment-hospitals.story.a.body"

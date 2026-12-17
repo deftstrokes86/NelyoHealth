@@ -6,28 +6,35 @@
  * DTO field-by-field (allowlist construction) so a server-side object can never
  * leak internal fields (sourceEventRef, organizationRef, patientRef) by spread.
  */
-export type TimelineResourceDomainDto = "appointment" | "consultation" | "medication" | "lab" | "clinical-record" | "document" | "message";
+export type TimelineResourceDomainDto =
+  | "appointment"
+  | "consultation"
+  | "medication"
+  | "lab"
+  | "clinical-record"
+  | "document"
+  | "message";
 export interface TimelineEntryDto {
-    entryId: string;
-    resourceDomain: TimelineResourceDomainDto;
-    entryType: string;
-    aggregateRef: string;
-    occurredAt: string;
+  entryId: string;
+  resourceDomain: TimelineResourceDomainDto;
+  entryType: string;
+  aggregateRef: string;
+  occurredAt: string;
 }
 export interface TimelinePageDto {
-    entries: TimelineEntryDto[];
-    /** Opaque keyset cursor for the next (older) page; null when exhausted. */
-    nextCursor: string | null;
+  entries: TimelineEntryDto[];
+  /** Opaque keyset cursor for the next (older) page; null when exhausted. */
+  nextCursor: string | null;
 }
 export interface ReadTimelineQueryDto {
-    limit?: number;
-    cursor?: string;
+  limit?: number;
+  cursor?: string;
 }
 export declare function createTimelineEntryDto(fields: {
-    entryId: string;
-    resourceDomain: TimelineResourceDomainDto;
-    entryType: string;
-    aggregateRef: string;
-    occurredAt: string;
+  entryId: string;
+  resourceDomain: TimelineResourceDomainDto;
+  entryType: string;
+  aggregateRef: string;
+  occurredAt: string;
 }): TimelineEntryDto;
 //# sourceMappingURL=timeline.d.ts.map

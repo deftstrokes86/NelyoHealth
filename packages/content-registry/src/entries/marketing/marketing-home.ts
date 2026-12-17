@@ -114,11 +114,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "See the coordination in your context",
     "Book a walkthrough tailored to the role you play in care."
   ),
-  e(
-    "ecosystem.node.doctor.title",
-    "Doctor",
-    "Diagnose. Treat. Follow up."
-  ),
+  e("ecosystem.node.doctor.title", "Doctor", "Diagnose. Treat. Follow up."),
   e(
     "ecosystem.node.doctor.body",
     "The clinician's role",
@@ -154,11 +150,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "The laboratory's role",
     "Diagnostic orders arrive with indication and consent attached. Results return to the ordering clinician automatically — the platform alerts the clinician the moment a result is signed off."
   ),
-  e(
-    "ecosystem.node.caregiver.title",
-    "Caregiver",
-    "Support a loved one's care on approved terms."
-  ),
+  e("ecosystem.node.caregiver.title", "Caregiver", "Support a loved one's care on approved terms."),
   e(
     "ecosystem.node.caregiver.body",
     "The caregiver's role",
@@ -174,21 +166,13 @@ export const marketingHomeEntries: ContentEntry[] = [
     "The employer's role",
     "Population-level coverage, eligibility, and uptake reporting — never individual clinical detail. The line between commercial data and clinical data is enforced in code, not policy."
   ),
-  e(
-    "ecosystem.node.hmo.title",
-    "HMO",
-    "Coordinate covered care without overriding the clinician."
-  ),
+  e("ecosystem.node.hmo.title", "HMO", "Coordinate covered care without overriding the clinician."),
   e(
     "ecosystem.node.hmo.body",
     "The HMO's role",
     "Authorisations, utilisation reporting, plan boundary decisions. Coverage runs alongside clinical judgment — never overrides it, and never gates emergency care."
   ),
-  e(
-    "ecosystem.node.family.title",
-    "Family",
-    "Stay in the loop — only where you've been invited."
-  ),
+  e("ecosystem.node.family.title", "Family", "Stay in the loop — only where you've been invited."),
   e(
     "ecosystem.node.family.body",
     "Family visibility",
@@ -287,7 +271,7 @@ export const marketingHomeEntries: ContentEntry[] = [
   e(
     "journey.headline",
     "One journey. Every step connected.",
-    "Chosen over \"From your first symptom to feeling better\" — pays off the disconnection theme from Section 2 and the coordination theme from Section 3."
+    'Chosen over "From your first symptom to feeling better" — pays off the disconnection theme from Section 2 and the coordination theme from Section 3.'
   ),
   e(
     "journey.body",
@@ -304,11 +288,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "You notice something isn't right.",
     "A headache that won't go away. A persistent cough. Your child develops a fever. Instead of guessing or waiting, you decide to seek help."
   ),
-  e(
-    "journey.step1.cta",
-    "Start your care journey",
-    "Step 1 CTA — routes to account creation."
-  ),
+  e("journey.step1.cta", "Start your care journey", "Step 1 CTA — routes to account creation."),
   e(
     "journey.step2.headline",
     "Understand what might be happening.",
@@ -334,11 +314,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Meet the right healthcare professional.",
     "You're connected with a licensed healthcare provider who reviews your symptoms, medical history, and previous records before your consultation begins."
   ),
-  e(
-    "journey.step3.cta",
-    "Talk to a clinician",
-    "Step 3 CTA — routes to the doctors segment page."
-  ),
+  e("journey.step3.cta", "Talk to a clinician", "Step 3 CTA — routes to the doctors segment page."),
   e(
     "journey.step4.headline",
     "Your care continues — not your paperwork.",
@@ -349,11 +325,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Your care continues — not your paperwork.",
     "Prescriptions, referrals, and laboratory requests are shared securely with the right providers. You don't need to carry paper files between appointments."
   ),
-  e(
-    "journey.step4.cta",
-    "Continue your care",
-    "Step 4 CTA — routes to account creation."
-  ),
+  e("journey.step4.cta", "Continue your care", "Step 4 CTA — routes to account creation."),
   e(
     "journey.step5.headline",
     "Complete your tests and treatment.",
@@ -379,11 +351,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Stay connected after your appointment.",
     "Recovery doesn't stop when the consultation ends. You'll receive reminders, follow-up care, and ongoing support to help you stay on track."
   ),
-  e(
-    "journey.step6.cta",
-    "Stay on track",
-    "Step 6 CTA — routes to account creation."
-  ),
+  e("journey.step6.cta", "Stay on track", "Step 6 CTA — routes to account creation."),
   e(
     "journey.step7.headline",
     "Your care circle stays informed.",
@@ -394,26 +362,18 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Your care circle stays informed.",
     "With your permission, family members or caregivers can receive updates and help support your recovery. It's perfect for elderly parents, children, or loved ones living independently."
   ),
-  e(
-    "journey.step7.cta",
-    "Invite family",
-    "Step 7 CTA — routes to the family plans page."
-  ),
+  e("journey.step7.cta", "Invite family", "Step 7 CTA — routes to the family plans page."),
   e(
     "journey.step8.headline",
     "Every step becomes part of your story.",
-    "Step 8 of 8. Closes the loop back to \"one connected record\" from the homepage hero."
+    'Step 8 of 8. Closes the loop back to "one connected record" from the homepage hero.'
   ),
   e(
     "journey.step8.body",
     "Every step becomes part of your story.",
     "Your consultations, prescriptions, laboratory results, and treatment history are securely organised into one continuous health record — ready whenever you need care again."
   ),
-  e(
-    "journey.step8.cta",
-    "View your health journey",
-    "Step 8 CTA — routes to account creation."
-  ),
+  e("journey.step8.cta", "View your health journey", "Step 8 CTA — routes to account creation."),
   e(
     "journey.transition.headline",
     "Healthcare works better when everyone works together.",
@@ -429,11 +389,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Explore the people behind your care",
     "Closing panel CTA. Anchors down to Section 5, the AI trust section, which explains who stays responsible for care."
   ),
-  e(
-    "ai.eyebrow",
-    "Artificial Intelligence",
-    "Section 5 eyebrow."
-  ),
+  e("ai.eyebrow", "Artificial Intelligence", "Section 5 eyebrow."),
   e(
     "ai.headline",
     "Technology should make healthcare feel more human.",
@@ -454,21 +410,9 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Helping patients feel informed",
     "Before every consultation, AI can help organise symptoms, prepare medical information, and explain care plans in clear, everyday language. It helps patients feel prepared — not overwhelmed."
   ),
-  e(
-    "ai.group1.bullet1",
-    "Organises symptoms before appointments",
-    "Group 1, bullet 1."
-  ),
-  e(
-    "ai.group1.bullet2",
-    "Explains medical information in simpler language",
-    "Group 1, bullet 2."
-  ),
-  e(
-    "ai.group1.bullet3",
-    "Sends reminders for medications and follow-ups",
-    "Group 1, bullet 3."
-  ),
+  e("ai.group1.bullet1", "Organises symptoms before appointments", "Group 1, bullet 1."),
+  e("ai.group1.bullet2", "Explains medical information in simpler language", "Group 1, bullet 2."),
+  e("ai.group1.bullet3", "Sends reminders for medications and follow-ups", "Group 1, bullet 3."),
   e(
     "ai.group2.headline",
     "Helping clinicians focus on care",
@@ -479,21 +423,13 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Helping clinicians focus on care",
     "Healthcare professionals should spend their time listening, diagnosing, and treating patients — not searching through records or repeating documentation. AI helps organise information so clinicians can focus on delivering better care."
   ),
-  e(
-    "ai.group2.bullet1",
-    "Summarises previous consultations",
-    "Group 2, bullet 1."
-  ),
+  e("ai.group2.bullet1", "Summarises previous consultations", "Group 2, bullet 1."),
   e(
     "ai.group2.bullet2",
     "Highlights allergies, medications, and test results",
     "Group 2, bullet 2."
   ),
-  e(
-    "ai.group2.bullet3",
-    "Reduces repetitive documentation",
-    "Group 2, bullet 3."
-  ),
+  e("ai.group2.bullet3", "Reduces repetitive documentation", "Group 2, bullet 3."),
   e(
     "ai.group3.headline",
     "Helping healthcare work together",
@@ -504,21 +440,9 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Helping healthcare work together",
     "Healthcare involves many people — doctors, laboratories, pharmacies, caregivers, hospitals. AI helps the right information reach the right people at the right time, making every step feel connected."
   ),
-  e(
-    "ai.group3.bullet1",
-    "Coordinates referrals",
-    "Group 3, bullet 1."
-  ),
-  e(
-    "ai.group3.bullet2",
-    "Keeps care teams updated",
-    "Group 3, bullet 2."
-  ),
-  e(
-    "ai.group3.bullet3",
-    "Supports continuity of care",
-    "Group 3, bullet 3."
-  ),
+  e("ai.group3.bullet1", "Coordinates referrals", "Group 3, bullet 1."),
+  e("ai.group3.bullet2", "Keeps care teams updated", "Group 3, bullet 2."),
+  e("ai.group3.bullet3", "Supports continuity of care", "Group 3, bullet 3."),
   e(
     "ai.trust.headline",
     "People make healthcare. AI helps them do it better.",
@@ -529,26 +453,10 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Every decision remains a licensed professional's responsibility.",
     "Every diagnosis, prescription, and treatment decision on NelyoHealth remains the responsibility of licensed healthcare professionals. Artificial intelligence simply helps organise information, reduce administrative work, and improve communication across the healthcare journey."
   ),
-  e(
-    "ai.trust.badge1",
-    "Licensed clinicians make every medical decision.",
-    "Trust badge 1 of 4."
-  ),
-  e(
-    "ai.trust.badge2",
-    "AI supports care. It never replaces doctors.",
-    "Trust badge 2 of 4."
-  ),
-  e(
-    "ai.trust.badge3",
-    "Patient information stays private and secure.",
-    "Trust badge 3 of 4."
-  ),
-  e(
-    "ai.trust.badge4",
-    "Human oversight at every stage.",
-    "Trust badge 4 of 4."
-  ),
+  e("ai.trust.badge1", "Licensed clinicians make every medical decision.", "Trust badge 1 of 4."),
+  e("ai.trust.badge2", "AI supports care. It never replaces doctors.", "Trust badge 2 of 4."),
+  e("ai.trust.badge3", "Patient information stays private and secure.", "Trust badge 3 of 4."),
+  e("ai.trust.badge4", "Human oversight at every stage.", "Trust badge 4 of 4."),
   e(
     "ai.cta.primary",
     "See how connected care works",
@@ -559,15 +467,11 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Learn how we protect your data",
     "Section 5 secondary CTA — routes to the privacy overview page."
   ),
-  e(
-    "solutions.eyebrow",
-    "Solutions",
-    "Section 6 eyebrow."
-  ),
+  e("solutions.eyebrow", "Solutions", "Section 6 eyebrow."),
   e(
     "solutions.headline",
     "One platform. Built for everyone involved in healthcare.",
-    "Chosen over \"Whoever you are in healthcare, you belong here\" — states the section's claim plainly and pairs with the \"One journey\" headline from Section 4."
+    'Chosen over "Whoever you are in healthcare, you belong here" — states the section\'s claim plainly and pairs with the "One journey" headline from Section 4.'
   ),
   e(
     "solutions.body",
@@ -599,7 +503,11 @@ export const marketingHomeEntries: ContentEntry[] = [
   ),
   e("solutions.patients.benefit1", "Book consultations", "Patients, benefit 1."),
   e("solutions.patients.benefit2", "Access one complete health record", "Patients, benefit 2."),
-  e("solutions.patients.benefit3", "Receive prescriptions and lab requests digitally", "Patients, benefit 3."),
+  e(
+    "solutions.patients.benefit3",
+    "Receive prescriptions and lab requests digitally",
+    "Patients, benefit 3."
+  ),
   e("solutions.patients.benefit4", "Get reminders and follow-up support", "Patients, benefit 4."),
   e(
     "solutions.patients.cta",
@@ -625,11 +533,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Join as a healthcare professional",
     "Tab 2 primary CTA — routes to the partner contact form."
   ),
-  e(
-    "solutions.hospitals.headline",
-    "Coordinate care beyond your walls.",
-    "Tab 3 of 8: Hospitals."
-  ),
+  e("solutions.hospitals.headline", "Coordinate care beyond your walls.", "Tab 3 of 8: Hospitals."),
   e(
     "solutions.hospitals.body",
     "Coordinate care beyond your walls",
@@ -733,7 +637,11 @@ export const marketingHomeEntries: ContentEntry[] = [
   e("solutions.diaspora.benefit1", "Book care remotely", "Diaspora families, benefit 1."),
   e("solutions.diaspora.benefit2", "Follow treatment progress", "Diaspora families, benefit 2."),
   e("solutions.diaspora.benefit3", "Stay informed", "Diaspora families, benefit 3."),
-  e("solutions.diaspora.benefit4", "Support loved ones confidently", "Diaspora families, benefit 4."),
+  e(
+    "solutions.diaspora.benefit4",
+    "Support loved ones confidently",
+    "Diaspora families, benefit 4."
+  ),
   e(
     "solutions.diaspora.cta",
     "Care for family in Nigeria",
@@ -754,76 +662,36 @@ export const marketingHomeEntries: ContentEntry[] = [
     "See why people trust NelyoHealth",
     "Closing panel CTA — routes to the trust and safety page, since no in-page trust section exists yet on the homepage."
   ),
-  e(
-    "family-abroad.eyebrow",
-    "For Nigerians Abroad",
-    "Section 7 eyebrow."
-  ),
+  e("family-abroad.eyebrow", "For Nigerians Abroad", "Section 7 eyebrow."),
   e(
     "family-abroad.headline",
     "Take care of home, wherever life takes you.",
-    "Chosen over \"Because caring for family shouldn't depend on your location\" — the stronger, more affirmative emotional beat to close on."
+    'Chosen over "Because caring for family shouldn\'t depend on your location" — the stronger, more affirmative emotional beat to close on.'
   ),
   e(
     "family-abroad.body",
     "Living abroad doesn't stop you from worrying about the people you love.",
     "Living abroad doesn't stop you from worrying about the people you love. When a parent feels unwell, you're often left coordinating care through phone calls, messages, and relatives — without knowing exactly what's happening. NelyoHealth helps you stay connected to your family's healthcare journey, even when you're thousands of miles away."
   ),
-  e(
-    "family-abroad.story.title",
-    "A familiar moment.",
-    "Highlighted story panel title."
-  ),
-  e(
-    "family-abroad.story.line1",
-    "It's 2:15 a.m.",
-    "Story line 1 of 9."
-  ),
-  e(
-    "family-abroad.story.line2",
-    "Your phone rings.",
-    "Story line 2 of 9."
-  ),
-  e(
-    "family-abroad.story.line3",
-    "Your mother isn't feeling well.",
-    "Story line 3 of 9."
-  ),
-  e(
-    "family-abroad.story.line4",
-    "You immediately begin making calls.",
-    "Story line 4 of 9."
-  ),
-  e(
-    "family-abroad.story.line5",
-    "You ask neighbours for updates.",
-    "Story line 5 of 9."
-  ),
-  e(
-    "family-abroad.story.line6",
-    "You wonder whether she has seen a doctor.",
-    "Story line 6 of 9."
-  ),
+  e("family-abroad.story.title", "A familiar moment.", "Highlighted story panel title."),
+  e("family-abroad.story.line1", "It's 2:15 a.m.", "Story line 1 of 9."),
+  e("family-abroad.story.line2", "Your phone rings.", "Story line 2 of 9."),
+  e("family-abroad.story.line3", "Your mother isn't feeling well.", "Story line 3 of 9."),
+  e("family-abroad.story.line4", "You immediately begin making calls.", "Story line 4 of 9."),
+  e("family-abroad.story.line5", "You ask neighbours for updates.", "Story line 5 of 9."),
+  e("family-abroad.story.line6", "You wonder whether she has seen a doctor.", "Story line 6 of 9."),
   e(
     "family-abroad.story.line7",
     "You worry if she remembered her medication.",
     "Story line 7 of 9."
   ),
-  e(
-    "family-abroad.story.line8",
-    "You hope someone is keeping you informed.",
-    "Story line 8 of 9."
-  ),
+  e("family-abroad.story.line8", "You hope someone is keeping you informed.", "Story line 8 of 9."),
   e(
     "family-abroad.story.line9",
     "No one should have to coordinate healthcare this way.",
     "Story line 9 of 9 — the turn, sets up the feature highlights that follow."
   ),
-  e(
-    "family-abroad.card1.headline",
-    "Book healthcare from anywhere.",
-    "Card 1 of 6."
-  ),
+  e("family-abroad.card1.headline", "Book healthcare from anywhere.", "Card 1 of 6."),
   e(
     "family-abroad.card1.body",
     "Book healthcare from anywhere",
@@ -839,41 +707,25 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Stay informed with permission",
     "Receive updates about appointments and progress only when your family member chooses to share them."
   ),
-  e(
-    "family-abroad.card3.headline",
-    "Support ongoing care.",
-    "Card 3 of 6."
-  ),
+  e("family-abroad.card3.headline", "Support ongoing care.", "Card 3 of 6."),
   e(
     "family-abroad.card3.body",
     "Support ongoing care",
     "Help loved ones stay on track with medications, follow-up appointments, and long-term treatment plans."
   ),
-  e(
-    "family-abroad.card4.headline",
-    "Trusted healthcare network.",
-    "Card 4 of 6."
-  ),
+  e("family-abroad.card4.headline", "Trusted healthcare network.", "Card 4 of 6."),
   e(
     "family-abroad.card4.body",
     "Trusted healthcare network",
     "Connect your family with verified doctors, hospitals, pharmacies, and laboratories across the NelyoHealth ecosystem."
   ),
-  e(
-    "family-abroad.card5.headline",
-    "One healthcare history.",
-    "Card 5 of 6."
-  ),
+  e("family-abroad.card5.headline", "One healthcare history.", "Card 5 of 6."),
   e(
     "family-abroad.card5.body",
     "One healthcare history",
     "Medical records stay organised, making future consultations easier and reducing the need to repeat medical information."
   ),
-  e(
-    "family-abroad.card6.headline",
-    "Peace of mind.",
-    "Card 6 of 6."
-  ),
+  e("family-abroad.card6.headline", "Peace of mind.", "Card 6 of 6."),
   e(
     "family-abroad.card6.body",
     "Peace of mind",
@@ -903,15 +755,11 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Learn how family care works",
     "Section 7 secondary CTA — routes to the diaspora segment page."
   ),
-  e(
-    "trust-safety.eyebrow",
-    "Trust & Safety",
-    "Section 8 eyebrow."
-  ),
+  e("trust-safety.eyebrow", "Trust & Safety", "Section 8 eyebrow."),
   e(
     "trust-safety.headline",
     "Healthcare begins with trust.",
-    "Chosen over \"Every decision we make starts with protecting yours\" — plainer and pairs with the section's closing line, \"Trust isn't a feature. It's the foundation.\""
+    'Chosen over "Every decision we make starts with protecting yours" — plainer and pairs with the section\'s closing line, "Trust isn\'t a feature. It\'s the foundation."'
   ),
   e(
     "trust-safety.body",
@@ -933,11 +781,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Patient-controlled access and role-based permissions.",
     "Access follows your care team, not the other way round. A pharmacist sees what's needed to fill a prescription. A laboratory sees what's needed to run a test. Nobody sees more than their role requires, and every access is logged against your record."
   ),
-  e(
-    "trust-safety.card2.headline",
-    "Your consent comes first.",
-    "Card 2 of 6. Icon: UserCheck."
-  ),
+  e("trust-safety.card2.headline", "Your consent comes first.", "Card 2 of 6. Icon: UserCheck."),
   e(
     "trust-safety.card2.body",
     "Your consent comes first.",
@@ -963,11 +807,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Licence checks, identity checks, and ongoing standards.",
     "Before a clinician can practise on NelyoHealth, we verify their licence, confirm their identity, and check they're in good standing. That verification doesn't stop at onboarding — it continues for as long as they practise on the platform."
   ),
-  e(
-    "trust-safety.card4.headline",
-    "Secure by design.",
-    "Card 4 of 6. Icon: LockKeyhole."
-  ),
+  e("trust-safety.card4.headline", "Secure by design.", "Card 4 of 6. Icon: LockKeyhole."),
   e(
     "trust-safety.card4.body",
     "Secure by design.",
@@ -978,11 +818,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Encrypted in transit and at rest.",
     "Your records are encrypted both while they're being sent and while they're stored — so the same protection applies whether a doctor is reviewing your chart or your data is simply sitting safely in our systems."
   ),
-  e(
-    "trust-safety.card5.headline",
-    "Clinical governance.",
-    "Card 5 of 6. Icon: HeartHandshake."
-  ),
+  e("trust-safety.card5.headline", "Clinical governance.", "Card 5 of 6. Icon: HeartHandshake."),
   e(
     "trust-safety.card5.body",
     "Clinical governance.",
@@ -993,11 +829,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "A governance framework behind every consultation.",
     "A clinical governance framework sits behind every consultation — covering how clinicians are onboarded, how quality is monitored, and how concerns are raised and resolved. It's the structure that keeps care accountable."
   ),
-  e(
-    "trust-safety.card6.headline",
-    "Built for Nigeria.",
-    "Card 6 of 6. Icon: Shield."
-  ),
+  e("trust-safety.card6.headline", "Built for Nigeria.", "Card 6 of 6. Icon: Shield."),
   e(
     "trust-safety.card6.body",
     "Built for Nigeria.",
@@ -1043,76 +875,28 @@ export const marketingHomeEntries: ContentEntry[] = [
     "You decide who can access your records.",
     "You decide who can access your records. You control whether family members receive updates. You can review and manage your permissions whenever you choose."
   ),
-  e(
-    "trust-safety.metric1.value",
-    "100%",
-    "Trust metric 1 of 4 — value."
-  ),
+  e("trust-safety.metric1.value", "100%", "Trust metric 1 of 4 — value."),
   e(
     "trust-safety.metric1.label",
     "Licensed clinicians verified before joining",
     "Trust metric 1 of 4 — label."
   ),
-  e(
-    "trust-safety.metric2.value",
-    "100%",
-    "Trust metric 2 of 4 — value."
-  ),
-  e(
-    "trust-safety.metric2.label",
-    "Patient-controlled consent",
-    "Trust metric 2 of 4 — label."
-  ),
-  e(
-    "trust-safety.metric3.value",
-    "24/7",
-    "Trust metric 3 of 4 — value."
-  ),
-  e(
-    "trust-safety.metric3.label",
-    "Security monitoring",
-    "Trust metric 3 of 4 — label."
-  ),
-  e(
-    "trust-safety.metric4.value",
-    "End-to-end",
-    "Trust metric 4 of 4 — value."
-  ),
-  e(
-    "trust-safety.metric4.label",
-    "Encrypted communication",
-    "Trust metric 4 of 4 — label."
-  ),
+  e("trust-safety.metric2.value", "100%", "Trust metric 2 of 4 — value."),
+  e("trust-safety.metric2.label", "Patient-controlled consent", "Trust metric 2 of 4 — label."),
+  e("trust-safety.metric3.value", "24/7", "Trust metric 3 of 4 — value."),
+  e("trust-safety.metric3.label", "Security monitoring", "Trust metric 3 of 4 — label."),
+  e("trust-safety.metric4.value", "End-to-end", "Trust metric 4 of 4 — value."),
+  e("trust-safety.metric4.label", "Encrypted communication", "Trust metric 4 of 4 — label."),
   e(
     "trust-safety.final.headline",
     "Trust isn't a feature. It's the foundation.",
     "Final trust statement headline — closes the homepage narrative."
   ),
-  e(
-    "trust-safety.final.line1",
-    "Every consultation.",
-    "Final statement, line 1 of 6."
-  ),
-  e(
-    "trust-safety.final.line2",
-    "Every prescription.",
-    "Final statement, line 2 of 6."
-  ),
-  e(
-    "trust-safety.final.line3",
-    "Every laboratory result.",
-    "Final statement, line 3 of 6."
-  ),
-  e(
-    "trust-safety.final.line4",
-    "Every conversation.",
-    "Final statement, line 4 of 6."
-  ),
-  e(
-    "trust-safety.final.line5",
-    "Every piece of information.",
-    "Final statement, line 5 of 6."
-  ),
+  e("trust-safety.final.line1", "Every consultation.", "Final statement, line 1 of 6."),
+  e("trust-safety.final.line2", "Every prescription.", "Final statement, line 2 of 6."),
+  e("trust-safety.final.line3", "Every laboratory result.", "Final statement, line 3 of 6."),
+  e("trust-safety.final.line4", "Every conversation.", "Final statement, line 4 of 6."),
+  e("trust-safety.final.line5", "Every piece of information.", "Final statement, line 5 of 6."),
   e(
     "trust-safety.final.line6",
     "Protected with the same care we expect for our own families.",
@@ -1131,7 +915,7 @@ export const marketingHomeEntries: ContentEntry[] = [
   e(
     "faq-conversation.eyebrow",
     "Questions",
-    "Homepage FAQ section eyebrow (design brief calls this \"Section 11\"; placed directly after Trust & Safety per instruction)."
+    'Homepage FAQ section eyebrow (design brief calls this "Section 11"; placed directly after Trust & Safety per instruction).'
   ),
   e(
     "faq-conversation.headline",
@@ -1193,11 +977,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Yes, where clinically appropriate.",
     "Yes, where clinically appropriate. Licensed healthcare professionals can issue digital prescriptions during your consultation. Participating pharmacies on the platform can securely receive and fulfil those prescriptions in accordance with applicable regulations."
   ),
-  e(
-    "faq-conversation.q6.question",
-    "What if I need laboratory tests?",
-    "Question 6 of 12."
-  ),
+  e("faq-conversation.q6.question", "What if I need laboratory tests?", "Question 6 of 12."),
   e(
     "faq-conversation.q6.answer",
     "If your clinician recommends laboratory tests, participating laboratories can receive your request digitally.",
@@ -1223,11 +1003,7 @@ export const marketingHomeEntries: ContentEntry[] = [
     "Yes.",
     "Yes. Employers can offer NelyoHealth as part of their employee wellbeing programme, giving staff easier access to consultations, coordinated healthcare services, and ongoing support."
   ),
-  e(
-    "faq-conversation.q9.question",
-    "Can I use my HMO?",
-    "Question 9 of 12."
-  ),
+  e("faq-conversation.q9.question", "Can I use my HMO?", "Question 9 of 12."),
   e(
     "faq-conversation.q9.answer",
     "Where supported, eligible HMOs can integrate with NelyoHealth.",
@@ -1243,21 +1019,13 @@ export const marketingHomeEntries: ContentEntry[] = [
     "No.",
     "No. NelyoHealth is not a replacement for hospitals, clinics, or your regular healthcare providers. It is designed to connect everyone involved in your care so your healthcare experience becomes more coordinated and less stressful."
   ),
-  e(
-    "faq-conversation.q11.question",
-    "What happens during an emergency?",
-    "Question 11 of 12."
-  ),
+  e("faq-conversation.q11.question", "What happens during an emergency?", "Question 11 of 12."),
   e(
     "faq-conversation.q11.answer",
     "NelyoHealth is not an emergency response service.",
     "NelyoHealth is not an emergency response service. If you or someone else is experiencing a medical emergency, contact your local emergency services or go to the nearest emergency department immediately. When appropriate, NelyoHealth can support follow-up care after the emergency has been treated."
   ),
-  e(
-    "faq-conversation.q12.question",
-    "How much does NelyoHealth cost?",
-    "Question 12 of 12."
-  ),
+  e("faq-conversation.q12.question", "How much does NelyoHealth cost?", "Question 12 of 12."),
   e(
     "faq-conversation.q12.answer",
     "Creating an account is free.",
@@ -1291,7 +1059,7 @@ export const marketingHomeEntries: ContentEntry[] = [
   e(
     "final-cta.headline",
     "Healthcare works better when everyone stays connected.",
-    "Chosen over \"A better healthcare experience begins with one decision\" — closes the loop on the connection theme running through the whole homepage, without introducing decision pressure."
+    'Chosen over "A better healthcare experience begins with one decision" — closes the loop on the connection theme running through the whole homepage, without introducing decision pressure.'
   ),
   e(
     "final-cta.body",

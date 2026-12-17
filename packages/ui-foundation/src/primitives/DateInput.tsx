@@ -3,8 +3,7 @@ import { forwardRef } from "react";
 
 export type DateInputVariant = "default" | "error" | "success";
 
-export interface DateInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+export interface DateInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   variant?: DateInputVariant;
 }
 

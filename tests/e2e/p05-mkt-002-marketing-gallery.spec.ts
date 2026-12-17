@@ -39,37 +39,25 @@ test.describe("P05-MKT-002 marketing gallery", () => {
     page
   }) => {
     await page.goto("/_gallery/marketing/emergency-ribbon");
-    await expect(
-      page.locator('[data-motion-profile="SAFETY-IMMEDIATE"]').first()
-    ).toBeVisible();
+    await expect(page.locator('[data-motion-profile="SAFETY-IMMEDIATE"]').first()).toBeVisible();
   });
 
   test("hero-block gallery renders all five variants", async ({ page }) => {
     await page.goto("/_gallery/marketing/hero-block");
     await expect(page.locator('[data-variant="universal"]').first()).toBeVisible();
     await expect(page.locator('[data-variant="patient"]').first()).toBeVisible();
-    await expect(
-      page.locator('[data-variant="family-diaspora"]').first()
-    ).toBeVisible();
+    await expect(page.locator('[data-variant="family-diaspora"]').first()).toBeVisible();
     await expect(page.locator('[data-variant="provider"]').first()).toBeVisible();
-    await expect(
-      page.locator('[data-variant="organization"]').first()
-    ).toBeVisible();
+    await expect(page.locator('[data-variant="organization"]').first()).toBeVisible();
   });
 
-  test("theme-toggle mutates data-theme on the document root", async ({
-    page
-  }) => {
+  test("theme-toggle mutates data-theme on the document root", async ({ page }) => {
     await page.goto("/_gallery/marketing/theme-toggle");
     const toggle = page.locator(".nh-gallery__stage .nh-theme-toggle").first();
     await toggle.click();
-    const first = await page.evaluate(() =>
-      document.documentElement.getAttribute("data-theme")
-    );
+    const first = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
     await toggle.click();
-    const second = await page.evaluate(() =>
-      document.documentElement.getAttribute("data-theme")
-    );
+    const second = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
     expect(first).not.toEqual(second);
   });
 
@@ -84,9 +72,7 @@ test.describe("P05-MKT-002 marketing gallery", () => {
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("illustration-slot gallery lists every registered id", async ({
-    page
-  }) => {
+  test("illustration-slot gallery lists every registered id", async ({ page }) => {
     await page.goto("/_gallery/marketing/illustration-slot");
     const items = page.locator(".nh-illustration-gallery__item");
     const count = await items.count();

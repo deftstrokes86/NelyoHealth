@@ -131,7 +131,9 @@
   background: var(--nh-color-brand-900);
   border-color: var(--nh-color-brand-900);
   color: var(--nh-color-on-brand);
-  box-shadow: 0 0 0 10px var(--nh-color-brand-100), 0 18px 36px rgba(13, 71, 75, 0.26);
+  box-shadow:
+    0 0 0 10px var(--nh-color-brand-100),
+    0 18px 36px rgba(13, 71, 75, 0.26);
   animation: nh-ai-pulse 2.6s ease-in-out infinite;
 }
 
@@ -144,10 +146,14 @@
 @keyframes nh-ai-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 10px var(--nh-color-brand-100), 0 18px 36px rgba(13, 71, 75, 0.26);
+    box-shadow:
+      0 0 0 10px var(--nh-color-brand-100),
+      0 18px 36px rgba(13, 71, 75, 0.26);
   }
   50% {
-    box-shadow: 0 0 0 17px var(--nh-color-brand-100), 0 18px 36px rgba(13, 71, 75, 0.26);
+    box-shadow:
+      0 0 0 17px var(--nh-color-brand-100),
+      0 18px 36px rgba(13, 71, 75, 0.26);
   }
 }
 

@@ -13,11 +13,7 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const marketingTrustAndSafetyEntries: ContentEntry[] = [
-  e(
-    "hero.eyebrow",
-    "Trust and safety",
-    "Claims that map to platform behaviour, not policy prose."
-  ),
+  e("hero.eyebrow", "Trust and safety", "Claims that map to platform behaviour, not policy prose."),
   e(
     "hero.headline",
     "Trust is engineered — not claimed on a landing page.",
@@ -63,9 +59,5 @@ export const marketingTrustAndSafetyEntries: ContentEntry[] = [
     "What happens if I revoke consent later?",
     "You can revoke consent at any time. From that moment, the platform stops surfacing your data to the revoked role. Prior authorised access stays audit-logged so you can see exactly what was seen and when."
   ),
-  e(
-    "cta.headline",
-    "Read the privacy overview",
-    "See exactly what data we collect and why."
-  )
+  e("cta.headline", "Read the privacy overview", "See exactly what data we collect and why.")
 ];

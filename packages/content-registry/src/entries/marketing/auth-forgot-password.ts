@@ -23,11 +23,7 @@ export const authForgotPasswordEntries: ContentEntry[] = [
     "Recover access",
     "The reset link arrives within a few minutes if the address is registered. We won't confirm whether it exists — that small detail keeps your account safer from enumeration attacks."
   ),
-  e(
-    "field.email",
-    "Email address",
-    "The email you used when you signed up."
-  ),
+  e("field.email", "Email address", "The email you used when you signed up."),
   e(
     "note.privacy",
     "We don't confirm whether an email is registered.",

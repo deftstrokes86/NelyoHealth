@@ -4,7 +4,16 @@ import {
   RelationshipWorkflowService
 } from "./relationship-workflows.js";
 
-function createPendingRelationship(relationshipId: string, relationshipType: "guardian" | "household" | "sponsor" | "caregiver-delegation" | "emergency-contact" | "clinical-proxy") {
+function createPendingRelationship(
+  relationshipId: string,
+  relationshipType:
+    | "guardian"
+    | "household"
+    | "sponsor"
+    | "caregiver-delegation"
+    | "emergency-contact"
+    | "clinical-proxy"
+) {
   return {
     relationshipId,
     relationshipType,

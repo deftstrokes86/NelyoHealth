@@ -11,10 +11,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: [
-    ["list"],
-    ["html", { open: "never", outputFolder: "playwright-report/p05-mkt-004" }]
-  ],
+  reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report/p05-mkt-004" }]],
   use: {
     baseURL,
     trace: "retain-on-failure",

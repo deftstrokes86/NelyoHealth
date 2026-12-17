@@ -1,6 +1,6 @@
 .nh-reality {
   position: relative;
-  background: #FAFAF8;
+  background: #fafaf8;
   padding: clamp(72px, 12vw, 140px) 0;
   color: var(--nh-color-text);
   overflow: hidden;
@@ -111,7 +111,7 @@
   gap: 1rem;
   width: 100%;
   padding: 2rem;
-  background: #FFFFFF;
+  background: #ffffff;
   border: 1px solid rgba(18, 41, 39, 0.06);
   border-radius: 18px;
   box-shadow:
@@ -138,7 +138,7 @@
   border-color: rgba(13, 71, 75, 0.14);
   box-shadow:
     0 2px 4px rgba(18, 41, 39, 0.06),
-    0 26px 44px rgba(18, 41, 39, 0.10);
+    0 26px 44px rgba(18, 41, 39, 0.1);
 }
 
 .nh-reality-card__glyph-wrap {
@@ -184,7 +184,9 @@
 .nh-reality-card__glyph-bridge,
 .nh-reality-card__glyph-pathway,
 .nh-reality-card__glyph-flow {
-  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 320ms ease;
+  transition:
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 320ms ease;
   transform-origin: center;
 }
 

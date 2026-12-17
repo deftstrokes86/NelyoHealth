@@ -40,10 +40,7 @@ export interface ToastProviderProps {
   defaultDurationMs?: number;
 }
 
-export const ToastProvider = ({
-  children,
-  defaultDurationMs = 5000
-}: ToastProviderProps) => {
+export const ToastProvider = ({ children, defaultDurationMs = 5000 }: ToastProviderProps) => {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -85,10 +82,7 @@ export const ToastProvider = ({
     []
   );
 
-  const value = useMemo(
-    () => ({ toasts, push, dismiss }),
-    [toasts, push, dismiss]
-  );
+  const value = useMemo(() => ({ toasts, push, dismiss }), [toasts, push, dismiss]);
 
   return (
     <ToastContext.Provider value={value}>
@@ -112,12 +106,7 @@ interface ToastRegionProps {
 }
 
 const ToastRegion = ({ toasts, onDismiss }: ToastRegionProps) => (
-  <div
-    className="nh-toast-region"
-    role="region"
-    aria-label="Notifications"
-    aria-live="polite"
-  >
+  <div className="nh-toast-region" role="region" aria-label="Notifications" aria-live="polite">
     {toasts.map((toast) => (
       <div
         key={toast.id}
@@ -127,9 +116,7 @@ const ToastRegion = ({ toasts, onDismiss }: ToastRegionProps) => (
       >
         <div className="nh-toast__body">
           <strong className="nh-toast__title">{toast.title}</strong>
-          {toast.description ? (
-            <p className="nh-toast__description">{toast.description}</p>
-          ) : null}
+          {toast.description ? <p className="nh-toast__description">{toast.description}</p> : null}
         </div>
         <button
           type="button"

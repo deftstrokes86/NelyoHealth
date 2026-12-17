@@ -25,10 +25,7 @@ export const Timeline = ({
   ...props
 }: TimelineProps) => (
   <ol
-    className={
-      `nh-timeline nh-timeline--${orientation}` +
-      (className ? ` ${className}` : "")
-    }
+    className={`nh-timeline nh-timeline--${orientation}` + (className ? ` ${className}` : "")}
     aria-label={label}
     data-orientation={orientation}
     {...props}

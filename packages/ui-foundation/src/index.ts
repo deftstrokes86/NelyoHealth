@@ -54,20 +54,13 @@ export type { FileInputProps, FileInputVariant } from "./primitives/FileInput.js
 export { OtpInput } from "./primitives/OtpInput.js";
 export type { OtpInputProps, OtpInputVariant } from "./primitives/OtpInput.js";
 export { Combobox } from "./primitives/Combobox.js";
-export type {
-  ComboboxProps,
-  ComboboxOption,
-  ComboboxVariant
-} from "./primitives/Combobox.js";
+export type { ComboboxProps, ComboboxOption, ComboboxVariant } from "./primitives/Combobox.js";
 export { Link } from "./primitives/Link.js";
 export type { LinkProps, LinkVariant } from "./primitives/Link.js";
 export { Badge } from "./primitives/Badge.js";
 export type { BadgeProps, BadgeTone, BadgeSize } from "./primitives/Badge.js";
 export { StatusIndicator } from "./primitives/StatusIndicator.js";
-export type {
-  StatusIndicatorProps,
-  StatusIndicatorTone
-} from "./primitives/StatusIndicator.js";
+export type { StatusIndicatorProps, StatusIndicatorTone } from "./primitives/StatusIndicator.js";
 export { Avatar } from "./primitives/Avatar.js";
 export type { AvatarProps, AvatarSize } from "./primitives/Avatar.js";
 export { Divider } from "./primitives/Divider.js";
@@ -92,23 +85,14 @@ export { Tabs } from "./primitives/Tabs.js";
 export type { TabsProps, TabDefinition } from "./primitives/Tabs.js";
 export { Accordion } from "./primitives/Accordion.js";
 export type { AccordionProps, AccordionItem } from "./primitives/Accordion.js";
-export {
-  ToastProvider,
-  useToast
-} from "./primitives/Toast.js";
+export { ToastProvider, useToast } from "./primitives/Toast.js";
 export type {
   ToastEntry,
   ToastTone,
   ToastContextValue,
   ToastProviderProps
 } from "./primitives/Toast.js";
-export {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableCell
-} from "./primitives/Table.js";
+export { Table, TableHeader, TableBody, TableRow, TableCell } from "./primitives/Table.js";
 export type {
   TableProps,
   TableSectionProps,

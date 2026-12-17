@@ -20,9 +20,7 @@ const TABS = [
 describe("Tabs", () => {
   it("renders a tablist with role=tab items and a role=tabpanel for the selected tab", () => {
     render(<Tabs tabs={TABS} label="Synthetic sections" />);
-    expect(
-      screen.getByRole("tablist", { name: "Synthetic sections" })
-    ).toBeTruthy();
+    expect(screen.getByRole("tablist", { name: "Synthetic sections" })).toBeTruthy();
     const tabs = screen.getAllByRole("tab");
     expect(tabs.length).toBe(4);
     expect(screen.getByRole("tabpanel").textContent).toContain("Overview body");
@@ -38,9 +36,7 @@ describe("Tabs", () => {
   it("switches tab on click", () => {
     render(<Tabs tabs={TABS} label="Synthetic sections" />);
     fireEvent.click(screen.getByRole("tab", { name: "History" }));
-    expect(screen.getByRole("tab", { name: "History" }).getAttribute("aria-selected")).toBe(
-      "true"
-    );
+    expect(screen.getByRole("tab", { name: "History" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tabpanel").textContent).toContain("History body");
   });
 
@@ -49,14 +45,10 @@ describe("Tabs", () => {
     const first = screen.getByRole("tab", { name: "Overview" });
     first.focus();
     fireEvent.keyDown(first, { key: "ArrowRight" });
-    expect(screen.getByRole("tab", { name: "History" }).getAttribute("aria-selected")).toBe(
-      "true"
-    );
+    expect(screen.getByRole("tab", { name: "History" }).getAttribute("aria-selected")).toBe("true");
     const history = screen.getByRole("tab", { name: "History" });
     fireEvent.keyDown(history, { key: "ArrowRight" });
-    expect(screen.getByRole("tab", { name: "Billing" }).getAttribute("aria-selected")).toBe(
-      "true"
-    );
+    expect(screen.getByRole("tab", { name: "Billing" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("Home and End jump to first/last enabled tabs", () => {
@@ -67,20 +59,13 @@ describe("Tabs", () => {
     expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe(
       "true"
     );
-    fireEvent.keyDown(
-      screen.getByRole("tab", { name: "Overview" }),
-      { key: "End" }
-    );
-    expect(screen.getByRole("tab", { name: "Billing" }).getAttribute("aria-selected")).toBe(
-      "true"
-    );
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Overview" }), { key: "End" });
+    expect(screen.getByRole("tab", { name: "Billing" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("supports controlled mode via value + onChange", () => {
     const spy = vi.fn();
-    render(
-      <Tabs tabs={TABS} label="Synthetic sections" value="history" onChange={spy} />
-    );
+    render(<Tabs tabs={TABS} label="Synthetic sections" value="history" onChange={spy} />);
     fireEvent.click(screen.getByRole("tab", { name: "Billing" }));
     expect(spy).toHaveBeenCalledWith("billing");
   });

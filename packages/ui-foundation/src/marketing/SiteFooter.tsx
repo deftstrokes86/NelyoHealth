@@ -16,12 +16,7 @@ export interface SiteFooterGroup {
   links: SiteFooterLink[];
 }
 
-export type SiteFooterSocialPlatform =
-  | "linkedin"
-  | "x"
-  | "facebook"
-  | "instagram"
-  | "youtube";
+export type SiteFooterSocialPlatform = "linkedin" | "x" | "facebook" | "instagram" | "youtube";
 
 export interface SiteFooterSocialLink {
   platform: SiteFooterSocialPlatform;
@@ -169,12 +164,8 @@ export const SiteFooter = ({
 
       <div className="nh-site-footer__bottom">
         {bottom ? <SiteFooterBottomView bottom={bottom} /> : null}
-        {legal ? (
-          <p className="nh-site-footer__legal">{legal.body || legal.title}</p>
-        ) : null}
-        {closingLine ? (
-          <p className="nh-site-footer__closing">{closingLine.title}</p>
-        ) : null}
+        {legal ? <p className="nh-site-footer__legal">{legal.body || legal.title}</p> : null}
+        {closingLine ? <p className="nh-site-footer__closing">{closingLine.title}</p> : null}
       </div>
     </footer>
   );
@@ -216,11 +207,7 @@ const SiteFooterSupportLinkView = ({ link }: { link: SiteFooterLink }) => {
   );
 };
 
-const SiteFooterNewsletterView = ({
-  newsletter
-}: {
-  newsletter: SiteFooterNewsletter;
-}) => {
+const SiteFooterNewsletterView = ({ newsletter }: { newsletter: SiteFooterNewsletter }) => {
   const eyebrow = useContent(newsletter.eyebrowId);
   const headline = useContent(newsletter.headlineId);
   const body = useContent(newsletter.bodyId);

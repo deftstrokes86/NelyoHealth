@@ -9,8 +9,7 @@ export interface ProgressProps extends HTMLAttributes<HTMLDivElement> {
   label?: string;
 }
 
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(Math.max(value, min), max);
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 export const Progress = ({
   value,
@@ -41,9 +40,7 @@ export const Progress = ({
       <span
         className="nh-progress__bar"
         aria-hidden="true"
-        style={
-          indeterminate ? undefined : { transform: `scaleX(${percent / 100})` }
-        }
+        style={indeterminate ? undefined : { transform: `scaleX(${percent / 100})` }}
       />
     </div>
   );

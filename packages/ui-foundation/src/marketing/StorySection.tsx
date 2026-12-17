@@ -36,9 +36,7 @@ export const StorySection = ({
     >
       <div className="nh-story-section__grid">
         <div className="nh-story-section__body">
-          {eyebrow ? (
-            <p className="nh-story-section__eyebrow">{eyebrow.title}</p>
-          ) : null}
+          {eyebrow ? <p className="nh-story-section__eyebrow">{eyebrow.title}</p> : null}
           <h2 className="nh-story-section__headline">{headline.title}</h2>
           <p className="nh-story-section__text">{body.body}</p>
           {cta && ctaHref ? (

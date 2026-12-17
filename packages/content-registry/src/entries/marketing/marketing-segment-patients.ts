@@ -13,11 +13,7 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const marketingSegmentPatientsEntries: ContentEntry[] = [
-  e(
-    "hero.eyebrow",
-    "For patients and families",
-    "Care that respects your time — and your record."
-  ),
+  e("hero.eyebrow", "For patients and families", "Care that respects your time — and your record."),
   e(
     "hero.headline",
     "Book a consult. See real results. Keep the people you trust in the loop.",
@@ -31,7 +27,7 @@ export const marketingSegmentPatientsEntries: ContentEntry[] = [
   e(
     "story.a.headline",
     "Your record is yours. Actually.",
-    "Not \"yours\" as in a portal you can barely log into. Yours — with the controls to prove it."
+    'Not "yours" as in a portal you can barely log into. Yours — with the controls to prove it.'
   ),
   e(
     "story.a.body",
@@ -46,7 +42,7 @@ export const marketingSegmentPatientsEntries: ContentEntry[] = [
   e(
     "story.b.body",
     "Simple booking, honest waits",
-    "The platform shows genuine availability windows — not \"limited slots left\" scarcity theatre. If a clinician is booked out, we say so, and offer the next reasonable option."
+    'The platform shows genuine availability windows — not "limited slots left" scarcity theatre. If a clinician is booked out, we say so, and offer the next reasonable option.'
   ),
   e(
     "trust.privacy",

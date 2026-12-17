@@ -65,7 +65,12 @@ body::before {
   height: 1.05rem;
   border-radius: 999px;
   background:
-    radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.24) 36%, transparent 38%),
+    radial-gradient(
+      circle at 32% 30%,
+      rgba(255, 255, 255, 0.96),
+      rgba(255, 255, 255, 0.24) 36%,
+      transparent 38%
+    ),
     linear-gradient(140deg, var(--nh-color-teal-500), var(--nh-color-teal-700));
   box-shadow:
     0 4px 12px rgba(13, 94, 87, 0.35),

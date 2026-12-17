@@ -55,10 +55,7 @@ export const HeroBlock = ({
           </h1>
           <p className="nh-hero-block__lead">{body.body}</p>
           <div className="nh-hero-block__ctas">
-            <a
-              href={primaryCtaHref}
-              className="nh-hero-block__cta nh-hero-block__cta--primary"
-            >
+            <a href={primaryCtaHref} className="nh-hero-block__cta nh-hero-block__cta--primary">
               {primaryCta.title}
               <span aria-hidden="true"> →</span>
             </a>

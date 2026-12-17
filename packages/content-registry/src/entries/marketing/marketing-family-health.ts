@@ -30,21 +30,13 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
 
   // ---------- Section 2 — Choose your family journey ----------
   e("journey.eyebrow", "Choose your family journey", "Journey section eyebrow."),
-  e(
-    "journey.headline",
-    "Two families. Two journeys.",
-    "Journey section headline."
-  ),
+  e("journey.headline", "Two families. Two journeys.", "Journey section headline."),
   e(
     "journey.body",
     "Journey section supporting copy",
     "Living together or living apart, the way a family coordinates care is different. Start where your family actually is."
   ),
-  e(
-    "journey.household.headline",
-    "Our family lives together",
-    "Household journey card headline."
-  ),
+  e("journey.household.headline", "Our family lives together", "Household journey card headline."),
   e(
     "journey.household.body",
     "Household journey card supporting copy",
@@ -54,17 +46,9 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
   e("journey.household.point2", "Track vaccinations", "Household card point."),
   e("journey.household.point3", "Manage medications", "Household card point."),
   e("journey.household.point4", "Receive reminders", "Household card point."),
-  e(
-    "journey.household.point5",
-    "Coordinate care for every family member",
-    "Household card point."
-  ),
+  e("journey.household.point5", "Coordinate care for every family member", "Household card point."),
   e("journey.household.cta", "Explore Household Care", "Household card CTA label."),
-  e(
-    "journey.diaspora.headline",
-    "I support family from abroad",
-    "Diaspora journey card headline."
-  ),
+  e("journey.diaspora.headline", "I support family from abroad", "Diaspora journey card headline."),
   e(
     "journey.diaspora.body",
     "Diaspora journey card supporting copy",
@@ -84,11 +68,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
     "Care Circle section supporting copy",
     "Healthcare isn't managed by one person. Every patient is surrounded by people who help them stay healthy — and NelyoHealth brings them together securely."
   ),
-  e(
-    "circle.hint",
-    "Hover or tap a role to see what they do.",
-    "Care Circle interaction hint."
-  ),
+  e("circle.hint", "Hover or tap a role to see what they do.", "Care Circle interaction hint."),
   e(
     "circle.default.title",
     "The patient is at the centre.",
@@ -117,11 +97,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
     "Care Circle node example interaction."
   ),
   e("circle.node.parent.role", "Parent", "Care Circle node role."),
-  e(
-    "circle.node.parent.permission",
-    "Manages a child's care",
-    "Care Circle node permission."
-  ),
+  e("circle.node.parent.permission", "Manages a child's care", "Care Circle node permission."),
   e(
     "circle.node.parent.responsibility",
     "Books appointments and approves treatment for minors",
@@ -229,11 +205,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
     "Care Circle node example interaction."
   ),
   e("circle.node.pharmacy.role", "Pharmacy", "Care Circle node role."),
-  e(
-    "circle.node.pharmacy.permission",
-    "Receives prescriptions",
-    "Care Circle node permission."
-  ),
+  e("circle.node.pharmacy.permission", "Receives prescriptions", "Care Circle node permission."),
   e(
     "circle.node.pharmacy.responsibility",
     "Fulfils and dispenses medication",
@@ -276,11 +248,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
 
   // ---------- Section 5 — Household Care ----------
   e("household.eyebrow", "Household Care", "Household section eyebrow."),
-  e(
-    "household.headline",
-    "One account for the whole household.",
-    "Household section headline."
-  ),
+  e("household.headline", "One account for the whole household.", "Household section headline."),
   e(
     "household.body",
     "Household section supporting copy",
@@ -308,11 +276,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
   ),
   e("household.member.daniel.name", "Daniel", "Household member name."),
   e("household.member.daniel.role", "Son, 7", "Household member relation."),
-  e(
-    "household.member.daniel.status",
-    "Vaccinations up to date",
-    "Household member status line."
-  ),
+  e("household.member.daniel.status", "Vaccinations up to date", "Household member status line."),
   e("household.member.grace.name", "Grace", "Household member name."),
   e("household.member.grace.role", "Mother", "Household member relation."),
   e(
@@ -332,11 +296,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
 
   // ---------- Section 6 — Diaspora Care ----------
   e("diaspora.eyebrow", "Diaspora Care", "Diaspora section eyebrow."),
-  e(
-    "diaspora.headline",
-    "Enugu and London, on the same page.",
-    "Diaspora section headline."
-  ),
+  e("diaspora.headline", "Enugu and London, on the same page.", "Diaspora section headline."),
   e(
     "diaspora.body",
     "Diaspora section supporting copy",
@@ -367,11 +327,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
     "Diaspora timeline step detail."
   ),
   e("diaspora.step5.title", "Prescription issued", "Diaspora timeline step."),
-  e(
-    "diaspora.step5.body",
-    "The doctor issues a prescription.",
-    "Diaspora timeline step detail."
-  ),
+  e("diaspora.step5.body", "The doctor issues a prescription.", "Diaspora timeline step detail."),
   e("diaspora.step6.title", "Medication collected", "Diaspora timeline step."),
   e(
     "diaspora.step6.body",
@@ -379,11 +335,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
     "Diaspora timeline step detail."
   ),
   e("diaspora.step7.title", "Recovery updates", "Diaspora timeline step."),
-  e(
-    "diaspora.step7.body",
-    "Progress is tracked and updated.",
-    "Diaspora timeline step detail."
-  ),
+  e("diaspora.step7.body", "Progress is tracked and updated.", "Diaspora timeline step detail."),
   e("diaspora.step8.title", "Family notified", "Diaspora timeline step."),
   e(
     "diaspora.step8.body",
@@ -396,11 +348,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
 
   // ---------- Section 7 — Why families choose NelyoHealth ----------
   e("why.eyebrow", "Why families choose NelyoHealth", "Why section eyebrow."),
-  e(
-    "why.headline",
-    "Built for how families actually care.",
-    "Why section headline."
-  ),
+  e("why.headline", "Built for how families actually care.", "Why section headline."),
   e("why.item.account.title", "One account, many members", "Why feature title."),
   e(
     "why.item.account.body",
@@ -420,41 +368,17 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
     "Why feature body."
   ),
   e("why.item.reminders.title", "Medication reminders", "Why feature title."),
-  e(
-    "why.item.reminders.body",
-    "Timely nudges so doses aren't missed.",
-    "Why feature body."
-  ),
+  e("why.item.reminders.body", "Timely nudges so doses aren't missed.", "Why feature body."),
   e("why.item.vaccinations.title", "Vaccination tracking", "Why feature title."),
-  e(
-    "why.item.vaccinations.body",
-    "Know what's due and what's done.",
-    "Why feature body."
-  ),
+  e("why.item.vaccinations.body", "Know what's due and what's done.", "Why feature body."),
   e("why.item.appointments.title", "Shared appointments", "Why feature title."),
-  e(
-    "why.item.appointments.body",
-    "Book, view and coordinate together.",
-    "Why feature body."
-  ),
+  e("why.item.appointments.body", "Book, view and coordinate together.", "Why feature body."),
   e("why.item.emergency.title", "Emergency contacts", "Why feature title."),
-  e(
-    "why.item.emergency.body",
-    "The right people reachable when it matters.",
-    "Why feature body."
-  ),
+  e("why.item.emergency.body", "The right people reachable when it matters.", "Why feature body."),
   e("why.item.history.title", "Medical history", "Why feature title."),
-  e(
-    "why.item.history.body",
-    "One record that follows the patient.",
-    "Why feature body."
-  ),
+  e("why.item.history.body", "One record that follows the patient.", "Why feature body."),
   e("why.item.coordination.title", "Provider coordination", "Why feature title."),
-  e(
-    "why.item.coordination.body",
-    "Doctors, labs and pharmacies in sync.",
-    "Why feature body."
-  ),
+  e("why.item.coordination.body", "Doctors, labs and pharmacies in sync.", "Why feature body."),
 
   // ---------- Section 8 — Privacy & consent ----------
   e("privacy.eyebrow", "Privacy & consent", "Privacy section eyebrow."),
@@ -468,41 +392,25 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
     "Privacy section supporting copy",
     "Family coordination only works when trust is built in. Access is granted by people, verified by role, and reversible at any moment."
   ),
-  e(
-    "privacy.point.children.title",
-    "Children require guardian consent",
-    "Privacy point title."
-  ),
+  e("privacy.point.children.title", "Children require guardian consent", "Privacy point title."),
   e(
     "privacy.point.children.body",
     "Care for a minor runs through a verified parent or guardian.",
     "Privacy point body."
   ),
-  e(
-    "privacy.point.adults.title",
-    "Adults control their own permissions",
-    "Privacy point title."
-  ),
+  e("privacy.point.adults.title", "Adults control their own permissions", "Privacy point title."),
   e(
     "privacy.point.adults.body",
     "Every adult decides who sees what — and nobody is added without their say-so.",
     "Privacy point body."
   ),
-  e(
-    "privacy.point.elders.title",
-    "Older adults invite trusted family",
-    "Privacy point title."
-  ),
+  e("privacy.point.elders.title", "Older adults invite trusted family", "Privacy point title."),
   e(
     "privacy.point.elders.body",
     "Ageing relatives choose who they bring in, and can step back at any time.",
     "Privacy point body."
   ),
-  e(
-    "privacy.point.change.title",
-    "Change permissions anytime",
-    "Privacy point title."
-  ),
+  e("privacy.point.change.title", "Change permissions anytime", "Privacy point title."),
   e(
     "privacy.point.change.body",
     "Grant, adjust or revoke access in a tap — no reason required.",
@@ -514,11 +422,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
 
   // ---------- Section 9 — Testimonials ----------
   e("testimonials.eyebrow", "Families on NelyoHealth", "Testimonials eyebrow."),
-  e(
-    "testimonials.headline",
-    "Coordination people can feel.",
-    "Testimonials headline."
-  ),
+  e("testimonials.headline", "Coordination people can feel.", "Testimonials headline."),
   e(
     "testimonials.caveat",
     "Illustrative examples for preview only. Not statements from real patients or clinicians.",
@@ -563,11 +467,7 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
     "Testimonial quote (illustrative clinician persona)."
   ),
   e("testimonials.doctor.name", "A doctor", "Testimonial attribution."),
-  e(
-    "testimonials.doctor.role",
-    "General practitioner, Enugu",
-    "Testimonial attribution detail."
-  ),
+  e("testimonials.doctor.role", "General practitioner, Enugu", "Testimonial attribution detail."),
 
   // ---------- Section 10 — FAQ ----------
   e("faq.eyebrow", "Family Health FAQ", "FAQ section eyebrow."),
@@ -604,20 +504,12 @@ export const marketingFamilyHealthEntries: ContentEntry[] = [
   ),
 
   // ---------- Final CTA ----------
-  e(
-    "final.headline",
-    "Bring your family's healthcare together.",
-    "Final CTA headline."
-  ),
+  e("final.headline", "Bring your family's healthcare together.", "Final CTA headline."),
   e(
     "final.body",
     "Final CTA supporting copy",
     "Whether your family lives together or across continents, NelyoHealth helps everyone stay connected through one secure Care Circle."
   ),
   e("final.cta.primary", "Create Your Family Account", "Final CTA primary label."),
-  e(
-    "final.cta.secondary",
-    "See Care Circles in Action",
-    "Final CTA secondary label."
-  )
+  e("final.cta.secondary", "See Care Circles in Action", "Final CTA secondary label.")
 ];

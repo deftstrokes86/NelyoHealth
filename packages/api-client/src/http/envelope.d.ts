@@ -9,21 +9,30 @@
  * resource's existence from the boundary (ADR-0014). The true allowed/denied
  * distinction lives only in the server audit trail.
  */
-export type ApiErrorCode = "RESOURCE_UNAVAILABLE" | "STATE_CONFLICT" | "VALIDATION_FAILED" | "IDEMPOTENCY_DUPLICATE" | "RATE_LIMITED" | "UNAUTHENTICATED" | "STEP_UP_REQUIRED" | "FORBIDDEN" | "INTERNAL";
+export type ApiErrorCode =
+  | "RESOURCE_UNAVAILABLE"
+  | "STATE_CONFLICT"
+  | "VALIDATION_FAILED"
+  | "IDEMPOTENCY_DUPLICATE"
+  | "RATE_LIMITED"
+  | "UNAUTHENTICATED"
+  | "STEP_UP_REQUIRED"
+  | "FORBIDDEN"
+  | "INTERNAL";
 export interface ApiErrorItem {
-    code: ApiErrorCode | string;
-    message: string;
-    details?: string;
+  code: ApiErrorCode | string;
+  message: string;
+  details?: string;
 }
 export interface ApiMeta {
-    requestId: string;
-    correlationId: string;
-    operationTag: string;
-    decisionReasonTag: string;
+  requestId: string;
+  correlationId: string;
+  operationTag: string;
+  decisionReasonTag: string;
 }
 export interface ApiEnvelope<TData> {
-    data: TData | null;
-    meta: ApiMeta;
-    errors: ApiErrorItem[];
+  data: TData | null;
+  meta: ApiMeta;
+  errors: ApiErrorItem[];
 }
 //# sourceMappingURL=envelope.d.ts.map

@@ -49,9 +49,7 @@ export const PricingMatrix = ({
       ) : null}
       <div className="nh-pricing-matrix__scroll">
         <table className="nh-pricing-matrix__table">
-          <caption className="nh-visually-hidden">
-            {heading?.title ?? "Pricing comparison"}
-          </caption>
+          <caption className="nh-visually-hidden">{heading?.title ?? "Pricing comparison"}</caption>
           <thead>
             <tr>
               <th scope="col" className="nh-pricing-matrix__row-label">
@@ -79,9 +77,7 @@ export const PricingMatrix = ({
           </tfoot>
         </table>
       </div>
-      {disclaimer ? (
-        <p className="nh-pricing-matrix__disclaimer">{disclaimer.body}</p>
-      ) : null}
+      {disclaimer ? <p className="nh-pricing-matrix__disclaimer">{disclaimer.body}</p> : null}
     </section>
   );
 };
@@ -93,18 +89,13 @@ const PricingPlanHeader = ({ plan }: { plan: PricingPlan }) => {
     <th
       scope="col"
       className={
-        "nh-pricing-matrix__plan" +
-        (plan.emphasized ? " nh-pricing-matrix__plan--emphasized" : "")
+        "nh-pricing-matrix__plan" + (plan.emphasized ? " nh-pricing-matrix__plan--emphasized" : "")
       }
       data-emphasized={plan.emphasized || undefined}
     >
       <span className="nh-pricing-matrix__plan-name">{entry.title}</span>
-      {price ? (
-        <span className="nh-pricing-matrix__plan-price">{price.title}</span>
-      ) : null}
-      {entry.body ? (
-        <span className="nh-pricing-matrix__plan-detail">{entry.body}</span>
-      ) : null}
+      {price ? <span className="nh-pricing-matrix__plan-price">{price.title}</span> : null}
+      {entry.body ? <span className="nh-pricing-matrix__plan-detail">{entry.body}</span> : null}
     </th>
   );
 };
@@ -124,11 +115,7 @@ const PricingFeatureRowView = ({
         {label.title}
       </th>
       {plans.map((plan) => (
-        <td
-          key={plan.id}
-          className="nh-pricing-matrix__cell"
-          data-plan={plan.id}
-        >
+        <td key={plan.id} className="nh-pricing-matrix__cell" data-plan={plan.id}>
           {cellByPlan.get(plan.id) ?? "—"}
         </td>
       ))}
@@ -138,15 +125,13 @@ const PricingFeatureRowView = ({
 
 const PricingPlanFooter = ({ plan }: { plan: PricingPlan }) => {
   const cta = plan.ctaLabelId ? useContent(plan.ctaLabelId) : null;
-  if (!cta || !plan.ctaHref)
-    return <td className="nh-pricing-matrix__cell" />;
+  if (!cta || !plan.ctaHref) return <td className="nh-pricing-matrix__cell" />;
   return (
     <td className="nh-pricing-matrix__cell">
       <a
         href={plan.ctaHref}
         className={
-          "nh-pricing-matrix__cta" +
-          (plan.emphasized ? " nh-pricing-matrix__cta--emphasized" : "")
+          "nh-pricing-matrix__cta" + (plan.emphasized ? " nh-pricing-matrix__cta--emphasized" : "")
         }
       >
         {cta.title}

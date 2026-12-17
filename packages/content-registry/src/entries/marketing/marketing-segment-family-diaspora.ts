@@ -13,11 +13,7 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const marketingSegmentFamilyDiasporaEntries: ContentEntry[] = [
-  e(
-    "hero.eyebrow",
-    "Care that crosses borders",
-    "For families supporting loved ones back home."
-  ),
+  e("hero.eyebrow", "Care that crosses borders", "For families supporting loved ones back home."),
   e(
     "hero.headline",
     "Support Mama's care from Lagos to London — without losing the thread.",

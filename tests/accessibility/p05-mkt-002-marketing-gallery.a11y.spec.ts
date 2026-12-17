@@ -29,8 +29,7 @@ test.describe("P05-MKT-002 marketing gallery accessibility", () => {
         .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
         .analyze();
       const blocking = results.violations.filter(
-        (violation) =>
-          violation.impact === "critical" || violation.impact === "serious"
+        (violation) => violation.impact === "critical" || violation.impact === "serious"
       );
       expect(blocking, `axe violations on ${slug}`).toEqual([]);
     });

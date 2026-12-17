@@ -17,10 +17,7 @@ export default function ForgotPasswordPage() {
         secondaryCtaHref="/contact"
         illustrationId="neutral-placeholder"
       />
-      <LegalNoticeStrip
-        noticeId="auth-forgot-password.note.privacy"
-        approvalStatus="approved"
-      />
+      <LegalNoticeStrip noticeId="auth-forgot-password.note.privacy" approvalStatus="approved" />
       <CTASection
         headlineId="auth-forgot-password.note.support"
         bodyId="auth-forgot-password.note.support"

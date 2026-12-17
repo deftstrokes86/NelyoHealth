@@ -23,10 +23,7 @@ describe("patient workflow resilience", () => {
     expect(offlineQueued.status).toBe("offline-queued");
     expect(offlineQueued.pendingDraftPersisted).toBe(true);
 
-    const restored = markWorkflowConnectionRestored(
-      offlineQueued,
-      "2026-07-02T10:00:15.000Z"
-    );
+    const restored = markWorkflowConnectionRestored(offlineQueued, "2026-07-02T10:00:15.000Z");
 
     expect(restored.status).toBe("retry-pending");
     expect(isWorkflowRetryDue(restored, "2026-07-02T10:00:15.000Z")).toBe(true);

@@ -23,16 +23,8 @@ export const authResetPasswordEntries: ContentEntry[] = [
     "Reset password overview",
     "Once you set the new password, all active sessions on your account end and you'll need to sign in again on your other devices. It's a safety default — better a small inconvenience now than an old session persisting after a compromise."
   ),
-  e(
-    "field.new",
-    "New password",
-    "At least 12 characters. Mix letters, numbers, and a symbol."
-  ),
-  e(
-    "field.confirm",
-    "Confirm password",
-    "Enter the same password again to catch typos."
-  ),
+  e("field.new", "New password", "At least 12 characters. Mix letters, numbers, and a symbol."),
+  e("field.confirm", "Confirm password", "Enter the same password again to catch typos."),
   e(
     "note.sessions",
     "All active sessions will end.",

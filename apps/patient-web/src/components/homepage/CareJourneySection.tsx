@@ -315,11 +315,7 @@ export const CareJourneySection = () => {
               style={{ width: `${scrollProgress}%` }}
             />
           </div>
-          <div
-            className="nh-journey__stack"
-            role="list"
-            onScroll={handleStackScroll}
-          >
+          <div className="nh-journey__stack" role="list" onScroll={handleStackScroll}>
             {careJourneySteps.map((spec, index) => (
               <div key={spec.id} role="listitem" className="nh-journey__stage-slot">
                 <StageCard spec={spec} index={index} visible={visible} reduced={reducedMotion} />
@@ -345,10 +341,7 @@ export const CareJourneySection = () => {
             {transitionHeadline.title}
           </h3>
           <p className="nh-journey__transition-body">{transitionBody.body}</p>
-          <a
-            className="nh-journey__transition-cta"
-            href="#nh-ai-heading"
-          >
+          <a className="nh-journey__transition-cta" href="#nh-ai-heading">
             {transitionCta.title}
           </a>
         </motion.aside>

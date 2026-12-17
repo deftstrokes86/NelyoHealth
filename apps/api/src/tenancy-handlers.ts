@@ -47,8 +47,7 @@ export function evaluateTenancyAccessDecision(
       accessRequestId: access.accessRequestId,
       status: "denied",
       reasonCode: "membership-not-active",
-      sessionTenantAction:
-        membership.status === "offboarded" ? "revoke-session" : "none",
+      sessionTenantAction: membership.status === "offboarded" ? "revoke-session" : "none",
       resolvedTenantId: membership.tenantId,
       nextSteps:
         membership.status === "invited"
@@ -86,10 +85,7 @@ export function evaluateTenancyAccessDecision(
     };
   }
 
-  if (
-    access.requestedFacilityId &&
-    !roleScope.facilityIds.includes(access.requestedFacilityId)
-  ) {
+  if (access.requestedFacilityId && !roleScope.facilityIds.includes(access.requestedFacilityId)) {
     return {
       accessRequestId: access.accessRequestId,
       status: "denied",

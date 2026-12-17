@@ -21,7 +21,4 @@ export {
   voiceToneRules
 } from "./voice-tone-lint.js";
 export type { VoiceToneRule, VoiceToneViolation } from "./voice-tone-lint.js";
-export {
-  marketingContentEntries,
-  marketingContentById
-} from "./entries/marketing/index.js";
+export { marketingContentEntries, marketingContentById } from "./entries/marketing/index.js";

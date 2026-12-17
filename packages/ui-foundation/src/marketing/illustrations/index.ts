@@ -56,9 +56,7 @@ export const illustrationRegistry: Record<IllustrationId, ComponentType> = {
   "neutral-placeholder": NeutralPlaceholder
 };
 
-export const illustrationIds = Object.keys(
-  illustrationRegistry
-) as IllustrationId[];
+export const illustrationIds = Object.keys(illustrationRegistry) as IllustrationId[];
 
 export const resolveIllustration = (id: string): ComponentType => {
   const known = illustrationRegistry[id as IllustrationId];

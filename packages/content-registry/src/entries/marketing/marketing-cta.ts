@@ -20,24 +20,9 @@ export const marketingCtaEntries: ContentEntry[] = [
     "Two minutes to set up. Guided onboarding for your role afterwards.",
     "CTA-CREATE-ACCOUNT"
   ),
-  cta(
-    "sign-in",
-    "Sign in",
-    "Continue where you left off.",
-    "CTA-SIGN-IN"
-  ),
-  cta(
-    "contact",
-    "Contact us",
-    "Reach a named person on our team.",
-    "CTA-CONTACT"
-  ),
-  cta(
-    "faq",
-    "See the FAQ",
-    "Straight answers to the things we get asked most.",
-    "CTA-FAQ"
-  ),
+  cta("sign-in", "Sign in", "Continue where you left off.", "CTA-SIGN-IN"),
+  cta("contact", "Contact us", "Reach a named person on our team.", "CTA-CONTACT"),
+  cta("faq", "See the FAQ", "Straight answers to the things we get asked most.", "CTA-FAQ"),
   cta(
     "call-local-help",
     "Call your local emergency service",
@@ -51,24 +36,14 @@ export const marketingCtaEntries: ContentEntry[] = [
     "CTA-CONTACT-SUPPORT"
   ),
   cta("back", "Back", "Return to the previous page.", "CTA-BACK"),
-  cta(
-    "learn-more",
-    "Learn more",
-    "See the detail behind this section.",
-    "CTA-LEARN-MORE"
-  ),
+  cta("learn-more", "Learn more", "See the detail behind this section.", "CTA-LEARN-MORE"),
   cta(
     "book-walkthrough",
     "Book a walkthrough",
     "A tour tailored to how you'll actually use the platform. No card required.",
     "CTA-BOOK-WALKTHROUGH"
   ),
-  cta(
-    "get-started",
-    "Get started",
-    "Begin the guided flow for your role.",
-    "CTA-GET-STARTED"
-  ),
+  cta("get-started", "Get started", "Begin the guided flow for your role.", "CTA-GET-STARTED"),
   cta(
     "view-pricing",
     "See pricing",

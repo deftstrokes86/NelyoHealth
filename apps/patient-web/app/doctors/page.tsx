@@ -1,9 +1,4 @@
-import {
-  CTASection,
-  FAQAccordion,
-  HeroBlock,
-  StorySection
-} from "@nelyohealth/ui-foundation";
+import { CTASection, FAQAccordion, HeroBlock, StorySection } from "@nelyohealth/ui-foundation";
 import { marketingMetadata } from "../../src/lib/seo";
 
 export const metadata = marketingMetadata("for-doctors", "/doctors");

@@ -10,10 +10,7 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  (
-    { variant = "default", placeholder, children, className = "", disabled, ...props },
-    ref
-  ) => (
+  ({ variant = "default", placeholder, children, className = "", disabled, ...props }, ref) => (
     <span
       className={
         `nh-select nh-select--${variant}` +

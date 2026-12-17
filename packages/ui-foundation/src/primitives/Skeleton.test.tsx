@@ -29,14 +29,7 @@ describe("Skeleton", () => {
   });
 
   it("passes numeric width/height through as pixel dimensions", () => {
-    render(
-      <Skeleton
-        shape="rect"
-        width={120}
-        height={40}
-        data-testid="skeleton"
-      />
-    );
+    render(<Skeleton shape="rect" width={120} height={40} data-testid="skeleton" />);
     const skeleton = screen.getByTestId("skeleton") as HTMLElement;
     expect(skeleton.style.width).toBe("120px");
     expect(skeleton.style.height).toBe("40px");

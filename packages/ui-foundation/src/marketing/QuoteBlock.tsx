@@ -32,9 +32,7 @@ export const QuoteBlock = ({
       </blockquote>
       <figcaption className="nh-quote-block__attribution">
         <span className="nh-quote-block__name">{attribution.title}</span>
-        {attribution.body ? (
-          <span className="nh-quote-block__role">{attribution.body}</span>
-        ) : null}
+        {attribution.body ? <span className="nh-quote-block__role">{attribution.body}</span> : null}
       </figcaption>
     </figure>
   );

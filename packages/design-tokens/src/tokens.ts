@@ -1,10 +1,5 @@
 ﻿import type { DesignTokens, TokenAuditSummary } from "./types.js";
-const d = (
-  value: string | number,
-  description: string,
-  category = "scale",
-  dark?: string
-) => ({
+const d = (value: string | number, description: string, category = "scale", dark?: string) => ({
   value,
   description,
   category,
@@ -54,26 +49,11 @@ export const tokens = {
     "success-100": d("#DFF1E5", "Success surface", "primitive"),
     "on-brand": d("#FFFFFF", "Text or icon on brand surfaces", "semantic", "#F5EEE0"),
     "on-accent": d("#FFFFFF", "Text or icon on accent surfaces", "semantic", "#FFFFFF"),
-    "status-success-fg": d(
-      "#1E5A39",
-      "Success readable foreground",
-      "semantic",
-      "#7EE0A9"
-    ),
+    "status-success-fg": d("#1E5A39", "Success readable foreground", "semantic", "#7EE0A9"),
     "status-success-bg": d("#E3F3EA", "Success background", "semantic", "#0F3421"),
-    "status-warning-fg": d(
-      "#7D4800",
-      "Warning readable foreground",
-      "semantic",
-      "#F5C15C"
-    ),
+    "status-warning-fg": d("#7D4800", "Warning readable foreground", "semantic", "#F5C15C"),
     "status-warning-bg": d("#FFF1D8", "Warning background", "semantic", "#4A2E00"),
-    "status-danger-fg": d(
-      "#7C211A",
-      "Danger readable foreground",
-      "semantic",
-      "#F0827A"
-    ),
+    "status-danger-fg": d("#7C211A", "Danger readable foreground", "semantic", "#F0827A"),
     "status-danger-bg": d("#FDE6E4", "Danger background", "semantic", "#3E1512"),
     "status-info-fg": d("#1F4F70", "Info readable foreground", "semantic", "#7BB0F0"),
     "status-info-bg": d("#E6F2FA", "Info background", "semantic", "#0F2740"),
@@ -419,42 +399,18 @@ export const tokens = {
     "content-default": d("64rem", "Default marketing column", "layout"),
     "content-wide": d("80rem", "Wide marketing column", "layout"),
     "content-editorial": d("72ch", "Editorial reading measure", "layout"),
-    "motion-hero-enter-duration": d(
-      "620ms",
-      "Hero enter animation duration",
-      "motion"
-    ),
-    "motion-hero-enter-ease": d(
-      "cubic-bezier(0.16, 1, 0.3, 1)",
-      "Hero enter easing",
-      "motion"
-    ),
+    "motion-hero-enter-duration": d("620ms", "Hero enter animation duration", "motion"),
+    "motion-hero-enter-ease": d("cubic-bezier(0.16, 1, 0.3, 1)", "Hero enter easing", "motion"),
     "motion-hero-enter-distance": d("24px", "Hero enter translate distance", "motion"),
-    "motion-hero-enter-reduced-duration": d(
-      "0ms",
-      "Hero enter reduced-motion duration",
-      "motion"
-    ),
-    "motion-hero-enter-reduced-distance": d(
-      "0px",
-      "Hero enter reduced-motion distance",
-      "motion"
-    ),
-    "motion-scroll-reveal-duration": d(
-      "480ms",
-      "Scroll reveal animation duration",
-      "motion"
-    ),
+    "motion-hero-enter-reduced-duration": d("0ms", "Hero enter reduced-motion duration", "motion"),
+    "motion-hero-enter-reduced-distance": d("0px", "Hero enter reduced-motion distance", "motion"),
+    "motion-scroll-reveal-duration": d("480ms", "Scroll reveal animation duration", "motion"),
     "motion-scroll-reveal-ease": d(
       "cubic-bezier(0.2, 0.8, 0.2, 1)",
       "Scroll reveal easing",
       "motion"
     ),
-    "motion-scroll-reveal-distance": d(
-      "16px",
-      "Scroll reveal translate distance",
-      "motion"
-    ),
+    "motion-scroll-reveal-distance": d("16px", "Scroll reveal translate distance", "motion"),
     "motion-scroll-reveal-reduced-duration": d(
       "0ms",
       "Scroll reveal reduced-motion duration",
@@ -465,21 +421,9 @@ export const tokens = {
       "Scroll reveal reduced-motion distance",
       "motion"
     ),
-    "motion-cross-fade-duration": d(
-      "320ms",
-      "Cross-fade animation duration",
-      "motion"
-    ),
-    "motion-cross-fade-ease": d(
-      "cubic-bezier(0.4, 0, 0.2, 1)",
-      "Cross-fade easing",
-      "motion"
-    ),
-    "motion-cross-fade-reduced-duration": d(
-      "60ms",
-      "Cross-fade reduced-motion duration",
-      "motion"
-    ),
+    "motion-cross-fade-duration": d("320ms", "Cross-fade animation duration", "motion"),
+    "motion-cross-fade-ease": d("cubic-bezier(0.4, 0, 0.2, 1)", "Cross-fade easing", "motion"),
+    "motion-cross-fade-reduced-duration": d("60ms", "Cross-fade reduced-motion duration", "motion"),
     "illustration-max-width": d("40rem", "Illustration max width", "illustration"),
     "illustration-radius": d("1.5rem", "Illustration container radius", "illustration"),
     "illustration-shadow": d(

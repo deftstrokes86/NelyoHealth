@@ -11,9 +11,7 @@
           }
         },
         "summary": "Resolved acting-context for the authenticated session",
-        "tags": [
-          "session"
-        ]
+        "tags": ["session"]
       }
     },
     "/api/auth/sessions": {
@@ -26,9 +24,7 @@
           }
         },
         "summary": "Create a session (password sign-in)",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/auth/registrations": {
@@ -41,9 +37,7 @@
           }
         },
         "summary": "Register a new account (email + password)",
-        "tags": [
-          "auth"
-        ]
+        "tags": ["auth"]
       }
     },
     "/api/health": {
@@ -56,9 +50,7 @@
           }
         },
         "summary": "API liveness health endpoint",
-        "tags": [
-          "system"
-        ]
+        "tags": ["system"]
       }
     },
     "/api/ready": {
@@ -71,9 +63,7 @@
           }
         },
         "summary": "API dependency readiness endpoint",
-        "tags": [
-          "system"
-        ]
+        "tags": ["system"]
       }
     },
     "/api/idempotency/probe": {
@@ -86,9 +76,7 @@
           }
         },
         "summary": "Unsafe-method idempotency probe endpoint",
-        "tags": [
-          "system"
-        ]
+        "tags": ["system"]
       }
     },
     "/api/storage/signed-url/upload": {
@@ -101,9 +89,7 @@
           }
         },
         "summary": "Issue synthetic signed upload URL",
-        "tags": [
-          "storage"
-        ]
+        "tags": ["storage"]
       }
     },
     "/api/storage/signed-url/download": {
@@ -116,9 +102,7 @@
           }
         },
         "summary": "Issue synthetic signed download URL",
-        "tags": [
-          "storage"
-        ]
+        "tags": ["storage"]
       }
     },
     "/api/storage/synthetic-objects": {
@@ -131,9 +115,7 @@
           }
         },
         "summary": "Cleanup synthetic object-storage keys",
-        "tags": [
-          "storage"
-        ]
+        "tags": ["storage"]
       }
     },
     "/api/observability/probe": {
@@ -146,9 +128,7 @@
           }
         },
         "summary": "Run synthetic API-to-worker observability correlation probe",
-        "tags": [
-          "observability"
-        ]
+        "tags": ["observability"]
       }
     },
     "/api/me/timeline": {
@@ -178,9 +158,7 @@
           }
         },
         "summary": "Read the authenticated data subject's own timeline",
-        "tags": [
-          "timeline"
-        ]
+        "tags": ["timeline"]
       }
     },
     "/api/patients/{patientRef}/timeline": {
@@ -218,9 +196,7 @@
           }
         },
         "summary": "Read a patient's timeline (self or delegated)",
-        "tags": [
-          "timeline"
-        ]
+        "tags": ["timeline"]
       }
     },
     "/api/me/care-circle": {
@@ -233,9 +209,7 @@
           }
         },
         "summary": "Read the authenticated data subject's own care circle",
-        "tags": [
-          "care-circle"
-        ]
+        "tags": ["care-circle"]
       }
     },
     "/api/patients/{patientRef}/care-circle": {
@@ -257,9 +231,7 @@
           }
         },
         "summary": "Read a patient's care circle (self or delegated)",
-        "tags": [
-          "care-circle"
-        ]
+        "tags": ["care-circle"]
       }
     },
     "/api/me/wards": {
@@ -272,9 +244,7 @@
           }
         },
         "summary": "List the patients the caller can currently act for",
-        "tags": [
-          "care-circle"
-        ]
+        "tags": ["care-circle"]
       }
     },
     "/api/notifications": {
@@ -287,9 +257,7 @@
           }
         },
         "summary": "List the authenticated actor's own notifications",
-        "tags": [
-          "notifications"
-        ]
+        "tags": ["notifications"]
       }
     },
     "/api/notifications/{notificationId}/read": {
@@ -311,9 +279,7 @@
           }
         },
         "summary": "Mark one of the caller's own notifications read",
-        "tags": [
-          "notifications"
-        ]
+        "tags": ["notifications"]
       }
     },
     "/api/me/appointments": {
@@ -343,9 +309,7 @@
           }
         },
         "summary": "List the authenticated data subject's own appointments",
-        "tags": [
-          "appointments"
-        ]
+        "tags": ["appointments"]
       }
     },
     "/api/appointments": {
@@ -358,9 +322,7 @@
           }
         },
         "summary": "Book an appointment for the authenticated data subject",
-        "tags": [
-          "appointments"
-        ]
+        "tags": ["appointments"]
       }
     },
     "/api/appointments/{appointmentId}": {
@@ -382,9 +344,7 @@
           }
         },
         "summary": "Read one of the caller's own appointments",
-        "tags": [
-          "appointments"
-        ]
+        "tags": ["appointments"]
       }
     },
     "/api/appointments/{appointmentId}/reschedule": {
@@ -406,9 +366,7 @@
           }
         },
         "summary": "Reschedule one of the caller's own appointments",
-        "tags": [
-          "appointments"
-        ]
+        "tags": ["appointments"]
       }
     },
     "/api/appointments/{appointmentId}/cancel": {
@@ -430,9 +388,7 @@
           }
         },
         "summary": "Cancel one of the caller's own appointments",
-        "tags": [
-          "appointments"
-        ]
+        "tags": ["appointments"]
       }
     },
     "/api/me/surface": {
@@ -455,9 +411,7 @@
           }
         },
         "summary": "Compose the caller's runtime surface for a subject",
-        "tags": [
-          "surface"
-        ]
+        "tags": ["surface"]
       }
     },
     "/api/me/subjects": {
@@ -470,9 +424,7 @@
           }
         },
         "summary": "List every subject the caller may currently act for",
-        "tags": [
-          "surface"
-        ]
+        "tags": ["surface"]
       }
     },
     "/api/me/tools": {
@@ -504,9 +456,7 @@
           }
         },
         "summary": "Resolve the caller's Tool Registry contract for a consumer",
-        "tags": [
-          "surface"
-        ]
+        "tags": ["surface"]
       }
     },
     "/api/tools/{toolId}/invoke": {
@@ -528,9 +478,7 @@
           }
         },
         "summary": "Invoke a Tool Registry tool for the caller's acting context",
-        "tags": [
-          "surface"
-        ]
+        "tags": ["surface"]
       }
     }
   },

@@ -174,12 +174,7 @@ export const FragmentedRealitySection = () => {
           <AnimatePresence>
             {cards.map((spec, index) => (
               <div key={spec.key} role="listitem" className="nh-reality__card-slot">
-                <RealityCard
-                  spec={spec}
-                  index={index}
-                  visible={visible}
-                  reduced={reducedMotion}
-                />
+                <RealityCard spec={spec} index={index} visible={visible} reduced={reducedMotion} />
               </div>
             ))}
           </AnimatePresence>
@@ -198,10 +193,7 @@ export const FragmentedRealitySection = () => {
           }
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.56 }}
         >
-          <h3
-            id="nh-reality-transition-heading"
-            className="nh-reality__transition-headline"
-          >
+          <h3 id="nh-reality-transition-heading" className="nh-reality__transition-headline">
             {transitionHeadline.title}
           </h3>
           <p className="nh-reality__transition-body">{transitionBody.body}</p>

@@ -8,71 +8,71 @@
  * the full pipeline); it never travels in an event or the timeline.
  */
 export interface AppointmentDto {
-    appointmentId: string;
-    patientRef: string;
-    clinicianRef: string;
-    organizationRef: string;
-    scheduledStart: string;
-    scheduledEnd: string;
-    appointmentType: string;
-    status: string;
-    reasonForVisit: string | null;
-    cancellationReasonCode: string | null;
+  appointmentId: string;
+  patientRef: string;
+  clinicianRef: string;
+  organizationRef: string;
+  scheduledStart: string;
+  scheduledEnd: string;
+  appointmentType: string;
+  status: string;
+  reasonForVisit: string | null;
+  cancellationReasonCode: string | null;
 }
 /** A list-view summary (no clinical `reasonForVisit`) for the dashboard card. */
 export interface AppointmentSummaryDto {
-    appointmentId: string;
-    clinicianRef: string;
-    scheduledStart: string;
-    scheduledEnd: string;
-    appointmentType: string;
-    status: string;
+  appointmentId: string;
+  clinicianRef: string;
+  scheduledStart: string;
+  scheduledEnd: string;
+  appointmentType: string;
+  status: string;
 }
 export interface AppointmentPageDto {
-    appointments: AppointmentSummaryDto[];
-    nextCursor: string | null;
+  appointments: AppointmentSummaryDto[];
+  nextCursor: string | null;
 }
 export declare function createAppointmentSummaryDto(fields: {
-    appointmentId: string;
-    clinicianRef: string;
-    scheduledStart: string;
-    scheduledEnd: string;
-    appointmentType: string;
-    status: string;
+  appointmentId: string;
+  clinicianRef: string;
+  scheduledStart: string;
+  scheduledEnd: string;
+  appointmentType: string;
+  status: string;
 }): AppointmentSummaryDto;
 export interface BookAppointmentRequestDto {
-    slotId: string;
-    appointmentType: string;
-    reasonForVisit?: string;
+  slotId: string;
+  appointmentType: string;
+  reasonForVisit?: string;
 }
 export interface RescheduleAppointmentRequestDto {
-    newSlotId: string;
+  newSlotId: string;
 }
 export interface CancelAppointmentRequestDto {
-    cancellationReasonCode?: string;
+  cancellationReasonCode?: string;
 }
 export interface BookAppointmentResultDto {
-    appointmentId: string;
-    status: "booked";
+  appointmentId: string;
+  status: "booked";
 }
 export interface RescheduleAppointmentResultDto {
-    appointmentId: string;
-    status: "rescheduled";
+  appointmentId: string;
+  status: "rescheduled";
 }
 export interface CancelAppointmentResultDto {
-    appointmentId: string;
-    status: "cancelled";
+  appointmentId: string;
+  status: "cancelled";
 }
 export declare function createAppointmentDto(fields: {
-    appointmentId: string;
-    patientRef: string;
-    clinicianRef: string;
-    organizationRef: string;
-    scheduledStart: string;
-    scheduledEnd: string;
-    appointmentType: string;
-    status: string;
-    reasonForVisit: string | null;
-    cancellationReasonCode: string | null;
+  appointmentId: string;
+  patientRef: string;
+  clinicianRef: string;
+  organizationRef: string;
+  scheduledStart: string;
+  scheduledEnd: string;
+  appointmentType: string;
+  status: string;
+  reasonForVisit: string | null;
+  cancellationReasonCode: string | null;
 }): AppointmentDto;
 //# sourceMappingURL=appointments.d.ts.map

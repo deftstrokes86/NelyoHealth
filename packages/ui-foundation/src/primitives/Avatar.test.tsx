@@ -39,9 +39,7 @@ describe("Avatar", () => {
   it("renders a presence indicator when specified", () => {
     render(<Avatar alt="Online user" presence="online" />);
     const label = screen.getByText("OU");
-    const presence = label
-      .closest(".nh-avatar")
-      ?.querySelector(".nh-avatar__presence");
+    const presence = label.closest(".nh-avatar")?.querySelector(".nh-avatar__presence");
     expect(presence?.getAttribute("data-presence")).toBe("online");
     expect(presence?.getAttribute("aria-hidden")).toBe("true");
   });

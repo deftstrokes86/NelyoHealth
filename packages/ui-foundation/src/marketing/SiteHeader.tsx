@@ -213,9 +213,7 @@ export const SiteHeader = ({
             aria-label={searchTriggerLabel.title}
           >
             <Search size={16} strokeWidth={1.9} aria-hidden="true" />
-            <span className="nh-site-header__search-trigger-label">
-              {searchTriggerLabel.title}
-            </span>
+            <span className="nh-site-header__search-trigger-label">{searchTriggerLabel.title}</span>
             <span className="nh-site-header__kbd" aria-hidden="true">
               &#8984;K
             </span>
@@ -223,10 +221,7 @@ export const SiteHeader = ({
           <div className="nh-site-header__theme-toggle">
             <ThemeToggle />
           </div>
-          <a
-            href={secondaryCtaHref}
-            className="nh-site-header__cta nh-site-header__cta--secondary"
-          >
+          <a href={secondaryCtaHref} className="nh-site-header__cta nh-site-header__cta--secondary">
             {secondaryCta.title}
           </a>
           <a href={primaryCtaHref} className="nh-site-header__cta nh-site-header__cta--primary">
@@ -347,11 +342,7 @@ const NavMenuTrigger = ({
               <>
                 <ul className="nh-site-header__panel-list">
                   {menu.items.map((item) => (
-                    <NavMenuItemView
-                      key={item.id}
-                      item={item}
-                      ctaLabelId={menu.itemCtaLabelId}
-                    />
+                    <NavMenuItemView key={item.id} item={item} ctaLabelId={menu.itemCtaLabelId} />
                   ))}
                 </ul>
                 {menu.featured ? <NavMenuFeaturedView featured={menu.featured} /> : null}
@@ -661,11 +652,7 @@ const MobileGroup = ({
           aria-hidden="true"
         />
       </button>
-      <div
-        id={panelId}
-        className="nh-site-header__mobile-group-panel"
-        data-expanded={expanded}
-      >
+      <div id={panelId} className="nh-site-header__mobile-group-panel" data-expanded={expanded}>
         <div className="nh-site-header__mobile-group-inner">
           {menu.groups ? (
             menu.groups.map((group) => (

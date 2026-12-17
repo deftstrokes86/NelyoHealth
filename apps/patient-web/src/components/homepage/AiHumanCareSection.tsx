@@ -58,7 +58,12 @@ const AiNetworkIllustration = () => {
       role="img"
       aria-label="Artificial intelligence at the centre, efficiently connecting the patient, doctor, laboratory, pharmacy, and medical records"
     >
-      <svg className="nh-ai__illustration-lines" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <svg
+        className="nh-ai__illustration-lines"
+        viewBox="0 0 100 100"
+        aria-hidden="true"
+        focusable="false"
+      >
         {aiNetworkSatellites.map((spec) => {
           const pos = toPosition(spec.angleDegrees);
           return (

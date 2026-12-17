@@ -13,11 +13,7 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const marketingSegmentPharmaciesEntries: ContentEntry[] = [
-  e(
-    "hero.eyebrow",
-    "For pharmacies",
-    "Serve real prescriptions with real clinical context."
-  ),
+  e("hero.eyebrow", "For pharmacies", "Serve real prescriptions with real clinical context."),
   e(
     "hero.headline",
     "Every routed prescription arrives signed, sourced, and ready.",
@@ -58,9 +54,5 @@ export const marketingSegmentPharmaciesEntries: ContentEntry[] = [
     "How does my pharmacy become an approved partner?",
     "Partner onboarding happens through a direct conversation with our operations team so we can verify credentials and match integration needs. Reach out through the partner contact form to start."
   ),
-  e(
-    "cta.headline",
-    "Interested in partnering?",
-    "Get in touch through the partner contact form."
-  )
+  e("cta.headline", "Interested in partnering?", "Get in touch through the partner contact form.")
 ];

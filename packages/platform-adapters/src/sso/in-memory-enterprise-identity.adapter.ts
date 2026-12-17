@@ -57,9 +57,7 @@ export class InMemoryEnterpriseIdentityAdapter implements EnterpriseIdentityPort
 
     const externalSubject = request.codeOrAssertion;
     assertSafeExternalSubject(externalSubject);
-    const record = this.identitiesByTenant
-      .get(request.tenantId)
-      ?.get(externalSubject);
+    const record = this.identitiesByTenant.get(request.tenantId)?.get(externalSubject);
 
     return {
       tenantId: request.tenantId,

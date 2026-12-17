@@ -59,19 +59,13 @@ describe("NelyoHealth design tokens", () => {
     const defaults = new Set(
       motionTokens
         .filter(([name]) => !name.includes("-reduced-"))
-        .map(([name]) =>
-          name
-            .replace(/-duration$|-ease$|-distance$/, "")
-            .replace(/^motion-/, "")
-        )
+        .map(([name]) => name.replace(/-duration$|-ease$|-distance$/, "").replace(/^motion-/, ""))
     );
     const reduced = new Set(
       motionTokens
         .filter(([name]) => name.includes("-reduced-"))
         .map(([name]) =>
-          name
-            .replace(/-reduced-duration$|-reduced-distance$/, "")
-            .replace(/^motion-/, "")
+          name.replace(/-reduced-duration$|-reduced-distance$/, "").replace(/^motion-/, "")
         )
     );
     for (const pattern of defaults) {

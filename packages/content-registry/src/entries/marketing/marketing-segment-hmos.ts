@@ -14,11 +14,7 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const marketingSegmentHmosEntries: ContentEntry[] = [
-  e(
-    "hero.eyebrow",
-    "For HMOs",
-    "Population-level coordination with clinicians in the loop."
-  ),
+  e("hero.eyebrow", "For HMOs", "Population-level coordination with clinicians in the loop."),
   e(
     "hero.headline",
     "Coordinate covered care without overriding the clinician.",
@@ -44,9 +40,5 @@ export const marketingSegmentHmosEntries: ContentEntry[] = [
     "Authorisations don't override clinicians",
     "Authorisation logic runs alongside clinical decision-making — it doesn't replace it. Coverage boundaries are transparent to both sides, and when the plan says no, the clinician still sees the medically-necessary path so the conversation with the member is honest."
   ),
-  e(
-    "cta.headline",
-    "Interested in early access?",
-    "Reach out through the partner contact form."
-  )
+  e("cta.headline", "Interested in early access?", "Reach out through the partner contact form.")
 ];

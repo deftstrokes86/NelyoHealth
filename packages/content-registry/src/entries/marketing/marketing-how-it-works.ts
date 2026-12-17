@@ -51,7 +51,7 @@ export const marketingHowItWorksEntries: ContentEntry[] = [
   e(
     "step.followup",
     "Follow-up — automated so nothing slips",
-    "The platform tracks what needs a check-in and when. Reminders arrive with context — not just \"how are you doing?\" — and outcomes go back on the same record."
+    'The platform tracks what needs a check-in and when. Reminders arrive with context — not just "how are you doing?" — and outcomes go back on the same record.'
   ),
   e(
     "trust.a",

@@ -25,8 +25,7 @@ import { galleryContent } from "../gallery-content";
 const galleryIcon = { size: 20, strokeWidth: 1.9, "aria-hidden": true } as const;
 
 const GALLERY_ENABLED =
-  process.env.NODE_ENV === "development" &&
-  process.env.NEXT_PUBLIC_ENABLE_GALLERY === "1";
+  process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_ENABLE_GALLERY === "1";
 
 const galleryComponents = {
   "site-header": {
@@ -509,11 +508,7 @@ export function generateStaticParams() {
 
 export const dynamic = "force-static";
 
-export default async function GalleryPage({
-  params
-}: {
-  params: Promise<{ component: string }>;
-}) {
+export default async function GalleryPage({ params }: { params: Promise<{ component: string }> }) {
   if (!GALLERY_ENABLED) notFound();
   const { component } = await params;
   if (!Object.hasOwn(galleryComponents, component)) notFound();

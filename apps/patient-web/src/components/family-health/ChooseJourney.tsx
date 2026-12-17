@@ -46,11 +46,7 @@ const JourneyCard = ({ spec, index }: { spec: JourneyCardSpec; index: number }) 
 };
 
 export const ChooseJourney = () => (
-  <section
-    id="choose-journey"
-    className="nh-fh-journey"
-    aria-labelledby="nh-fh-journey-heading"
-  >
+  <section id="choose-journey" className="nh-fh-journey" aria-labelledby="nh-fh-journey-heading">
     <div className="nh-fh-journey__inner">
       <SectionHeader
         eyebrowId="marketing-family-health.journey.eyebrow"

@@ -21,8 +21,7 @@ export const Table = ({
   <div className="nh-table-wrap">
     <table
       className={
-        `nh-table nh-table--${density} nh-table--${variant}` +
-        (className ? ` ${className}` : "")
+        `nh-table nh-table--${density} nh-table--${variant}` + (className ? ` ${className}` : "")
       }
       data-density={density}
       data-variant={variant}

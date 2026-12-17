@@ -44,9 +44,5 @@ export const marketingSegmentHomeCareEntries: ContentEntry[] = [
     "One record follows the patient",
     "Home-visit notes, clinic notes, and follow-ups all sit on one connected record — with role permissions and consent scoping enforced end-to-end."
   ),
-  e(
-    "cta.headline",
-    "Interested in early access?",
-    "Reach out through the partner contact form."
-  )
+  e("cta.headline", "Interested in early access?", "Reach out through the partner contact form.")
 ];

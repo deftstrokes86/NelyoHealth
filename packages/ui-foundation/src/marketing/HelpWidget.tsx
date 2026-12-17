@@ -162,10 +162,7 @@ export const HelpWidget = ({
             </button>
 
             {view === "emergency" ? (
-              <HelpWidgetEmergencyView
-                emergency={emergency}
-                onBack={() => setView("menu")}
-              />
+              <HelpWidgetEmergencyView emergency={emergency} onBack={() => setView("menu")} />
             ) : (
               <HelpWidgetMenu
                 headerHeadlineId={headerHeadlineId}
@@ -351,9 +348,7 @@ const HelpWidgetSearchResults = ({
 }) => {
   const needle = query.toLowerCase();
   const matches = items.filter(
-    (item) =>
-      item.title.toLowerCase().includes(needle) ||
-      item.body.toLowerCase().includes(needle)
+    (item) => item.title.toLowerCase().includes(needle) || item.body.toLowerCase().includes(needle)
   );
 
   if (matches.length === 0) {
@@ -366,9 +361,7 @@ const HelpWidgetSearchResults = ({
         <li key={item.id}>
           <a href={item.href} className="nh-help-widget__result">
             <span className="nh-help-widget__result-title">{item.title}</span>
-            {item.body ? (
-              <span className="nh-help-widget__result-body">{item.body}</span>
-            ) : null}
+            {item.body ? <span className="nh-help-widget__result-body">{item.body}</span> : null}
           </a>
         </li>
       ))}
@@ -423,13 +416,7 @@ const HelpWidgetContactView = ({ contact }: { contact: HelpWidgetContact }) => {
   );
 };
 
-const HelpWidgetMicrocopy = ({
-  headlineId,
-  bodyId
-}: {
-  headlineId: string;
-  bodyId: string;
-}) => {
+const HelpWidgetMicrocopy = ({ headlineId, bodyId }: { headlineId: string; bodyId: string }) => {
   const headline = useContent(headlineId);
   const body = useContent(bodyId);
   return (

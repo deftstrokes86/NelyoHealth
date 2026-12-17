@@ -13,11 +13,7 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const marketingContactEntries: ContentEntry[] = [
-  e(
-    "hero.eyebrow",
-    "Contact",
-    "Get to the right team on the first try."
-  ),
+  e("hero.eyebrow", "Contact", "Get to the right team on the first try."),
   e(
     "hero.headline",
     "Talk to a person — the person who can actually help.",

@@ -1656,7 +1656,9 @@
   font-size: var(--nh-typography-size-md);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }
 .nh-site-header__nav-trigger:hover {
   background: var(--nh-color-surface-muted);
@@ -1853,7 +1855,10 @@
   border-radius: var(--nh-radius-lg);
   text-decoration: none;
   color: var(--nh-color-text);
-  transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
 }
 a.nh-site-header__serve-card:hover,
 a.nh-site-header__serve-card:focus-visible {
@@ -1922,7 +1927,9 @@ a.nh-site-header__serve-card:hover .nh-site-header__serve-card-icon {
   color: var(--nh-color-action);
   opacity: 0;
   transform: translateY(-2px);
-  transition: opacity 150ms ease, transform 150ms ease;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
 }
 a.nh-site-header__serve-card:hover .nh-site-header__serve-card-cta,
 a.nh-site-header__serve-card:focus-visible .nh-site-header__serve-card-cta {
@@ -1967,7 +1974,9 @@ a.nh-site-header__serve-card:focus-visible .nh-site-header__serve-card-cta {
   color: var(--nh-color-paper-000);
   font-weight: 600;
   text-decoration: none;
-  transition: transform 150ms ease, box-shadow 150ms ease;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
 }
 .nh-site-header__serve-banner-cta:hover,
 .nh-site-header__serve-banner-cta:focus-visible {
@@ -2034,7 +2043,9 @@ a.nh-site-header__serve-card:focus-visible .nh-site-header__serve-card-cta {
   padding: 0.5rem 0.75rem;
   color: var(--nh-color-text-muted);
   cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease;
+  transition:
+    border-color 150ms ease,
+    color 150ms ease;
 }
 @media (min-width: 640px) {
   .nh-site-header__search-trigger {
@@ -2084,7 +2095,9 @@ a.nh-site-header__serve-card:focus-visible .nh-site-header__serve-card-cta {
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: transform 150ms ease, box-shadow 150ms ease;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
 }
 .nh-site-header__cta--primary {
   background: var(--nh-color-action);
@@ -2369,8 +2382,8 @@ a.nh-site-header__serve-card:focus-visible .nh-site-header__serve-card-cta {
   background: var(--nh-color-surface-muted);
 }
 .nh-site-footer {
-  --nh-footer-bg: #083D3D;
-  --nh-footer-bg-raised: #0A4747;
+  --nh-footer-bg: #083d3d;
+  --nh-footer-bg-raised: #0a4747;
   --nh-footer-text: var(--nh-color-paper-000);
   --nh-footer-text-muted: rgba(255, 253, 248, 0.68);
   --nh-footer-border: rgba(255, 253, 248, 0.16);
@@ -2598,7 +2611,9 @@ a.nh-site-header__serve-card:focus-visible .nh-site-header__serve-card-cta {
   border-radius: var(--nh-radius-pill);
   border: 1px solid var(--nh-footer-border);
   color: var(--nh-footer-text);
-  transition: background-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }
 .nh-site-footer__social-link:hover,
 .nh-site-footer__social-link:focus-visible {
@@ -2764,7 +2779,9 @@ a.nh-site-header__serve-card:focus-visible .nh-site-header__serve-card-cta {
   color: var(--nh-color-paper-000);
   box-shadow: var(--nh-shadow-md);
   cursor: pointer;
-  transition: transform 200ms ease, box-shadow 200ms ease;
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
 }
 .nh-help-widget__trigger:hover,
 .nh-help-widget__trigger:focus-visible {
@@ -2912,7 +2929,9 @@ a.nh-site-header__serve-card:focus-visible .nh-site-header__serve-card-cta {
   border-radius: var(--nh-radius-md);
   padding: 0.65rem 0.85rem;
   color: var(--nh-color-text-muted);
-  transition: box-shadow 150ms ease, border-color 150ms ease;
+  transition:
+    box-shadow 150ms ease,
+    border-color 150ms ease;
 }
 .nh-help-widget__search:focus-within {
   border-color: var(--nh-color-action);
@@ -2953,7 +2972,10 @@ a.nh-site-header__serve-card:focus-visible .nh-site-header__serve-card-cta {
   cursor: pointer;
   font: inherit;
   text-align: left;
-  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    border-color 150ms ease;
 }
 .nh-help-widget__card:hover,
 .nh-help-widget__card:focus-visible {

@@ -44,9 +44,5 @@ export const marketingSegmentMedicalRecordsEntries: ContentEntry[] = [
     "A record you can audit",
     "Every access, every amendment, every consent grant or revocation is logged against the record. If a patient asks who saw what and when, the answer is always available — to them, not just to us."
   ),
-  e(
-    "cta.headline",
-    "Interested in early access?",
-    "Reach out through the partner contact form."
-  )
+  e("cta.headline", "Interested in early access?", "Reach out through the partner contact form.")
 ];

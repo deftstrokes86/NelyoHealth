@@ -20,8 +20,7 @@ export const Card = ({
 }: CardProps) => (
   <Component
     className={
-      `nh-card nh-card--${tone} nh-card--pad-${padding}` +
-      (className ? ` ${className}` : "")
+      `nh-card nh-card--${tone} nh-card--pad-${padding}` + (className ? ` ${className}` : "")
     }
     data-tone={tone}
     data-padding={padding}

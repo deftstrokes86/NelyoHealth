@@ -31,9 +31,7 @@ export const LegalNoticeStrip = ({
       <h2 className="nh-legal-notice-strip__heading">{notice.title}</h2>
       <p className="nh-legal-notice-strip__body">{notice.body}</p>
       {effectiveDate ? (
-        <p className="nh-legal-notice-strip__effective">
-          Effective date: {effectiveDate}
-        </p>
+        <p className="nh-legal-notice-strip__effective">Effective date: {effectiveDate}</p>
       ) : null}
     </section>
   );

@@ -109,7 +109,8 @@ export function registerWorkflowTransientFailure(
   }
 
   const backoffMs = computeRetryBackoffMs(state.attemptCount);
-  const nextRetryAt = connectionMode === "offline" ? input.now : toIsoWithOffset(input.now, backoffMs);
+  const nextRetryAt =
+    connectionMode === "offline" ? input.now : toIsoWithOffset(input.now, backoffMs);
 
   return {
     ...state,

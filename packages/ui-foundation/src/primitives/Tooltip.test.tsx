@@ -61,8 +61,6 @@ describe("Tooltip", () => {
       </Tooltip>
     );
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Trigger" }));
-    expect(screen.getByRole("tooltip").getAttribute("data-placement")).toBe(
-      "right"
-    );
+    expect(screen.getByRole("tooltip").getAttribute("data-placement")).toBe("right");
   });
 });

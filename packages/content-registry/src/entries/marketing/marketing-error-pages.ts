@@ -23,11 +23,7 @@ export const marketingErrorPagesEntries: ContentEntry[] = [
     "404 body",
     "The link you followed may be out of date, or the page may have moved. Try again from the home page or contact support if the issue persists."
   ),
-  e(
-    "not-found.cta",
-    "Return home",
-    "Go to the NelyoHealth home page."
-  ),
+  e("not-found.cta", "Return home", "Go to the NelyoHealth home page."),
   e(
     "server-error.headline",
     "Something went wrong.",
@@ -38,11 +34,7 @@ export const marketingErrorPagesEntries: ContentEntry[] = [
     "500 body",
     "An unexpected error interrupted your request. Try refreshing the page. If the issue persists, contact support with the details of what you were doing."
   ),
-  e(
-    "server-error.cta",
-    "Refresh the page",
-    "Reload the current page."
-  ),
+  e("server-error.cta", "Refresh the page", "Reload the current page."),
   e(
     "global-error.headline",
     "The site couldn't recover.",
@@ -53,11 +45,7 @@ export const marketingErrorPagesEntries: ContentEntry[] = [
     "Global error body",
     "The site hit a top-level error and couldn't recover. Refresh the page. If refreshing doesn't help, contact support."
   ),
-  e(
-    "global-error.cta",
-    "Refresh the page",
-    "Reload the current page."
-  ),
+  e("global-error.cta", "Refresh the page", "Reload the current page."),
   e(
     "emergency-note",
     "In an emergency, call your local emergency service.",

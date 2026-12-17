@@ -4,11 +4,7 @@ import { useMemo, useState } from "react";
 import { useContent } from "@nelyohealth/ui-foundation";
 import { Reveal } from "./Reveal";
 import { SectionHeader } from "./SectionHeader";
-import {
-  careCircleCenter,
-  careCircleNodes,
-  type CareCircleNodeSpec
-} from "./family-health-data";
+import { careCircleCenter, careCircleNodes, type CareCircleNodeSpec } from "./family-health-data";
 
 const RADIUS = 41; // percent of the square stage
 
@@ -28,9 +24,7 @@ const DetailPanel = ({ detail }: { detail: ActiveDetail | null }) => {
   const defaultTitle = useContent("marketing-family-health.circle.default.title");
   const defaultBody = useContent("marketing-family-health.circle.default.body");
   const labelPermission = useContent("marketing-family-health.circle.label.permission");
-  const labelResponsibility = useContent(
-    "marketing-family-health.circle.label.responsibility"
-  );
+  const labelResponsibility = useContent("marketing-family-health.circle.label.responsibility");
   const labelExample = useContent("marketing-family-health.circle.label.example");
 
   // Hooks must run unconditionally; resolve detail fields with safe fallbacks.
@@ -41,9 +35,7 @@ const DetailPanel = ({ detail }: { detail: ActiveDetail | null }) => {
   const responsibility = useContent(
     detail?.responsibilityId ?? "marketing-family-health.circle.default.title"
   );
-  const example = useContent(
-    detail?.exampleId ?? "marketing-family-health.circle.default.title"
-  );
+  const example = useContent(detail?.exampleId ?? "marketing-family-health.circle.default.title");
 
   return (
     <div className="nh-fh-circle__panel" aria-live="polite">

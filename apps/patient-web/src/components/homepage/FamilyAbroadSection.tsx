@@ -80,7 +80,11 @@ const FeatureCard = ({ spec, index, visible, reduced }: FeatureCardProps) => {
       className="nh-family-abroad__card"
       initial={reduced ? false : { opacity: 0, y: 18 }}
       animate={
-        reduced ? { opacity: 1, y: 0 } : shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }
+        reduced
+          ? { opacity: 1, y: 0 }
+          : shouldAnimate
+            ? { opacity: 1, y: 0 }
+            : { opacity: 0, y: 18 }
       }
       transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1], delay: 0.06 * index }}
     >
@@ -159,7 +163,11 @@ export const FamilyAbroadSection = () => {
                 className="nh-family-abroad__eyebrow"
                 initial={reducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={
-                  reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
+                  reducedMotion
+                    ? { opacity: 1, y: 0 }
+                    : visible
+                      ? { opacity: 1, y: 0 }
+                      : { opacity: 0, y: 12 }
                 }
                 transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               >
@@ -170,7 +178,11 @@ export const FamilyAbroadSection = () => {
                 className="nh-family-abroad__headline"
                 initial={reducedMotion ? false : { opacity: 0, y: 18 }}
                 animate={
-                  reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }
+                  reducedMotion
+                    ? { opacity: 1, y: 0 }
+                    : visible
+                      ? { opacity: 1, y: 0 }
+                      : { opacity: 0, y: 18 }
                 }
                 transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
               >
@@ -180,7 +192,11 @@ export const FamilyAbroadSection = () => {
                 className="nh-family-abroad__body"
                 initial={reducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={
-                  reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
+                  reducedMotion
+                    ? { opacity: 1, y: 0 }
+                    : visible
+                      ? { opacity: 1, y: 0 }
+                      : { opacity: 0, y: 12 }
                 }
                 transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.16 }}
               >
@@ -188,7 +204,10 @@ export const FamilyAbroadSection = () => {
               </motion.p>
             </header>
 
-            <div className="nh-family-abroad__story" aria-labelledby="nh-family-abroad-story-heading">
+            <div
+              className="nh-family-abroad__story"
+              aria-labelledby="nh-family-abroad-story-heading"
+            >
               <h3 id="nh-family-abroad-story-heading" className="nh-family-abroad__story-title">
                 {storyTitle.title}
               </h3>
@@ -206,7 +225,12 @@ export const FamilyAbroadSection = () => {
             <div className="nh-family-abroad__cards" role="list">
               {familyAbroadCards.map((spec, index) => (
                 <div key={spec.id} role="listitem">
-                  <FeatureCard spec={spec} index={index} visible={visible} reduced={reducedMotion} />
+                  <FeatureCard
+                    spec={spec}
+                    index={index}
+                    visible={visible}
+                    reduced={reducedMotion}
+                  />
                 </div>
               ))}
             </div>

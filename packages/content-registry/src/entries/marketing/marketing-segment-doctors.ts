@@ -13,11 +13,7 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const marketingSegmentDoctorsEntries: ContentEntry[] = [
-  e(
-    "hero.eyebrow",
-    "For doctors and clinics",
-    "Practise medicine. Skip the paperwork tax."
-  ),
+  e("hero.eyebrow", "For doctors and clinics", "Practise medicine. Skip the paperwork tax."),
   e(
     "hero.headline",
     "One patient view. One workflow. Fewer hand-offs to the void.",

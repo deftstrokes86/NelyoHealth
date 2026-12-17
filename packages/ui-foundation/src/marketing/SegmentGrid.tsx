@@ -14,11 +14,7 @@ export interface SegmentGridProps {
   className?: string;
 }
 
-export const SegmentGrid = ({
-  headingId,
-  cards,
-  className = ""
-}: SegmentGridProps) => {
+export const SegmentGrid = ({ headingId, cards, className = "" }: SegmentGridProps) => {
   const heading = headingId ? useContent(headingId) : null;
   return (
     <section
@@ -45,9 +41,7 @@ const SegmentCardEntry = ({ card }: { card: SegmentCard }) => {
     <li className="nh-segment-grid__item">
       <a href={card.href} className="nh-segment-grid__link">
         <span className="nh-segment-grid__title">{entry.title}</span>
-        {entry.body ? (
-          <span className="nh-segment-grid__detail">{entry.body}</span>
-        ) : null}
+        {entry.body ? <span className="nh-segment-grid__detail">{entry.body}</span> : null}
         <span aria-hidden="true" className="nh-segment-grid__arrow">
           →
         </span>

@@ -30,41 +30,25 @@ export const marketingNavEntries: ContentEntry[] = [
     "The path from first symptom to follow-up.",
     "Platform mega menu item description."
   ),
-  e(
-    "platform.how-it-works.headline",
-    "How NelyoHealth Works",
-    "Platform mega menu item headline."
-  ),
+  e("platform.how-it-works.headline", "How NelyoHealth Works", "Platform mega menu item headline."),
   e(
     "platform.how-it-works.body",
     "Five connected stages, one record.",
     "Platform mega menu item description."
   ),
-  e(
-    "platform.ai-assistant.headline",
-    "AI Health Assistant",
-    "Platform mega menu item headline."
-  ),
+  e("platform.ai-assistant.headline", "AI Health Assistant", "Platform mega menu item headline."),
   e(
     "platform.ai-assistant.body",
     "Faster triage. Clinicians still decide.",
     "Platform mega menu item description."
   ),
-  e(
-    "platform.telemedicine.headline",
-    "Telemedicine",
-    "Platform mega menu item headline."
-  ),
+  e("platform.telemedicine.headline", "Telemedicine", "Platform mega menu item headline."),
   e(
     "platform.telemedicine.body",
     "Video consults with a licensed doctor.",
     "Platform mega menu item description."
   ),
-  e(
-    "platform.medical-records.headline",
-    "Medical Records",
-    "Platform mega menu item headline."
-  ),
+  e("platform.medical-records.headline", "Medical Records", "Platform mega menu item headline."),
   e(
     "platform.medical-records.body",
     "One signed chart, roles you approve.",
@@ -90,21 +74,13 @@ export const marketingNavEntries: ContentEntry[] = [
     "Reach the pharmacy signed and verified.",
     "Platform mega menu item description."
   ),
-  e(
-    "platform.pharmacy-network.headline",
-    "Pharmacy Network",
-    "Platform mega menu item headline."
-  ),
+  e("platform.pharmacy-network.headline", "Pharmacy Network", "Platform mega menu item headline."),
   e(
     "platform.pharmacy-network.body",
     "A verified network, not an open marketplace.",
     "Platform mega menu item description."
   ),
-  e(
-    "platform.family-care.headline",
-    "Family Care",
-    "Platform mega menu item headline."
-  ),
+  e("platform.family-care.headline", "Family Care", "Platform mega menu item headline."),
   e(
     "platform.family-care.body",
     "Coordinate a loved one's care.",
@@ -140,34 +116,14 @@ export const marketingNavEntries: ContentEntry[] = [
     "See the five-stage care journey before you create an account.",
     "Platform mega menu featured card description."
   ),
-  e(
-    "platform.featured.cta",
-    "See how it works",
-    "Platform mega menu featured card CTA label."
-  ),
+  e("platform.featured.cta", "See how it works", "Platform mega menu featured card CTA label."),
 
   // ---------- Who We Serve mega menu ----------
   // Section headings
-  e(
-    "serve.section.individuals",
-    "Individuals & Families",
-    "Who We Serve column heading."
-  ),
-  e(
-    "serve.section.professionals",
-    "Healthcare Professionals",
-    "Who We Serve column heading."
-  ),
-  e(
-    "serve.section.organisations",
-    "Healthcare Organisations",
-    "Who We Serve column heading."
-  ),
-  e(
-    "serve.section.partners",
-    "Partners & Organisations",
-    "Who We Serve column heading."
-  ),
+  e("serve.section.individuals", "Individuals & Families", "Who We Serve column heading."),
+  e("serve.section.professionals", "Healthcare Professionals", "Who We Serve column heading."),
+  e("serve.section.organisations", "Healthcare Organisations", "Who We Serve column heading."),
+  e("serve.section.partners", "Partners & Organisations", "Who We Serve column heading."),
   // Shared / special labels
   e("serve.cta", "Learn More", "Default Who We Serve card CTA label."),
   e(
@@ -193,11 +149,7 @@ export const marketingNavEntries: ContentEntry[] = [
     "Manage healthcare for your household from one secure family account.",
     "Who We Serve card description."
   ),
-  e(
-    "serve.parents.headline",
-    "Parents & Guardians",
-    "Who We Serve card headline."
-  ),
+  e("serve.parents.headline", "Parents & Guardians", "Who We Serve card headline."),
   e(
     "serve.parents.body",
     "Manage appointments, medical records and healthcare decisions for your children.",
@@ -209,11 +161,7 @@ export const marketingNavEntries: ContentEntry[] = [
     "Support elderly relatives and dependents with appropriate permissions.",
     "Who We Serve card description."
   ),
-  e(
-    "serve.diaspora.headline",
-    "Diaspora Families",
-    "Who We Serve card headline."
-  ),
+  e("serve.diaspora.headline", "Diaspora Families", "Who We Serve card headline."),
   e(
     "serve.diaspora.body",
     "Coordinate healthcare for loved ones in Nigeria from anywhere in the world.",
@@ -232,11 +180,7 @@ export const marketingNavEntries: ContentEntry[] = [
     "Deliver specialist consultations across multiple disciplines.",
     "Who We Serve card description."
   ),
-  e(
-    "serve.mental-health.headline",
-    "Mental Health Professionals",
-    "Who We Serve card headline."
-  ),
+  e("serve.mental-health.headline", "Mental Health Professionals", "Who We Serve card headline."),
   e(
     "serve.mental-health.body",
     "Provide counselling and behavioural healthcare.",
@@ -288,11 +232,7 @@ export const marketingNavEntries: ContentEntry[] = [
     "Offer healthcare access as an employee benefit.",
     "Who We Serve card description."
   ),
-  e(
-    "serve.health-partners.headline",
-    "Health Partners",
-    "Who We Serve card headline."
-  ),
+  e("serve.health-partners.headline", "Health Partners", "Who We Serve card headline."),
   e(
     "serve.health-partners.body",
     "Collaborate with NelyoHealth to improve healthcare delivery.",
@@ -319,28 +259,16 @@ export const marketingNavEntries: ContentEntry[] = [
     "Whether you're managing your own health, caring for a child, supporting ageing parents or running a healthcare organisation, NelyoHealth brings everyone together on one connected platform.",
     "Who We Serve mega menu banner body."
   ),
-  e(
-    "serve.banner.cta",
-    "See How It Works",
-    "Who We Serve mega menu banner CTA label."
-  ),
+  e("serve.banner.cta", "See How It Works", "Who We Serve mega menu banner CTA label."),
 
   // ---------- Resources menu ----------
-  e(
-    "resources.health-library.headline",
-    "Health Library",
-    "Resources menu item headline."
-  ),
+  e("resources.health-library.headline", "Health Library", "Resources menu item headline."),
   e(
     "resources.health-library.body",
     "Plain-language guides on conditions, tests, and treatments.",
     "Resources menu item description."
   ),
-  e(
-    "resources.help-centre.headline",
-    "Help Centre",
-    "Resources menu item headline."
-  ),
+  e("resources.help-centre.headline", "Help Centre", "Resources menu item headline."),
   e(
     "resources.help-centre.body",
     "Find answers fast, or get routed to the right support person.",
@@ -358,41 +286,25 @@ export const marketingNavEntries: ContentEntry[] = [
     "Product updates and notes from the team.",
     "Resources menu item description."
   ),
-  e(
-    "resources.privacy-centre.headline",
-    "Privacy Centre",
-    "Resources menu item headline."
-  ),
+  e("resources.privacy-centre.headline", "Privacy Centre", "Resources menu item headline."),
   e(
     "resources.privacy-centre.body",
     "What we collect, why, and the controls you have over it.",
     "Resources menu item description."
   ),
-  e(
-    "resources.accessibility.headline",
-    "Accessibility",
-    "Resources menu item headline."
-  ),
+  e("resources.accessibility.headline", "Accessibility", "Resources menu item headline."),
   e(
     "resources.accessibility.body",
     "Our WCAG 2.2 AA commitments — and how to report a miss.",
     "Resources menu item description."
   ),
-  e(
-    "resources.status.headline",
-    "System Status",
-    "Resources menu item headline."
-  ),
+  e("resources.status.headline", "System Status", "Resources menu item headline."),
   e(
     "resources.status.body",
     "Live operating status of the platform.",
     "Resources menu item description."
   ),
-  e(
-    "resources.developer-api.headline",
-    "Developer API",
-    "Resources menu item headline."
-  ),
+  e("resources.developer-api.headline", "Developer API", "Resources menu item headline."),
   e(
     "resources.developer-api.body",
     "Coming soon — public API access isn't open yet.",
@@ -400,11 +312,7 @@ export const marketingNavEntries: ContentEntry[] = [
   ),
 
   // ---------- Company menu ----------
-  e(
-    "company.about.headline",
-    "About NelyoHealth",
-    "Company menu item headline."
-  ),
+  e("company.about.headline", "About NelyoHealth", "Company menu item headline."),
   e(
     "company.about.body",
     "Who we are and how the platform came to be.",
@@ -416,16 +324,8 @@ export const marketingNavEntries: ContentEntry[] = [
     "Why we exist, and who we're building for.",
     "Company menu item description."
   ),
-  e(
-    "company.leadership.headline",
-    "Leadership",
-    "Company menu item headline."
-  ),
-  e(
-    "company.leadership.body",
-    "The team behind NelyoHealth.",
-    "Company menu item description."
-  ),
+  e("company.leadership.headline", "Leadership", "Company menu item headline."),
+  e("company.leadership.body", "The team behind NelyoHealth.", "Company menu item description."),
   e("company.careers.headline", "Careers", "Company menu item headline."),
   e(
     "company.careers.body",
@@ -458,21 +358,9 @@ export const marketingNavEntries: ContentEntry[] = [
     "Search pages, guides, and FAQs...",
     "Command palette search input placeholder."
   ),
-  e(
-    "search.empty",
-    "Nothing matched that search.",
-    "Command palette empty-state message."
-  ),
-  e(
-    "search.hint",
-    "Search the site",
-    "Command palette dialog aria-label."
-  ),
-  e(
-    "search.group.pages",
-    "Pages",
-    "Command palette result group heading for site pages."
-  ),
+  e("search.empty", "Nothing matched that search.", "Command palette empty-state message."),
+  e("search.hint", "Search the site", "Command palette dialog aria-label."),
+  e("search.group.pages", "Pages", "Command palette result group heading for site pages."),
   e(
     "search.group.faq",
     "Frequently asked questions",
@@ -480,24 +368,8 @@ export const marketingNavEntries: ContentEntry[] = [
   ),
 
   // ---------- Mobile drawer ----------
-  e(
-    "mobile.groups.platform",
-    "Platform",
-    "Mobile drawer collapsible section heading."
-  ),
-  e(
-    "mobile.groups.serve",
-    "Who We Serve",
-    "Mobile drawer collapsible section heading."
-  ),
-  e(
-    "mobile.groups.resources",
-    "Resources",
-    "Mobile drawer collapsible section heading."
-  ),
-  e(
-    "mobile.groups.company",
-    "Company",
-    "Mobile drawer collapsible section heading."
-  )
+  e("mobile.groups.platform", "Platform", "Mobile drawer collapsible section heading."),
+  e("mobile.groups.serve", "Who We Serve", "Mobile drawer collapsible section heading."),
+  e("mobile.groups.resources", "Resources", "Mobile drawer collapsible section heading."),
+  e("mobile.groups.company", "Company", "Mobile drawer collapsible section heading.")
 ];

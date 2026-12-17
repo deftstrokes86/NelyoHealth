@@ -82,8 +82,7 @@ export const CommandPalette = ({
     if (!needle) return items;
     return items.filter(
       (item) =>
-        item.title.toLowerCase().includes(needle) ||
-        item.body.toLowerCase().includes(needle)
+        item.title.toLowerCase().includes(needle) || item.body.toLowerCase().includes(needle)
     );
   }, [items, needle]);
 
@@ -228,8 +227,7 @@ const CommandPaletteGroup = ({
               id={`nh-cp-${item.id}`}
               href={item.href}
               className={
-                "nh-command-palette__result" +
-                (active ? " nh-command-palette__result--active" : "")
+                "nh-command-palette__result" + (active ? " nh-command-palette__result--active" : "")
               }
               role="option"
               aria-selected={active}

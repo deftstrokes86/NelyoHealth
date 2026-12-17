@@ -15,7 +15,10 @@ export default function LeadershipPage() {
         primaryCtaHref="/mission"
         illustrationId="neutral-placeholder"
       />
-      <LegalNoticeStrip noticeId="marketing-footer-pages.leadership.caveat" approvalStatus="draft" />
+      <LegalNoticeStrip
+        noticeId="marketing-footer-pages.leadership.caveat"
+        approvalStatus="draft"
+      />
       <CTASection
         headlineId="marketing-footer-pages.leadership.headline"
         bodyId="marketing-footer-pages.leadership.body"

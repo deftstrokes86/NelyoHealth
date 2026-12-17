@@ -44,7 +44,15 @@ interface TabButtonProps {
   tabRef: (node: HTMLButtonElement | null) => void;
 }
 
-const TabButton = ({ spec, index, isActive, reduced, onSelect, onKeyDown, tabRef }: TabButtonProps) => {
+const TabButton = ({
+  spec,
+  index,
+  isActive,
+  reduced,
+  onSelect,
+  onKeyDown,
+  tabRef
+}: TabButtonProps) => {
   const label = useContent(`${spec.contentPrefix}.label`);
   const Icon = spec.icon;
   return (
@@ -196,7 +204,11 @@ export const SolutionsSection = () => {
             className="nh-solutions__eyebrow"
             initial={reducedMotion ? false : { opacity: 0, y: 12 }}
             animate={
-              reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
+              reducedMotion
+                ? { opacity: 1, y: 0 }
+                : visible
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 12 }
             }
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           >
@@ -207,7 +219,11 @@ export const SolutionsSection = () => {
             className="nh-solutions__headline"
             initial={reducedMotion ? false : { opacity: 0, y: 18 }}
             animate={
-              reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }
+              reducedMotion
+                ? { opacity: 1, y: 0 }
+                : visible
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 18 }
             }
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
           >
@@ -217,7 +233,11 @@ export const SolutionsSection = () => {
             className="nh-solutions__body"
             initial={reducedMotion ? false : { opacity: 0, y: 12 }}
             animate={
-              reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
+              reducedMotion
+                ? { opacity: 1, y: 0 }
+                : visible
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 12 }
             }
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.16 }}
           >
@@ -226,7 +246,12 @@ export const SolutionsSection = () => {
         </header>
 
         <div className="nh-solutions__layout">
-          <div className="nh-solutions__nav" role="tablist" aria-label="Choose who you are" aria-orientation="vertical">
+          <div
+            className="nh-solutions__nav"
+            role="tablist"
+            aria-label="Choose who you are"
+            aria-orientation="vertical"
+          >
             {solutionsAudiences.map((spec, index) => (
               <TabButton
                 key={spec.id}
@@ -255,7 +280,11 @@ export const SolutionsSection = () => {
           aria-labelledby="nh-solutions-transition-heading"
           initial={reducedMotion ? false : { opacity: 0, y: 18 }}
           animate={
-            reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }
+            reducedMotion
+              ? { opacity: 1, y: 0 }
+              : visible
+                ? { opacity: 1, y: 0 }
+                : { opacity: 0, y: 18 }
           }
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
         >

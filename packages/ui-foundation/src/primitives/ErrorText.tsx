@@ -5,17 +5,8 @@ export interface ErrorTextProps extends HTMLAttributes<HTMLParagraphElement> {
   id: string;
 }
 
-export const ErrorText = ({
-  children,
-  className = "",
-  ...props
-}: ErrorTextProps) => (
-  <p
-    className={`nh-error-text ${className}`.trim()}
-    role="alert"
-    aria-live="polite"
-    {...props}
-  >
+export const ErrorText = ({ children, className = "", ...props }: ErrorTextProps) => (
+  <p className={`nh-error-text ${className}`.trim()} role="alert" aria-live="polite" {...props}>
     {children}
   </p>
 );

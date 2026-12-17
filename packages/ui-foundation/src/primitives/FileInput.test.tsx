@@ -17,9 +17,7 @@ describe("FileInput", () => {
 
   it("associates the button label with the input via htmlFor", () => {
     render(<FileInput aria-label="Synthetic upload htmlFor" id="upload-1" />);
-    const button = screen
-      .getByText("Choose file")
-      .closest("label") as HTMLLabelElement;
+    const button = screen.getByText("Choose file").closest("label") as HTMLLabelElement;
     expect(button.htmlFor).toBe("upload-1");
   });
 
@@ -50,9 +48,7 @@ describe("FileInput", () => {
   });
 
   it("announces helper text via aria-live polite", () => {
-    render(
-      <FileInput aria-label="Synthetic upload live" helperText="No file chosen" />
-    );
+    render(<FileInput aria-label="Synthetic upload live" helperText="No file chosen" />);
     const helper = screen.getByText("No file chosen");
     expect(helper.getAttribute("aria-live")).toBe("polite");
   });

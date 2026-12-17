@@ -13,21 +13,13 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const marketingFooterEntries: ContentEntry[] = [
-  e(
-    "support.eyebrow",
-    "Need something faster?",
-    "Footer support bar eyebrow."
-  ),
+  e("support.eyebrow", "Need something faster?", "Footer support bar eyebrow."),
   e(
     "support.headline",
     "Skip the scroll — go straight to what you need.",
     "Footer support bar headline."
   ),
-  e(
-    "newsletter.eyebrow",
-    "Stay informed",
-    "Footer newsletter block eyebrow."
-  ),
+  e("newsletter.eyebrow", "Stay informed", "Footer newsletter block eyebrow."),
   e(
     "newsletter.headline",
     "Product and care-coordination updates, occasionally.",
@@ -43,31 +35,15 @@ export const marketingFooterEntries: ContentEntry[] = [
     "you@example.com",
     "Placeholder text for the newsletter email input."
   ),
-  e(
-    "newsletter.cta",
-    "Notify me",
-    "Footer newsletter submit button label."
-  ),
-  e(
-    "column.platform",
-    "Platform",
-    "Footer link column heading — product and care segments."
-  ),
-  e(
-    "column.company",
-    "Company",
-    "Footer link column heading — company and partnership pages."
-  ),
+  e("newsletter.cta", "Notify me", "Footer newsletter submit button label."),
+  e("column.platform", "Platform", "Footer link column heading — product and care segments."),
+  e("column.company", "Company", "Footer link column heading — company and partnership pages."),
   e(
     "column.resources",
     "Resources",
     "Footer link column heading — help, pricing, and knowledge pages."
   ),
-  e(
-    "column.legal",
-    "Legal",
-    "Footer link column heading — trust, privacy, and compliance pages."
-  ),
+  e("column.legal", "Legal", "Footer link column heading — trust, privacy, and compliance pages."),
   e("link.hospitals", "Hospitals", "Footer link label."),
   e("link.hmos", "HMOs", "Footer link label."),
   e("link.employers", "Employers", "Footer link label."),
@@ -81,16 +57,8 @@ export const marketingFooterEntries: ContentEntry[] = [
   e("link.cookie-policy", "Cookie policy", "Footer link label."),
   e("link.consent-policy", "Consent policy", "Footer link label."),
   e("link.data-protection", "Data protection", "Footer link label."),
-  e(
-    "link.community-guidelines",
-    "Community guidelines",
-    "Footer link label."
-  ),
-  e(
-    "contact.heading",
-    "Get in touch",
-    "Footer contact information block heading."
-  ),
+  e("link.community-guidelines", "Community guidelines", "Footer link label."),
+  e("contact.heading", "Get in touch", "Footer contact information block heading."),
   e("contact.email.label", "Email", "Footer contact info label."),
   e("contact.office.label", "Office", "Footer contact info label."),
   e(

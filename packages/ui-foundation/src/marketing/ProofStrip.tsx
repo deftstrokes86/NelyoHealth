@@ -13,11 +13,7 @@ export interface ProofStripProps {
   className?: string;
 }
 
-export const ProofStrip = ({
-  headingId,
-  items,
-  className = ""
-}: ProofStripProps) => {
+export const ProofStrip = ({ headingId, items, className = "" }: ProofStripProps) => {
   const heading = headingId ? useContent(headingId) : null;
   return (
     <section
@@ -45,9 +41,7 @@ const ProofStripEntry = ({ item }: { item: ProofStripItem }) => {
       <dt className="nh-proof-strip__value">{item.value}</dt>
       <dd className="nh-proof-strip__label">
         <span className="nh-proof-strip__title">{entry.title}</span>
-        {entry.body ? (
-          <span className="nh-proof-strip__body">{entry.body}</span>
-        ) : null}
+        {entry.body ? <span className="nh-proof-strip__body">{entry.body}</span> : null}
       </dd>
     </div>
   );

@@ -5,8 +5,7 @@ import { forwardRef, useId } from "react";
 
 export type FileInputVariant = "default" | "error" | "success";
 
-export interface FileInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+export interface FileInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   variant?: FileInputVariant;
   buttonLabel?: ReactNode;
   helperText?: ReactNode;

@@ -3,8 +3,7 @@ import { forwardRef } from "react";
 
 export type SwitchVariant = "default" | "error";
 
-export interface SwitchProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "role"> {
+export interface SwitchProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "role"> {
   variant?: SwitchVariant;
   children?: ReactNode;
 }

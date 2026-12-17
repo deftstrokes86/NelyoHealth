@@ -437,6 +437,7 @@ const galleryEntries: GalleryContentEntry[] = [
 ];
 
 // Labels and navigation entries can omit their body in the gallery fixture.
-export const galleryContent: MarketingContent[] = galleryEntries.map(
-  ({ body = "", ...entry }) => ({ ...entry, body })
-);
+export const galleryContent: MarketingContent[] = galleryEntries.map(({ body = "", ...entry }) => ({
+  ...entry,
+  body
+}));

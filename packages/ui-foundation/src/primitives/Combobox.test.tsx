@@ -12,13 +12,7 @@ const OPTIONS = [
   { value: "ob", label: "Obstetrics" }
 ];
 
-const Controlled = ({
-  initial = "",
-  spy
-}: {
-  initial?: string;
-  spy?: (value: string) => void;
-}) => {
+const Controlled = ({ initial = "", spy }: { initial?: string; spy?: (value: string) => void }) => {
   const [value, setValue] = useState(initial);
   return (
     <Combobox
@@ -90,13 +84,7 @@ describe("Combobox", () => {
   });
 
   it("sets aria-invalid on the error variant", () => {
-    render(
-      <Combobox
-        options={OPTIONS}
-        variant="error"
-        aria-label="Synthetic error combobox"
-      />
-    );
+    render(<Combobox options={OPTIONS} variant="error" aria-label="Synthetic error combobox" />);
     const input = screen.getByRole("combobox", { name: "Synthetic error combobox" });
     expect(input.getAttribute("aria-invalid")).toBe("true");
   });

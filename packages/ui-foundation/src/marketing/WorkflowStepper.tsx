@@ -14,11 +14,7 @@ export interface WorkflowStepperProps {
   className?: string;
 }
 
-export const WorkflowStepper = ({
-  headingId,
-  steps,
-  className = ""
-}: WorkflowStepperProps) => {
+export const WorkflowStepper = ({ headingId, steps, className = "" }: WorkflowStepperProps) => {
   const heading = headingId ? useContent(headingId) : null;
   return (
     <section
@@ -39,13 +35,7 @@ export const WorkflowStepper = ({
   );
 };
 
-const WorkflowStepperItem = ({
-  step,
-  index
-}: {
-  step: WorkflowStep;
-  index: number;
-}) => {
+const WorkflowStepperItem = ({ step, index }: { step: WorkflowStep; index: number }) => {
   const entry = useContent(step.id);
   return (
     <li className="nh-workflow-stepper__item" data-step-index={index}>
@@ -64,9 +54,7 @@ const WorkflowStepperItem = ({
           {index.toString().padStart(2, "0")}
         </span>
         <span className="nh-workflow-stepper__title">{entry.title}</span>
-        {entry.body ? (
-          <p className="nh-workflow-stepper__detail">{entry.body}</p>
-        ) : null}
+        {entry.body ? <p className="nh-workflow-stepper__detail">{entry.body}</p> : null}
       </div>
     </li>
   );

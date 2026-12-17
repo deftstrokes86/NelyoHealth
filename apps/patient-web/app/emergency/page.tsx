@@ -1,9 +1,4 @@
-import {
-  CTASection,
-  HeroBlock,
-  LegalNoticeStrip,
-  StorySection
-} from "@nelyohealth/ui-foundation";
+import { CTASection, HeroBlock, LegalNoticeStrip, StorySection } from "@nelyohealth/ui-foundation";
 import { marketingMetadata } from "../../src/lib/seo";
 
 export const metadata = marketingMetadata("emergency", "/emergency");
@@ -40,10 +35,7 @@ export default function EmergencyPage() {
         illustrationId="workflow-intake"
         align="right"
       />
-      <LegalNoticeStrip
-        noticeId="marketing-emergency.note.platform"
-        approvalStatus="approved"
-      />
+      <LegalNoticeStrip noticeId="marketing-emergency.note.platform" approvalStatus="approved" />
       <CTASection
         headlineId="marketing-emergency.hero.headline"
         bodyId="marketing-emergency.hero.body"

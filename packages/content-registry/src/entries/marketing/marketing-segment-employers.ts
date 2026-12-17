@@ -14,11 +14,7 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const marketingSegmentEmployersEntries: ContentEntry[] = [
-  e(
-    "hero.eyebrow",
-    "For employers",
-    "Coverage that respects the line between HR and healthcare."
-  ),
+  e("hero.eyebrow", "For employers", "Coverage that respects the line between HR and healthcare."),
   e(
     "hero.headline",
     "Sponsor workforce care without touching the clinical record.",
@@ -44,9 +40,5 @@ export const marketingSegmentEmployersEntries: ContentEntry[] = [
     "Coverage and uptake",
     "Reporting focuses on population-level uptake and utilisation — how many employees activated care, how many follow-ups happened, coverage burn against plan. Clinical detail belongs to the patient, not the employer."
   ),
-  e(
-    "cta.headline",
-    "Interested in early access?",
-    "Reach out through the partner contact form."
-  )
+  e("cta.headline", "Interested in early access?", "Reach out through the partner contact form.")
 ];

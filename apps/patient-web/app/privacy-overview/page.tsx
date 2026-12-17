@@ -39,10 +39,7 @@ export default function PrivacyOverviewPage() {
         illustrationId="trust-privacy"
         align="right"
       />
-      <LegalNoticeStrip
-        noticeId="marketing-privacy-overview.note.caveat"
-        approvalStatus="draft"
-      />
+      <LegalNoticeStrip noticeId="marketing-privacy-overview.note.caveat" approvalStatus="draft" />
       <FAQAccordion
         headingId="marketing-faq.hero.headline"
         items={[{ id: "marketing-privacy-overview.faq.marketing" }]}

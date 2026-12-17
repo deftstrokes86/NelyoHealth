@@ -35,11 +35,7 @@ const ValuePill = ({ id }: { id: string }) => {
 };
 
 export const DiasporaCare = () => (
-  <section
-    id="diaspora-care"
-    className="nh-fh-diaspora"
-    aria-labelledby="nh-fh-diaspora-heading"
-  >
+  <section id="diaspora-care" className="nh-fh-diaspora" aria-labelledby="nh-fh-diaspora-heading">
     <div className="nh-fh-diaspora__inner">
       <SectionHeader
         eyebrowId="marketing-family-health.diaspora.eyebrow"

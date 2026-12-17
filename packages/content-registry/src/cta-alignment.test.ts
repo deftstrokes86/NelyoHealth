@@ -16,9 +16,7 @@ describe("CTA alignment", () => {
   });
 
   it("every marketing-cta entry references an approved CTA-ID", () => {
-    const ctas = marketingContentEntries.filter(
-      (entry) => entry.family === "marketing-cta"
-    );
+    const ctas = marketingContentEntries.filter((entry) => entry.family === "marketing-cta");
     expect(ctas.length).toBeGreaterThan(0);
     for (const entry of ctas) {
       expect(entry.cta, `marketing-cta.${entry.id} must set the cta field`).toBeDefined();

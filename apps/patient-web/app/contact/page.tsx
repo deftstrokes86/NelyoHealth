@@ -1,9 +1,4 @@
-import {
-  CTASection,
-  HeroBlock,
-  LegalNoticeStrip,
-  TrustBar
-} from "@nelyohealth/ui-foundation";
+import { CTASection, HeroBlock, LegalNoticeStrip, TrustBar } from "@nelyohealth/ui-foundation";
 import { Handshake, LifeBuoy, Newspaper } from "lucide-react";
 import { marketingMetadata } from "../../src/lib/seo";
 
@@ -32,10 +27,7 @@ export default function ContactPage() {
           { id: "marketing-contact.route.press", icon: pressIcon }
         ]}
       />
-      <LegalNoticeStrip
-        noticeId="marketing-contact.note.emergency"
-        approvalStatus="approved"
-      />
+      <LegalNoticeStrip noticeId="marketing-contact.note.emergency" approvalStatus="approved" />
       <CTASection
         headlineId="marketing-contact.cta.headline"
         bodyId="marketing-contact.hero.body"

@@ -38,9 +38,7 @@ export default function PatientsPage() {
         illustrationId="workflow-intake"
         align="left"
       />
-      <TrustBar
-        items={[{ id: "marketing-segment-patients.trust.privacy", icon: privacyIcon }]}
-      />
+      <TrustBar items={[{ id: "marketing-segment-patients.trust.privacy", icon: privacyIcon }]} />
       <FAQAccordion
         headingId="marketing-faq.hero.headline"
         items={[{ id: "marketing-segment-patients.faq.access" }]}

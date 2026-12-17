@@ -15,7 +15,10 @@ export default function DeveloperApiPage() {
         primaryCtaHref="/contact"
         illustrationId="neutral-placeholder"
       />
-      <LegalNoticeStrip noticeId="marketing-footer-pages.developer-api.caveat" approvalStatus="draft" />
+      <LegalNoticeStrip
+        noticeId="marketing-footer-pages.developer-api.caveat"
+        approvalStatus="draft"
+      />
       <CTASection
         headlineId="marketing-footer-pages.developer-api.headline"
         bodyId="marketing-footer-pages.developer-api.body"

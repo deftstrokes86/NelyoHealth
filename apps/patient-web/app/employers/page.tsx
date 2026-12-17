@@ -1,9 +1,4 @@
-import {
-  CTASection,
-  HeroBlock,
-  LegalNoticeStrip,
-  StorySection
-} from "@nelyohealth/ui-foundation";
+import { CTASection, HeroBlock, LegalNoticeStrip, StorySection } from "@nelyohealth/ui-foundation";
 import { marketingMetadata } from "../../src/lib/seo";
 
 export const metadata = marketingMetadata("for-employers", "/employers");
@@ -22,7 +17,10 @@ export default function EmployersPage() {
         secondaryCtaHref="/faq"
         illustrationId="hero-organization-partnership"
       />
-      <LegalNoticeStrip noticeId="marketing-segment-employers.scope.caveat" approvalStatus="draft" />
+      <LegalNoticeStrip
+        noticeId="marketing-segment-employers.scope.caveat"
+        approvalStatus="draft"
+      />
       <StorySection
         headlineId="marketing-segment-employers.story.a.headline"
         bodyId="marketing-segment-employers.story.a.body"

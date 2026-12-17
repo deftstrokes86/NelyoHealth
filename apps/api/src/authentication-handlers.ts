@@ -1,7 +1,4 @@
-import {
-  type AuthenticationDecisionDraft,
-  type AuthenticationDraft
-} from "./authentication.js";
+import { type AuthenticationDecisionDraft, type AuthenticationDraft } from "./authentication.js";
 
 export interface AuthenticationRiskSignals {
   unfamiliarDevice: boolean;
@@ -105,10 +102,7 @@ export function evaluateAuthenticationDecision(
     };
   }
 
-  if (
-    authentication.intent === "recover-account" &&
-    !input.accountRecoveryApproved
-  ) {
+  if (authentication.intent === "recover-account" && !input.accountRecoveryApproved) {
     return {
       authRequestId: authentication.authRequestId,
       status: "challenge-required",
@@ -152,8 +146,7 @@ export function evaluateAuthenticationDecision(
     }
   }
 
-  const requiresMfa =
-    isPrivilegedTier(authentication.tier) && !input.trustedDevicePresent;
+  const requiresMfa = isPrivilegedTier(authentication.tier) && !input.trustedDevicePresent;
 
   if (requiresMfa && !input.mfaVerified) {
     return {
@@ -177,18 +170,12 @@ export function evaluateAuthenticationDecision(
     sessionAction: "create",
     trustedDeviceAction: input.markDeviceTrusted ? "trust-device" : "none",
     updatedPhoneE164:
-      authentication.intent === "change-phone"
-        ? input.requestedPhoneChangeE164 ?? null
-        : null,
+      authentication.intent === "change-phone" ? (input.requestedPhoneChangeE164 ?? null) : null,
     evaluatedAt: input.evaluatedAt,
     nextSteps: ["session-established"]
   };
 }
 
 function isPrivilegedTier(tier: AuthenticationDraft["tier"]): boolean {
-  return (
-    tier === "provider" ||
-    tier === "organization-admin" ||
-    tier === "platform-admin"
-  );
+  return tier === "provider" || tier === "organization-admin" || tier === "platform-admin";
 }

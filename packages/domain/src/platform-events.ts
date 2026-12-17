@@ -31,12 +31,7 @@ import { randomUUID } from "node:crypto";
 export const PLATFORM_EVENT_ENVELOPE_VERSION = 1 as const;
 
 /** Event taxonomy from the event catalogue. */
-export const platformEventKinds = [
-  "domain",
-  "integration",
-  "audit",
-  "operational"
-] as const;
+export const platformEventKinds = ["domain", "integration", "audit", "operational"] as const;
 
 export type PlatformEventKind = (typeof platformEventKinds)[number];
 

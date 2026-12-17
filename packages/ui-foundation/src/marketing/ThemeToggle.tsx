@@ -24,9 +24,7 @@ const readStoredPreference = (): ThemePreference => {
 const resolvePreference = (preference: ThemePreference): ResolvedTheme => {
   if (preference === "light" || preference === "dark") return preference;
   if (typeof window === "undefined") return "light";
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 };
 
 const applyTheme = (preference: ThemePreference) => {
@@ -91,11 +89,7 @@ export const ThemeToggle = ({
   }, []);
 
   const label =
-    preference === "light"
-      ? labelLight
-      : preference === "dark"
-        ? labelDark
-        : labelSystem;
+    preference === "light" ? labelLight : preference === "dark" ? labelDark : labelSystem;
 
   return (
     <button

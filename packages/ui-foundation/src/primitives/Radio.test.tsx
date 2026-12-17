@@ -25,18 +25,14 @@ describe("Radio", () => {
   });
 
   it("sets aria-invalid on the error variant", () => {
-    render(
-      <Radio aria-label="Synthetic error radio" name="err-group" variant="error" />
-    );
+    render(<Radio aria-label="Synthetic error radio" name="err-group" variant="error" />);
     const input = screen.getByRole("radio", { name: "Synthetic error radio" });
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(input.closest(".nh-radio")?.className).toContain("nh-radio--error");
   });
 
   it("marks the disabled state on both the wrapper and the input", () => {
-    render(
-      <Radio aria-label="Synthetic disabled radio" name="dis-group" disabled />
-    );
+    render(<Radio aria-label="Synthetic disabled radio" name="dis-group" disabled />);
     const input = screen.getByRole("radio", { name: "Synthetic disabled radio" });
     expect((input as HTMLInputElement).disabled).toBe(true);
     expect(input.closest(".nh-radio")?.className).toContain("nh-radio--disabled");

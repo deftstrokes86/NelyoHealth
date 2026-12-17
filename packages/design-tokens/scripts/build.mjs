@@ -34,8 +34,5 @@ if (darkOverrides.length > 0) {
   darkLines.push("  }");
   darkLines.push("}");
 }
-fs.writeFileSync(
-  path.join(outDir, "tokens.css"),
-  [...rootLines, ...darkLines].join("\n") + "\n"
-);
+fs.writeFileSync(path.join(outDir, "tokens.css"), [...rootLines, ...darkLines].join("\n") + "\n");
 console.log(`Generated ${path.relative(process.cwd(), outDir)}`);

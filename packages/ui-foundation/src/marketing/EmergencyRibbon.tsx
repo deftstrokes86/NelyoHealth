@@ -37,11 +37,7 @@ export const EmergencyRibbon = ({
             <span className="nh-emergency-ribbon__body"> {headline.body}</span>
           ) : null}
         </span>
-        <a
-          href={actionHref}
-          className="nh-emergency-ribbon__action"
-          data-focus-first="true"
-        >
+        <a href={actionHref} className="nh-emergency-ribbon__action" data-focus-first="true">
           {action.title}
           <span aria-hidden="true"> →</span>
         </a>

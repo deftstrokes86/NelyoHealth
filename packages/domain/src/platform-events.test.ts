@@ -91,7 +91,13 @@ describe("event naming rule", () => {
   });
 
   it("rejects non-PascalCase names", () => {
-    for (const name of ["appointmentBooked", "appointment-booked", "APPOINTMENT_BOOKED ", "A", ""]) {
+    for (const name of [
+      "appointmentBooked",
+      "appointment-booked",
+      "APPOINTMENT_BOOKED ",
+      "A",
+      ""
+    ]) {
       expect(() => assertValidEventName(name)).toThrow(PlatformEventContractViolation);
     }
   });

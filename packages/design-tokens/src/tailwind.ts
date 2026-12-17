@@ -170,8 +170,7 @@ export const nelyoTailwindRecipes = {
         "bg-[var(--nh-button-secondary-bg)] text-[var(--nh-button-secondary-fg)] border-[var(--nh-button-secondary-border)]",
       tertiary:
         "bg-[var(--nh-button-tertiary-bg)] text-[var(--nh-button-tertiary-fg)] border-transparent hover:bg-[var(--nh-button-ghost-bg-hover)]",
-      danger:
-        "bg-[var(--nh-button-danger-bg)] text-[var(--nh-button-danger-fg)] border-transparent"
+      danger: "bg-[var(--nh-button-danger-bg)] text-[var(--nh-button-danger-fg)] border-transparent"
     },
     size: {
       sm: "min-h-[var(--nh-button-height-sm)] px-[var(--nh-button-padding-x-sm)]",

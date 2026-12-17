@@ -89,7 +89,10 @@ describe("patient workflow low-bandwidth resilience runtime", () => {
     });
     resilience = registerWorkflowSuccess(resilience, "2026-07-02T12:10:05.900Z");
 
-    const settled = settlePaymentForDisclosure(paymentViewModel.paymentId, paymentViewModel.orderId);
+    const settled = settlePaymentForDisclosure(
+      paymentViewModel.paymentId,
+      paymentViewModel.orderId
+    );
     const afterRecovery = evaluateProviderDisclosureEligibility({
       orderId: settled.orderId,
       providerDisplayName: "Synthetic Provider",

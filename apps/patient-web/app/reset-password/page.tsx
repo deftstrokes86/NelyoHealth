@@ -17,10 +17,7 @@ export default function ResetPasswordPage() {
         secondaryCtaHref="/contact"
         illustrationId="neutral-placeholder"
       />
-      <LegalNoticeStrip
-        noticeId="auth-reset-password.note.sessions"
-        approvalStatus="approved"
-      />
+      <LegalNoticeStrip noticeId="auth-reset-password.note.sessions" approvalStatus="approved" />
       <CTASection
         headlineId="auth-reset-password.note.support"
         bodyId="auth-reset-password.note.support"

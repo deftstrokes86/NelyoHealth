@@ -56,11 +56,7 @@ export const marketingPrivacyOverviewEntries: ContentEntry[] = [
   e(
     "faq.marketing",
     "Do you share my data for marketing?",
-    "No. Personal and clinical data is not sold or shared for third-party marketing. Anonymised, aggregated platform metrics may be reported publicly (e.g., \"consults completed last quarter\") but never in a form that ties back to you."
+    'No. Personal and clinical data is not sold or shared for third-party marketing. Anonymised, aggregated platform metrics may be reported publicly (e.g., "consults completed last quarter") but never in a form that ties back to you.'
   ),
-  e(
-    "cta.headline",
-    "Read the full privacy notice",
-    "The draft is linked in the site footer."
-  )
+  e("cta.headline", "Read the full privacy notice", "The draft is linked in the site footer.")
 ];

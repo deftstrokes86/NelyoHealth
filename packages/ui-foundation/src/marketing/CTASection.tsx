@@ -37,18 +37,13 @@ export const CTASection = ({
       aria-labelledby={`${headlineId}-heading`}
     >
       <div className="nh-cta-section__inner">
-        {eyebrow ? (
-          <p className="nh-cta-section__eyebrow">{eyebrow.title}</p>
-        ) : null}
+        {eyebrow ? <p className="nh-cta-section__eyebrow">{eyebrow.title}</p> : null}
         <h2 id={`${headlineId}-heading`} className="nh-cta-section__headline">
           {headline.title}
         </h2>
         <p className="nh-cta-section__body">{body.body}</p>
         <div className="nh-cta-section__ctas">
-          <a
-            href={primaryCtaHref}
-            className="nh-cta-section__cta nh-cta-section__cta--primary"
-          >
+          <a href={primaryCtaHref} className="nh-cta-section__cta nh-cta-section__cta--primary">
             {primaryCta.title}
             <span aria-hidden="true"> →</span>
           </a>
@@ -61,9 +56,7 @@ export const CTASection = ({
             </a>
           ) : null}
         </div>
-        {reassurance ? (
-          <p className="nh-cta-section__reassurance">{reassurance.body}</p>
-        ) : null}
+        {reassurance ? <p className="nh-cta-section__reassurance">{reassurance.body}</p> : null}
       </div>
     </section>
   );

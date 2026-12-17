@@ -1,9 +1,4 @@
-import {
-  CTASection,
-  HeroBlock,
-  LegalNoticeStrip,
-  StorySection
-} from "@nelyohealth/ui-foundation";
+import { CTASection, HeroBlock, LegalNoticeStrip, StorySection } from "@nelyohealth/ui-foundation";
 import { marketingMetadata } from "../../src/lib/seo";
 
 export const metadata = marketingMetadata("for-hmos", "/hmos");

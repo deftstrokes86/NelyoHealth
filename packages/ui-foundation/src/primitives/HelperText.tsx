@@ -5,11 +5,7 @@ export interface HelperTextProps extends HTMLAttributes<HTMLParagraphElement> {
   id: string;
 }
 
-export const HelperText = ({
-  children,
-  className = "",
-  ...props
-}: HelperTextProps) => (
+export const HelperText = ({ children, className = "", ...props }: HelperTextProps) => (
   <p className={`nh-helper-text ${className}`.trim()} {...props}>
     {children}
   </p>

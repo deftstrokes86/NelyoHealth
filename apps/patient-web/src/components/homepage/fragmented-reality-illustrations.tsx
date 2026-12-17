@@ -33,18 +33,8 @@ export const RecordCarrierIllustration = (): ReactElement => (
   >
     <g className="nh-reality-card__glyph-figure">
       <circle cx="26" cy="22" r="8" {...accentStrokeProps} />
-      <path
-        d="M14 66 C14 50 38 50 38 66"
-        {...accentStrokeProps}
-      />
-      <rect
-        x="16"
-        y="38"
-        width="20"
-        height="14"
-        rx="2"
-        {...accentStrokeProps}
-      />
+      <path d="M14 66 C14 50 38 50 38 66" {...accentStrokeProps} />
+      <rect x="16" y="38" width="20" height="14" rx="2" {...accentStrokeProps} />
       <path d="M20 44 h12 M20 48 h8" {...accentStrokeProps} />
     </g>
     <g className="nh-reality-card__glyph-flow">
@@ -54,32 +44,11 @@ export const RecordCarrierIllustration = (): ReactElement => (
       <path d="M64 60 h10" {...dashedStrokeProps} />
     </g>
     <g className="nh-reality-card__glyph-records">
-      <rect
-        x="80"
-        y="24"
-        width="34"
-        height="16"
-        rx="3"
-        {...softStrokeProps}
-      />
+      <rect x="80" y="24" width="34" height="16" rx="3" {...softStrokeProps} />
       <path d="M85 30 h20 M85 34 h14" {...softStrokeProps} />
-      <rect
-        x="80"
-        y="42"
-        width="34"
-        height="16"
-        rx="3"
-        {...softStrokeProps}
-      />
+      <rect x="80" y="42" width="34" height="16" rx="3" {...softStrokeProps} />
       <path d="M85 48 h20 M85 52 h14" {...softStrokeProps} />
-      <rect
-        x="80"
-        y="60"
-        width="34"
-        height="16"
-        rx="3"
-        {...softStrokeProps}
-      />
+      <rect x="80" y="60" width="34" height="16" rx="3" {...softStrokeProps} />
       <path d="M85 66 h20 M85 70 h14" {...softStrokeProps} />
     </g>
   </svg>
@@ -151,30 +120,10 @@ export const MemoryToPathwayIllustration = (): ReactElement => (
     className="nh-reality-card__glyph"
   >
     <g className="nh-reality-card__glyph-paper" opacity="0.62">
-      <rect
-        x="16"
-        y="20"
-        width="26"
-        height="34"
-        rx="2"
-        {...softStrokeProps}
-      />
-      <path
-        d="M22 28 h16 M22 34 h14 M22 40 h16 M22 46 h10"
-        {...softStrokeProps}
-      />
-      <rect
-        x="26"
-        y="30"
-        width="26"
-        height="34"
-        rx="2"
-        {...softStrokeProps}
-      />
-      <path
-        d="M32 38 h16 M32 44 h14 M32 50 h16 M32 56 h10"
-        {...softStrokeProps}
-      />
+      <rect x="16" y="20" width="26" height="34" rx="2" {...softStrokeProps} />
+      <path d="M22 28 h16 M22 34 h14 M22 40 h16 M22 46 h10" {...softStrokeProps} />
+      <rect x="26" y="30" width="26" height="34" rx="2" {...softStrokeProps} />
+      <path d="M32 38 h16 M32 44 h14 M32 50 h16 M32 56 h10" {...softStrokeProps} />
     </g>
     <g className="nh-reality-card__glyph-bridge">
       <path d="M58 42 C 68 42 68 34 78 34" {...dashedStrokeProps} />

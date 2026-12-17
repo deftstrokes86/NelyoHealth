@@ -3,11 +3,7 @@
 import { useContent } from "@nelyohealth/ui-foundation";
 import { Reveal } from "./Reveal";
 import { SectionHeader } from "./SectionHeader";
-import {
-  householdMembers,
-  householdTags,
-  type HouseholdMemberSpec
-} from "./family-health-data";
+import { householdMembers, householdTags, type HouseholdMemberSpec } from "./family-health-data";
 
 const MemberCard = ({ spec, index }: { spec: HouseholdMemberSpec; index: number }) => {
   const name = useContent(spec.nameId);
@@ -37,11 +33,7 @@ export const HouseholdCare = () => {
   const caption = useContent("marketing-family-health.household.dashboard.caption");
   const disclaimer = useContent("marketing-family-health.household.disclaimer");
   return (
-    <section
-      id="household-care"
-      className="nh-fh-house"
-      aria-labelledby="nh-fh-house-heading"
-    >
+    <section id="household-care" className="nh-fh-house" aria-labelledby="nh-fh-house-heading">
       <div className="nh-fh-house__inner">
         <SectionHeader
           eyebrowId="marketing-family-health.household.eyebrow"

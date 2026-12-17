@@ -15,7 +15,10 @@ export default function HealthLibraryPage() {
         primaryCtaHref="/doctors"
         illustrationId="neutral-placeholder"
       />
-      <LegalNoticeStrip noticeId="marketing-footer-pages.health-library.caveat" approvalStatus="draft" />
+      <LegalNoticeStrip
+        noticeId="marketing-footer-pages.health-library.caveat"
+        approvalStatus="draft"
+      />
       <CTASection
         headlineId="marketing-footer-pages.health-library.headline"
         bodyId="marketing-footer-pages.health-library.body"

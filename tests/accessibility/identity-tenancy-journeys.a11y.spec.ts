@@ -15,7 +15,9 @@ test.describe("identity and tenancy accessibility smoke", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: "NelyoHealth Browser Smoke Check" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "NelyoHealth Browser Smoke Check" })
+    ).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Smoke sections" })).toBeVisible();
 
     const authPing = await page.request.get(

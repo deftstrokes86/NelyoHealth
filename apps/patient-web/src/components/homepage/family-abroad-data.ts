@@ -1,12 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import {
-  CalendarCheck,
-  FileHeart,
-  Heart,
-  Network,
-  Pill,
-  ShieldCheck
-} from "lucide-react";
+import { CalendarCheck, FileHeart, Heart, Network, Pill, ShieldCheck } from "lucide-react";
 
 export type LucideGlyph = LucideIcon;
 

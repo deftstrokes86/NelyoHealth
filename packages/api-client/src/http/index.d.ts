@@ -8,10 +8,45 @@
  * no internal field leaks by omission (ADR-0014).
  */
 export type { ApiEnvelope, ApiMeta, ApiErrorItem, ApiErrorCode } from "./envelope.js";
-export { createTimelineEntryDto, type TimelineEntryDto, type TimelinePageDto, type TimelineResourceDomainDto, type ReadTimelineQueryDto } from "./timeline.js";
-export { createCareCircleMemberDto, createWardDto, type CareCircleMemberDto, type CareCircleDto, type WardDto, type WardsDto } from "./care-circle.js";
-export { createNotificationDto, type NotificationDto, type NotificationInboxDto, type MarkNotificationReadResultDto } from "./notifications.js";
-export { createAppointmentDto, createAppointmentSummaryDto, type AppointmentDto, type AppointmentSummaryDto, type AppointmentPageDto, type BookAppointmentRequestDto, type RescheduleAppointmentRequestDto, type CancelAppointmentRequestDto, type BookAppointmentResultDto, type RescheduleAppointmentResultDto, type CancelAppointmentResultDto } from "./appointments.js";
+export {
+  createTimelineEntryDto,
+  type TimelineEntryDto,
+  type TimelinePageDto,
+  type TimelineResourceDomainDto,
+  type ReadTimelineQueryDto
+} from "./timeline.js";
+export {
+  createCareCircleMemberDto,
+  createWardDto,
+  type CareCircleMemberDto,
+  type CareCircleDto,
+  type WardDto,
+  type WardsDto
+} from "./care-circle.js";
+export {
+  createNotificationDto,
+  type NotificationDto,
+  type NotificationInboxDto,
+  type MarkNotificationReadResultDto
+} from "./notifications.js";
+export {
+  createAppointmentDto,
+  createAppointmentSummaryDto,
+  type AppointmentDto,
+  type AppointmentSummaryDto,
+  type AppointmentPageDto,
+  type BookAppointmentRequestDto,
+  type RescheduleAppointmentRequestDto,
+  type CancelAppointmentRequestDto,
+  type BookAppointmentResultDto,
+  type RescheduleAppointmentResultDto,
+  type CancelAppointmentResultDto
+} from "./appointments.js";
 export type { SessionContextDto } from "./session.js";
-export { createPatientApiClient, type PatientApiClient, type PatientApiClientConfig, type ApiResult } from "./patient-client.js";
+export {
+  createPatientApiClient,
+  type PatientApiClient,
+  type PatientApiClientConfig,
+  type ApiResult
+} from "./patient-client.js";
 //# sourceMappingURL=index.d.ts.map

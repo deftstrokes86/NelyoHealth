@@ -4,11 +4,11 @@ import type { RefObject } from "react";
 import { useEffect } from "react";
 
 const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'textarea:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
+  "a[href]",
+  "button:not([disabled])",
+  "textarea:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
   '[tabindex]:not([tabindex="-1"])'
 ].join(",");
 
@@ -17,10 +17,7 @@ const getFocusable = (container: HTMLElement): HTMLElement[] =>
     (element) => !element.hasAttribute("data-focus-trap-ignore")
   );
 
-export const useFocusTrap = (
-  ref: RefObject<HTMLElement | null>,
-  active: boolean
-) => {
+export const useFocusTrap = (ref: RefObject<HTMLElement | null>, active: boolean) => {
   useEffect(() => {
     if (!active) return;
     const container = ref.current;
@@ -45,7 +42,10 @@ export const useFocusTrap = (
       if (event.shiftKey && (activeElement === first || !container.contains(activeElement))) {
         last.focus();
         event.preventDefault();
-      } else if (!event.shiftKey && (activeElement === last || !container.contains(activeElement))) {
+      } else if (
+        !event.shiftKey &&
+        (activeElement === last || !container.contains(activeElement))
+      ) {
         first.focus();
         event.preventDefault();
       }

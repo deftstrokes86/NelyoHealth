@@ -10,7 +10,10 @@ const TestimonialCard = ({ spec, index }: { spec: TestimonialSpec; index: number
   const quote = useContent(spec.quoteId);
   const name = useContent(spec.nameId);
   const role = useContent(spec.roleId);
-  const initial = name.title.replace(/^(a|an)\s+/i, "").charAt(0).toUpperCase();
+  const initial = name.title
+    .replace(/^(a|an)\s+/i, "")
+    .charAt(0)
+    .toUpperCase();
   return (
     <Reveal delay={(index % 2) * 0.08}>
       <figure className="nh-fh-testimonial">

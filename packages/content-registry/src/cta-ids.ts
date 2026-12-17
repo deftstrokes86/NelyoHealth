@@ -14,5 +14,4 @@ export const approvedCtaIds = [
 ] as const;
 export type ApprovedCtaId = (typeof approvedCtaIds)[number];
 export const isApprovedCtaId = (value: unknown): value is ApprovedCtaId =>
-  typeof value === "string" &&
-  (approvedCtaIds as readonly string[]).includes(value);
+  typeof value === "string" && (approvedCtaIds as readonly string[]).includes(value);

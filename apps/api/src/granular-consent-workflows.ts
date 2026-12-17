@@ -94,7 +94,11 @@ export class GranularConsentWorkflowService {
 
   supersedeConsentVersion(input: SupersedeConsentVersionInput): ConsentRecordDraft {
     const consent = this.mustGet(input.consentId);
-    this.assertCurrentVersion(consent.currentVersion, input.expectedCurrentVersion, input.consentId);
+    this.assertCurrentVersion(
+      consent.currentVersion,
+      input.expectedCurrentVersion,
+      input.consentId
+    );
 
     const nextVersionNumber = consent.currentVersion + 1;
     const supersededVersions = consent.versions.map((version) =>
@@ -126,7 +130,11 @@ export class GranularConsentWorkflowService {
 
   revokeConsentVersion(input: RevokeConsentVersionInput): ConsentRecordDraft {
     const consent = this.mustGet(input.consentId);
-    this.assertCurrentVersion(consent.currentVersion, input.expectedCurrentVersion, input.consentId);
+    this.assertCurrentVersion(
+      consent.currentVersion,
+      input.expectedCurrentVersion,
+      input.consentId
+    );
 
     const nextVersions = consent.versions.map((version) => {
       if (version.version !== input.targetVersion) {

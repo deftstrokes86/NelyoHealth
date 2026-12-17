@@ -25,7 +25,11 @@ export type {
   IllustrationSlotTone,
   IllustrationId
 } from "./IllustrationSlot.js";
-export { illustrationRegistry, illustrationIds, resolveIllustration } from "./illustrations/index.js";
+export {
+  illustrationRegistry,
+  illustrationIds,
+  resolveIllustration
+} from "./illustrations/index.js";
 export { LegalNoticeStrip } from "./LegalNoticeStrip.js";
 export type { LegalNoticeStripProps } from "./LegalNoticeStrip.js";
 export { PricingMatrix } from "./PricingMatrix.js";

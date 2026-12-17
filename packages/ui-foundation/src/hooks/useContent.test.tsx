@@ -63,9 +63,7 @@ describe("useContent", () => {
   });
 
   it("useOptionalContent returns undefined without a provider", () => {
-    const output = renderToStaticMarkup(
-      <OptionalConsumer id="marketing.home.hero.headline" />
-    );
+    const output = renderToStaticMarkup(<OptionalConsumer id="marketing.home.hero.headline" />);
     expect(output).toContain("absent");
   });
 

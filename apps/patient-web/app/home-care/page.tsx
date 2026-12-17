@@ -1,9 +1,4 @@
-import {
-  CTASection,
-  HeroBlock,
-  LegalNoticeStrip,
-  StorySection
-} from "@nelyohealth/ui-foundation";
+import { CTASection, HeroBlock, LegalNoticeStrip, StorySection } from "@nelyohealth/ui-foundation";
 import { marketingMetadata } from "../../src/lib/seo";
 
 export const metadata = marketingMetadata("for-home-care", "/home-care");
@@ -22,7 +17,10 @@ export default function HomeCarePage() {
         secondaryCtaHref="/faq"
         illustrationId="hero-family-diaspora-bridge"
       />
-      <LegalNoticeStrip noticeId="marketing-segment-home-care.scope.caveat" approvalStatus="draft" />
+      <LegalNoticeStrip
+        noticeId="marketing-segment-home-care.scope.caveat"
+        approvalStatus="draft"
+      />
       <StorySection
         headlineId="marketing-segment-home-care.story.a.headline"
         bodyId="marketing-segment-home-care.story.a.body"

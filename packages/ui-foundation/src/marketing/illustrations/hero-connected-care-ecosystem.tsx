@@ -47,16 +47,8 @@ export const HeroConnectedCareEcosystem = () => (
         <stop offset="100%" stopColor="var(--nh-color-brand-700)" />
       </linearGradient>
       <linearGradient id="nh-ecosystem-line" x1="0" y1="0" x2="1" y2="0">
-        <stop
-          offset="0%"
-          stopColor="var(--nh-color-teal-500)"
-          stopOpacity="0.5"
-        />
-        <stop
-          offset="100%"
-          stopColor="var(--nh-color-accent-700)"
-          stopOpacity="0.5"
-        />
+        <stop offset="0%" stopColor="var(--nh-color-teal-500)" stopOpacity="0.5" />
+        <stop offset="100%" stopColor="var(--nh-color-accent-700)" stopOpacity="0.5" />
       </linearGradient>
       <radialGradient id="nh-ecosystem-signal" cx="50%" cy="50%" r="50%">
         <stop offset="0%" stopColor="var(--nh-color-paper-000)" stopOpacity="0.95" />
@@ -64,18 +56,8 @@ export const HeroConnectedCareEcosystem = () => (
       </radialGradient>
     </defs>
 
-    <circle
-      className="nh-ecosystem-ring nh-ecosystem-ring--outer"
-      cx="250"
-      cy="230"
-      r="186"
-    />
-    <circle
-      className="nh-ecosystem-ring nh-ecosystem-ring--inner"
-      cx="250"
-      cy="230"
-      r="126"
-    />
+    <circle className="nh-ecosystem-ring nh-ecosystem-ring--outer" cx="250" cy="230" r="186" />
+    <circle className="nh-ecosystem-ring nh-ecosystem-ring--inner" cx="250" cy="230" r="126" />
 
     {nodes.map((node, index) => {
       const connectorId = `nh-ecosystem-connector-${index}`;
@@ -90,11 +72,7 @@ export const HeroConnectedCareEcosystem = () => (
             stroke="url(#nh-ecosystem-line)"
             fill="none"
           />
-          <circle
-            className="nh-ecosystem-packet"
-            r="4.5"
-            fill="url(#nh-ecosystem-signal)"
-          >
+          <circle className="nh-ecosystem-packet" r="4.5" fill="url(#nh-ecosystem-signal)">
             <animateMotion dur={packetDuration} repeatCount="indefinite" rotate="auto">
               <mpath href={`#${connectorId}`} />
             </animateMotion>
@@ -104,18 +82,11 @@ export const HeroConnectedCareEcosystem = () => (
             r="3.8"
             fill="url(#nh-ecosystem-signal)"
           >
-            <animateMotion
-              dur={packetDuration}
-              repeatCount="indefinite"
-              rotate="auto-reverse"
-            >
+            <animateMotion dur={packetDuration} repeatCount="indefinite" rotate="auto-reverse">
               <mpath href={`#${connectorId}`} />
             </animateMotion>
           </circle>
-          <g
-            className="nh-ecosystem-node"
-            transform={`translate(${node.x} ${node.y})`}
-          >
+          <g className="nh-ecosystem-node" transform={`translate(${node.x} ${node.y})`}>
             <circle className="nh-ecosystem-node__bubble" r="30" />
             <Icon
               x={-ICON_SIZE / 2}
@@ -137,11 +108,7 @@ export const HeroConnectedCareEcosystem = () => (
                 aria-hidden="true"
               />
             ) : null}
-            <text
-              className="nh-ecosystem-node__label"
-              y="52"
-              textAnchor="middle"
-            >
+            <text className="nh-ecosystem-node__label" y="52" textAnchor="middle">
               {node.label}
             </text>
           </g>
@@ -151,12 +118,7 @@ export const HeroConnectedCareEcosystem = () => (
 
     <g className="nh-ecosystem-core" transform="translate(250 230)">
       <circle r="58" fill="url(#nh-ecosystem-core)" />
-      <circle
-        r="72"
-        fill="none"
-        stroke="url(#nh-ecosystem-line)"
-        strokeWidth="2"
-      />
+      <circle r="72" fill="none" stroke="url(#nh-ecosystem-line)" strokeWidth="2" />
       <circle
         r="88"
         fill="none"

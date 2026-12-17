@@ -90,11 +90,7 @@ export const careCircleCenter = {
   exampleId: `${P}.circle.node.patient.example`
 };
 
-const node = (
-  id: string,
-  icon: LucideIcon,
-  angle: number
-): CareCircleNodeSpec => ({
+const node = (id: string, icon: LucideIcon, angle: number): CareCircleNodeSpec => ({
   id,
   icon,
   angle,
@@ -203,15 +199,60 @@ export interface WhySpec {
 }
 
 export const whyItems: WhySpec[] = [
-  { id: "account", icon: Layers, titleId: `${P}.why.item.account.title`, bodyId: `${P}.why.item.account.body` },
-  { id: "permissions", icon: Lock, titleId: `${P}.why.item.permissions.title`, bodyId: `${P}.why.item.permissions.body` },
-  { id: "circle", icon: Users, titleId: `${P}.why.item.circle.title`, bodyId: `${P}.why.item.circle.body` },
-  { id: "reminders", icon: BellRing, titleId: `${P}.why.item.reminders.title`, bodyId: `${P}.why.item.reminders.body` },
-  { id: "vaccinations", icon: Syringe, titleId: `${P}.why.item.vaccinations.title`, bodyId: `${P}.why.item.vaccinations.body` },
-  { id: "appointments", icon: CalendarCheck, titleId: `${P}.why.item.appointments.title`, bodyId: `${P}.why.item.appointments.body` },
-  { id: "emergency", icon: ShieldCheck, titleId: `${P}.why.item.emergency.title`, bodyId: `${P}.why.item.emergency.body` },
-  { id: "history", icon: ClipboardList, titleId: `${P}.why.item.history.title`, bodyId: `${P}.why.item.history.body` },
-  { id: "coordination", icon: Stethoscope, titleId: `${P}.why.item.coordination.title`, bodyId: `${P}.why.item.coordination.body` }
+  {
+    id: "account",
+    icon: Layers,
+    titleId: `${P}.why.item.account.title`,
+    bodyId: `${P}.why.item.account.body`
+  },
+  {
+    id: "permissions",
+    icon: Lock,
+    titleId: `${P}.why.item.permissions.title`,
+    bodyId: `${P}.why.item.permissions.body`
+  },
+  {
+    id: "circle",
+    icon: Users,
+    titleId: `${P}.why.item.circle.title`,
+    bodyId: `${P}.why.item.circle.body`
+  },
+  {
+    id: "reminders",
+    icon: BellRing,
+    titleId: `${P}.why.item.reminders.title`,
+    bodyId: `${P}.why.item.reminders.body`
+  },
+  {
+    id: "vaccinations",
+    icon: Syringe,
+    titleId: `${P}.why.item.vaccinations.title`,
+    bodyId: `${P}.why.item.vaccinations.body`
+  },
+  {
+    id: "appointments",
+    icon: CalendarCheck,
+    titleId: `${P}.why.item.appointments.title`,
+    bodyId: `${P}.why.item.appointments.body`
+  },
+  {
+    id: "emergency",
+    icon: ShieldCheck,
+    titleId: `${P}.why.item.emergency.title`,
+    bodyId: `${P}.why.item.emergency.body`
+  },
+  {
+    id: "history",
+    icon: ClipboardList,
+    titleId: `${P}.why.item.history.title`,
+    bodyId: `${P}.why.item.history.body`
+  },
+  {
+    id: "coordination",
+    icon: Stethoscope,
+    titleId: `${P}.why.item.coordination.title`,
+    bodyId: `${P}.why.item.coordination.body`
+  }
 ];
 
 // ---------- Section 8 — Privacy ----------
@@ -223,10 +264,30 @@ export interface PrivacyPointSpec {
 }
 
 export const privacyPoints: PrivacyPointSpec[] = [
-  { id: "children", icon: Baby, titleId: `${P}.privacy.point.children.title`, bodyId: `${P}.privacy.point.children.body` },
-  { id: "adults", icon: UserRound, titleId: `${P}.privacy.point.adults.title`, bodyId: `${P}.privacy.point.adults.body` },
-  { id: "elders", icon: HandHeart, titleId: `${P}.privacy.point.elders.title`, bodyId: `${P}.privacy.point.elders.body` },
-  { id: "change", icon: ShieldCheck, titleId: `${P}.privacy.point.change.title`, bodyId: `${P}.privacy.point.change.body` }
+  {
+    id: "children",
+    icon: Baby,
+    titleId: `${P}.privacy.point.children.title`,
+    bodyId: `${P}.privacy.point.children.body`
+  },
+  {
+    id: "adults",
+    icon: UserRound,
+    titleId: `${P}.privacy.point.adults.title`,
+    bodyId: `${P}.privacy.point.adults.body`
+  },
+  {
+    id: "elders",
+    icon: HandHeart,
+    titleId: `${P}.privacy.point.elders.title`,
+    bodyId: `${P}.privacy.point.elders.body`
+  },
+  {
+    id: "change",
+    icon: ShieldCheck,
+    titleId: `${P}.privacy.point.change.title`,
+    bodyId: `${P}.privacy.point.change.body`
+  }
 ];
 
 export const privacyBadges = [
@@ -244,10 +305,30 @@ export interface TestimonialSpec {
 }
 
 export const testimonials: TestimonialSpec[] = [
-  { id: "parent", quoteId: `${P}.testimonials.parent.quote`, nameId: `${P}.testimonials.parent.name`, roleId: `${P}.testimonials.parent.role` },
-  { id: "diaspora", quoteId: `${P}.testimonials.diaspora.quote`, nameId: `${P}.testimonials.diaspora.name`, roleId: `${P}.testimonials.diaspora.role` },
-  { id: "caregiver", quoteId: `${P}.testimonials.caregiver.quote`, nameId: `${P}.testimonials.caregiver.name`, roleId: `${P}.testimonials.caregiver.role` },
-  { id: "doctor", quoteId: `${P}.testimonials.doctor.quote`, nameId: `${P}.testimonials.doctor.name`, roleId: `${P}.testimonials.doctor.role` }
+  {
+    id: "parent",
+    quoteId: `${P}.testimonials.parent.quote`,
+    nameId: `${P}.testimonials.parent.name`,
+    roleId: `${P}.testimonials.parent.role`
+  },
+  {
+    id: "diaspora",
+    quoteId: `${P}.testimonials.diaspora.quote`,
+    nameId: `${P}.testimonials.diaspora.name`,
+    roleId: `${P}.testimonials.diaspora.role`
+  },
+  {
+    id: "caregiver",
+    quoteId: `${P}.testimonials.caregiver.quote`,
+    nameId: `${P}.testimonials.caregiver.name`,
+    roleId: `${P}.testimonials.caregiver.role`
+  },
+  {
+    id: "doctor",
+    quoteId: `${P}.testimonials.doctor.quote`,
+    nameId: `${P}.testimonials.doctor.name`,
+    roleId: `${P}.testimonials.doctor.role`
+  }
 ];
 
 // ---------- Section 10 — FAQ ----------

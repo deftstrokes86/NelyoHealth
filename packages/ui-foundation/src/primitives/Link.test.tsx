@@ -44,9 +44,7 @@ describe("Link", () => {
         Muted
       </Link>
     );
-    expect(screen.getByRole("link", { name: "Muted" }).className).toContain(
-      "nh-link--muted"
-    );
+    expect(screen.getByRole("link", { name: "Muted" }).className).toContain("nh-link--muted");
   });
 
   it("forwards refs to the underlying anchor", () => {

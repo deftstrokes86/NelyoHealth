@@ -5,17 +5,13 @@ import { forwardRef, useCallback } from "react";
 
 export type CheckboxVariant = "default" | "error";
 
-export interface CheckboxProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   variant?: CheckboxVariant;
   indeterminate?: boolean;
   children?: ReactNode;
 }
 
-const assignRef = (
-  ref: Ref<HTMLInputElement> | undefined,
-  node: HTMLInputElement | null
-) => {
+const assignRef = (ref: Ref<HTMLInputElement> | undefined, node: HTMLInputElement | null) => {
   if (!ref) return;
   if (typeof ref === "function") ref(node);
   else (ref as { current: HTMLInputElement | null }).current = node;
@@ -23,14 +19,7 @@ const assignRef = (
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   (
-    {
-      variant = "default",
-      indeterminate = false,
-      children,
-      className = "",
-      disabled,
-      ...props
-    },
+    { variant = "default", indeterminate = false, children, className = "", disabled, ...props },
     ref
   ) => {
     const setRef = useCallback(

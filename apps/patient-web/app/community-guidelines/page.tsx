@@ -15,7 +15,10 @@ export default function CommunityGuidelinesPage() {
         primaryCtaHref="/contact"
         illustrationId="neutral-placeholder"
       />
-      <LegalNoticeStrip noticeId="marketing-footer-pages.community-guidelines.caveat" approvalStatus="draft" />
+      <LegalNoticeStrip
+        noticeId="marketing-footer-pages.community-guidelines.caveat"
+        approvalStatus="draft"
+      />
       <CTASection
         headlineId="marketing-footer-pages.community-guidelines.headline"
         bodyId="marketing-footer-pages.community-guidelines.body"

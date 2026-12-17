@@ -1,9 +1,4 @@
-import {
-  CTASection,
-  FAQAccordion,
-  HeroBlock,
-  WorkflowStepper
-} from "@nelyohealth/ui-foundation";
+import { CTASection, FAQAccordion, HeroBlock, WorkflowStepper } from "@nelyohealth/ui-foundation";
 import { marketingMetadata } from "../../src/lib/seo";
 
 export const metadata = marketingMetadata("how-it-works", "/how-it-works");

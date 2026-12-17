@@ -18,8 +18,7 @@ export interface VoiceToneViolation {
 const combined = (entry: ContentEntry) =>
   [entry.title, entry.body, entry.cta ?? "", entry.notes ?? ""].join("   ");
 
-const buildMatcher = (pattern: RegExp) => (entry: ContentEntry) =>
-  pattern.test(combined(entry));
+const buildMatcher = (pattern: RegExp) => (entry: ContentEntry) => pattern.test(combined(entry));
 
 const bannedClaims: Array<{ id: string; pattern: RegExp; description: string }> = [
   {
@@ -135,9 +134,7 @@ export const lintContentEntry = (entry: ContentEntry): VoiceToneViolation[] => {
   for (const rule of voiceToneRules) {
     if (!rule.check(entry)) continue;
     if (rule.allow?.(entry)) continue;
-    const patternForLocation =
-      bannedClaims.find((banned) => banned.id === rule.id)?.pattern ??
-      /./;
+    const patternForLocation = bannedClaims.find((banned) => banned.id === rule.id)?.pattern ?? /./;
     const { location, match } = locate(entry, patternForLocation);
     violations.push({
       id: entry.id,

@@ -19,10 +19,7 @@ export const Badge = ({
   ...props
 }: BadgeProps) => (
   <span
-    className={
-      `nh-badge nh-badge--${tone} nh-badge--${size}` +
-      (className ? ` ${className}` : "")
-    }
+    className={`nh-badge nh-badge--${tone} nh-badge--${size}` + (className ? ` ${className}` : "")}
     data-tone={tone}
     data-size={size}
     {...props}

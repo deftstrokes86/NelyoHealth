@@ -3,8 +3,7 @@ import { forwardRef } from "react";
 
 export type RadioVariant = "default" | "error";
 
-export interface RadioProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   variant?: RadioVariant;
   children?: ReactNode;
 }

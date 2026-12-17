@@ -27,7 +27,7 @@ export const marketingSegmentHospitalsEntries: ContentEntry[] = [
   e(
     "hero.body",
     "Hospitals overview",
-    "The hospital and referral surface coordinates hand-offs so your receiving team knows why the patient is arriving. Consent is captured at the referring side and travels with the record — no more \"who sent you?\" at the front desk."
+    'The hospital and referral surface coordinates hand-offs so your receiving team knows why the patient is arriving. Consent is captured at the referring side and travels with the record — no more "who sent you?" at the front desk.'
   ),
   e(
     "scope.caveat",
@@ -44,9 +44,5 @@ export const marketingSegmentHospitalsEntries: ContentEntry[] = [
     "Referrals carry consent",
     "Patient consent is captured explicitly before a referral leaves the sending clinician. Your receiving team gets the clinical story, the reason for the referral, and confirmation that the patient knows they're being sent to you."
   ),
-  e(
-    "cta.headline",
-    "Interested in early access?",
-    "Reach out through the partner contact form."
-  )
+  e("cta.headline", "Interested in early access?", "Reach out through the partner contact form.")
 ];

@@ -1,9 +1,4 @@
-import {
-  CTASection,
-  HeroBlock,
-  LegalNoticeStrip,
-  StorySection
-} from "@nelyohealth/ui-foundation";
+import { CTASection, HeroBlock, LegalNoticeStrip, StorySection } from "@nelyohealth/ui-foundation";
 import { marketingMetadata } from "../../src/lib/seo";
 
 export const metadata = marketingMetadata("for-medical-records", "/medical-records");
@@ -22,7 +17,10 @@ export default function MedicalRecordsPage() {
         secondaryCtaHref="/faq"
         illustrationId="hero-universal-network"
       />
-      <LegalNoticeStrip noticeId="marketing-segment-medical-records.scope.caveat" approvalStatus="draft" />
+      <LegalNoticeStrip
+        noticeId="marketing-segment-medical-records.scope.caveat"
+        approvalStatus="draft"
+      />
       <StorySection
         headlineId="marketing-segment-medical-records.story.a.headline"
         bodyId="marketing-segment-medical-records.story.a.body"

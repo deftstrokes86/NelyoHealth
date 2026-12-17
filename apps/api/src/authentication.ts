@@ -54,9 +54,7 @@ export interface AuthenticationDecisionDraft {
   nextSteps: string[];
 }
 
-export function createAuthenticationDraft(
-  input: AuthenticationDraftInput
-): AuthenticationDraft {
+export function createAuthenticationDraft(input: AuthenticationDraftInput): AuthenticationDraft {
   return {
     authRequestId: input.authRequestId,
     accountId: input.accountId,

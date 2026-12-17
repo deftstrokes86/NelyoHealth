@@ -30,19 +30,14 @@ export const Avatar = ({
   const displayInitials = initials ?? deriveInitials(alt);
   return (
     <span
-      className={
-        `nh-avatar nh-avatar--${size}` + (className ? ` ${className}` : "")
-      }
+      className={`nh-avatar nh-avatar--${size}` + (className ? ` ${className}` : "")}
       data-size={size}
       {...props}
     >
       {src ? (
         <img className="nh-avatar__image" src={src} alt={alt} />
       ) : (
-        <span
-          className="nh-avatar__initials"
-          aria-hidden={displayInitials ? "true" : undefined}
-        >
+        <span className="nh-avatar__initials" aria-hidden={displayInitials ? "true" : undefined}>
           {displayInitials || null}
         </span>
       )}

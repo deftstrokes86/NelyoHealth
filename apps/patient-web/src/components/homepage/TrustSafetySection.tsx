@@ -63,7 +63,11 @@ const TrustCard = ({ spec, index, visible, reduced, expanded, onToggle }: TrustC
       className="nh-trust__card"
       initial={reduced ? false : { opacity: 0, y: 18 }}
       animate={
-        reduced ? { opacity: 1, y: 0 } : shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }
+        reduced
+          ? { opacity: 1, y: 0 }
+          : shouldAnimate
+            ? { opacity: 1, y: 0 }
+            : { opacity: 0, y: 18 }
       }
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1], delay: 0.06 * index }}
     >
@@ -83,7 +87,9 @@ const TrustCard = ({ spec, index, visible, reduced, expanded, onToggle }: TrustC
         <ChevronDown
           size={16}
           strokeWidth={2}
-          className={"nh-trust__card-toggle-icon" + (expanded ? " nh-trust__card-toggle-icon--open" : "")}
+          className={
+            "nh-trust__card-toggle-icon" + (expanded ? " nh-trust__card-toggle-icon--open" : "")
+          }
           aria-hidden
         />
       </button>
@@ -112,7 +118,11 @@ const MetricCard = ({ spec, index, visible, reduced }: MetricCardProps) => {
       className="nh-trust__metric"
       initial={reduced ? false : { opacity: 0, y: 14 }}
       animate={
-        reduced ? { opacity: 1, y: 0 } : shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }
+        reduced
+          ? { opacity: 1, y: 0 }
+          : shouldAnimate
+            ? { opacity: 1, y: 0 }
+            : { opacity: 0, y: 14 }
       }
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1], delay: 0.08 * index }}
     >
@@ -220,7 +230,11 @@ export const TrustSafetySection = () => {
             className="nh-trust__eyebrow"
             initial={reducedMotion ? false : { opacity: 0, y: 12 }}
             animate={
-              reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
+              reducedMotion
+                ? { opacity: 1, y: 0 }
+                : visible
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 12 }
             }
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           >
@@ -231,7 +245,11 @@ export const TrustSafetySection = () => {
             className="nh-trust__headline"
             initial={reducedMotion ? false : { opacity: 0, y: 18 }}
             animate={
-              reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }
+              reducedMotion
+                ? { opacity: 1, y: 0 }
+                : visible
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 18 }
             }
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
           >
@@ -241,7 +259,11 @@ export const TrustSafetySection = () => {
             className="nh-trust__body"
             initial={reducedMotion ? false : { opacity: 0, y: 12 }}
             animate={
-              reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
+              reducedMotion
+                ? { opacity: 1, y: 0 }
+                : visible
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 12 }
             }
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.16 }}
           >
@@ -282,7 +304,13 @@ export const TrustSafetySection = () => {
 
         <div className="nh-trust__metrics">
           {trustMetrics.map((spec, index) => (
-            <MetricCard key={spec.id} spec={spec} index={index} visible={visible} reduced={reducedMotion} />
+            <MetricCard
+              key={spec.id}
+              spec={spec}
+              index={index}
+              visible={visible}
+              reduced={reducedMotion}
+            />
           ))}
         </div>
 

@@ -43,7 +43,14 @@ interface FaqAccordionItemProps {
   buttonRef: (node: HTMLButtonElement | null) => void;
 }
 
-const FaqAccordionItem = ({ spec, index, isOpen, onToggle, onKeyDown, buttonRef }: FaqAccordionItemProps) => {
+const FaqAccordionItem = ({
+  spec,
+  index,
+  isOpen,
+  onToggle,
+  onKeyDown,
+  buttonRef
+}: FaqAccordionItemProps) => {
   const question = useContent(spec.questionId);
   const answer = useContent(spec.answerId);
   const panelId = `nh-faq-panel-${spec.id}`;
@@ -104,21 +111,24 @@ export const FaqConversationSection = () => {
     setOpenId((current) => (current === id ? null : id));
   }, []);
 
-  const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowDown") {
-      nextIndex = (index + 1) % faqItems.length;
-    } else if (event.key === "ArrowUp") {
-      nextIndex = (index - 1 + faqItems.length) % faqItems.length;
-    } else if (event.key === "Home") {
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      nextIndex = faqItems.length - 1;
-    }
-    if (nextIndex === null) return;
-    event.preventDefault();
-    buttonRefs.current[nextIndex]?.focus();
-  }, []);
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+      let nextIndex: number | null = null;
+      if (event.key === "ArrowDown") {
+        nextIndex = (index + 1) % faqItems.length;
+      } else if (event.key === "ArrowUp") {
+        nextIndex = (index - 1 + faqItems.length) % faqItems.length;
+      } else if (event.key === "Home") {
+        nextIndex = 0;
+      } else if (event.key === "End") {
+        nextIndex = faqItems.length - 1;
+      }
+      if (nextIndex === null) return;
+      event.preventDefault();
+      buttonRefs.current[nextIndex]?.focus();
+    },
+    []
+  );
 
   return (
     <section
@@ -132,7 +142,11 @@ export const FaqConversationSection = () => {
             className="nh-faq__eyebrow"
             initial={reducedMotion ? false : { opacity: 0, y: 12 }}
             animate={
-              reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
+              reducedMotion
+                ? { opacity: 1, y: 0 }
+                : visible
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 12 }
             }
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           >
@@ -143,7 +157,11 @@ export const FaqConversationSection = () => {
             className="nh-faq__headline"
             initial={reducedMotion ? false : { opacity: 0, y: 18 }}
             animate={
-              reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }
+              reducedMotion
+                ? { opacity: 1, y: 0 }
+                : visible
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 18 }
             }
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
           >
@@ -153,7 +171,11 @@ export const FaqConversationSection = () => {
             className="nh-faq__body"
             initial={reducedMotion ? false : { opacity: 0, y: 12 }}
             animate={
-              reducedMotion ? { opacity: 1, y: 0 } : visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
+              reducedMotion
+                ? { opacity: 1, y: 0 }
+                : visible
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 12 }
             }
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.16 }}
           >

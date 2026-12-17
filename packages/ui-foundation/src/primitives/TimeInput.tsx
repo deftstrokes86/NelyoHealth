@@ -3,8 +3,7 @@ import { forwardRef } from "react";
 
 export type TimeInputVariant = "default" | "error" | "success";
 
-export interface TimeInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+export interface TimeInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   variant?: TimeInputVariant;
 }
 

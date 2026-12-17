@@ -1,8 +1,4 @@
-export type BreakGlassAccessStatus =
-  | "requested"
-  | "active"
-  | "expired"
-  | "review-completed";
+export type BreakGlassAccessStatus = "requested" | "active" | "expired" | "review-completed";
 
 export interface BreakGlassReviewDraft {
   reviewId: string;
@@ -76,7 +72,9 @@ export class InMemoryBreakGlassRepository implements BreakGlassRepository {
 
   listByPatient(patientId: string, organizationId: string): BreakGlassAccessDraft[] {
     return [...this.records.values()]
-      .filter((access) => access.patientId === patientId && access.organizationId === organizationId)
+      .filter(
+        (access) => access.patientId === patientId && access.organizationId === organizationId
+      )
       .map((access) => createBreakGlassAccessDraft(access));
   }
 }
@@ -261,13 +259,16 @@ export class BreakGlassWorkflowService {
     });
   }
 
-  listPatientVisibleHistory(input: ListPatientBreakGlassHistoryInput): PatientBreakGlassHistoryEntry[] {
+  listPatientVisibleHistory(
+    input: ListPatientBreakGlassHistoryInput
+  ): PatientBreakGlassHistoryEntry[] {
     return this.repository
       .listByPatient(input.patientId, input.organizationId)
       .filter((access) => access.status !== "requested")
       .sort((left, right) => Date.parse(right.requestedAt) - Date.parse(left.requestedAt))
       .map((access) => {
-        const latestReview = access.reviews.length > 0 ? access.reviews[access.reviews.length - 1] : null;
+        const latestReview =
+          access.reviews.length > 0 ? access.reviews[access.reviews.length - 1] : null;
 
         return {
           accessId: access.accessId,

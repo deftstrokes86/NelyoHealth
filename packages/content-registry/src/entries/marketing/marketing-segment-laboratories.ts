@@ -13,11 +13,7 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const marketingSegmentLaboratoriesEntries: ContentEntry[] = [
-  e(
-    "hero.eyebrow",
-    "For laboratories",
-    "Diagnostic orders with real clinical context."
-  ),
+  e("hero.eyebrow", "For laboratories", "Diagnostic orders with real clinical context."),
   e(
     "hero.headline",
     "Receive orders that already answer your questions.",
@@ -58,9 +54,5 @@ export const marketingSegmentLaboratoriesEntries: ContentEntry[] = [
     "How does result reporting integrate with our LIS?",
     "Integration options are agreed during onboarding to match your existing lab information system. Reach out through the partner contact form and we'll set up a scoping call."
   ),
-  e(
-    "cta.headline",
-    "Interested in partnering?",
-    "Get in touch through the partner contact form."
-  )
+  e("cta.headline", "Interested in partnering?", "Get in touch through the partner contact form.")
 ];

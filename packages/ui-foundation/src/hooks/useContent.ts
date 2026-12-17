@@ -32,16 +32,13 @@ export interface ContentProviderProps {
   children: ReactNode;
 }
 
-const normalize = (
-  input: ContentProviderProps["entries"]
-): ContentRegistry => {
+const normalize = (input: ContentProviderProps["entries"]): ContentRegistry => {
   if (input instanceof Map) return input;
   const map = new Map<string, MarketingContent>();
   if (Array.isArray(input)) {
     for (const entry of input) map.set(entry.id, entry);
   } else {
-    for (const [id, entry] of Object.entries(input))
-      map.set(id, { ...entry, id });
+    for (const [id, entry] of Object.entries(input)) map.set(id, { ...entry, id });
   }
   return map;
 };
@@ -86,9 +83,7 @@ export const useContent = (id: string): MarketingContent => {
   return entry;
 };
 
-export const useOptionalContent = (
-  id: string
-): MarketingContent | undefined => {
+export const useOptionalContent = (id: string): MarketingContent | undefined => {
   const context = useContext(ContentContext);
   if (!context) return undefined;
   return context.entries.get(id);
