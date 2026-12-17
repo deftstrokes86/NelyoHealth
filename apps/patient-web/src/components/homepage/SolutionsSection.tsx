@@ -1,7 +1,7 @@
 "use client";
 
 import "./solutions.css";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useContent } from "@nelyohealth/ui-foundation";

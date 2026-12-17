@@ -1,7 +1,7 @@
 "use client";
 
 import "./faq-conversation.css";
-import { motion, useReducedMotion } from "framer-motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useContent } from "@nelyohealth/ui-foundation";

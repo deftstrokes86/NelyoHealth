@@ -1,7 +1,7 @@
 "use client";
 
 import "./care-journey.css";
-import { motion, useReducedMotion } from "framer-motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useContent } from "@nelyohealth/ui-foundation";
 import { careJourneySteps, type CareJourneyStepSpec } from "./care-journey-steps";

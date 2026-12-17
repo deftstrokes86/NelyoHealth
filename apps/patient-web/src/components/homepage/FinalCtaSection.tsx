@@ -1,7 +1,7 @@
 "use client";
 
 import "./final-cta.css";
-import { motion, useReducedMotion } from "framer-motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useContent } from "@nelyohealth/ui-foundation";
 import { finalCtaCards, type FinalCtaCardSpec } from "./final-cta-data";

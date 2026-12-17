@@ -1,7 +1,7 @@
 "use client";
 
 import "./fragmented-reality.css";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useContent } from "@nelyohealth/ui-foundation";
 import {
