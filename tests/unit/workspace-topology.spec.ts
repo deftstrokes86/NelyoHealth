@@ -39,8 +39,8 @@ const activeWebApplicationAllowedExtraDependencies = new Set([
   "@xyflow/react",
   "class-variance-authority",
   "clsx",
-  "framer-motion",
   "lucide-react",
+  "motion",
   "tailwind-merge",
   // Client-side validation schemas for the sign-in/sign-up forms.
   "zod"
