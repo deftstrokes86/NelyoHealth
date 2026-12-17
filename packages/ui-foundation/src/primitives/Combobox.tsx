@@ -1,7 +1,7 @@
 "use client";
 
 import type { InputHTMLAttributes, KeyboardEvent } from "react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
 export type ComboboxVariant = "default" | "error" | "success";
 
@@ -11,11 +11,10 @@ export interface ComboboxOption {
   disabled?: boolean;
 }
 
-export interface ComboboxProps
-  extends Omit<
-    InputHTMLAttributes<HTMLInputElement>,
-    "type" | "value" | "onChange" | "defaultValue"
-  > {
+export interface ComboboxProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "type" | "value" | "onChange" | "defaultValue"
+> {
   options: ComboboxOption[];
   value?: string;
   onValueChange?: (value: string) => void;
@@ -97,9 +96,8 @@ export const Combobox = ({
     }
   };
 
-  const activeDescendantId = open && filtered[activeIndex]
-    ? `${listId}-option-${filtered[activeIndex].value}`
-    : undefined;
+  const activeDescendantId =
+    open && filtered[activeIndex] ? `${listId}-option-${filtered[activeIndex].value}` : undefined;
 
   return (
     <div

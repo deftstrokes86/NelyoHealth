@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AddressInfo } from "node:net";
 import { createDatabaseClient } from "../../packages/database/src/index.js";
 import { createNestApiApp } from "../../apps/api/src/nest/bootstrap.js";

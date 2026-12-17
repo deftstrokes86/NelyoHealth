@@ -24,7 +24,9 @@ import { galleryContent } from "../gallery-content";
 
 const galleryIcon = { size: 20, strokeWidth: 1.9, "aria-hidden": true } as const;
 
-const GALLERY_ENABLED = process.env.NEXT_PUBLIC_ENABLE_GALLERY === "1";
+const GALLERY_ENABLED =
+  process.env.NODE_ENV === "development" &&
+  process.env.NEXT_PUBLIC_ENABLE_GALLERY === "1";
 
 const galleryComponents = {
   "site-header": {
@@ -501,6 +503,7 @@ const galleryComponents = {
 } as const;
 
 export function generateStaticParams() {
+  if (!GALLERY_ENABLED) return [];
   return Object.keys(galleryComponents).map((component) => ({ component }));
 }
 
@@ -513,12 +516,11 @@ export default async function GalleryPage({
 }) {
   if (!GALLERY_ENABLED) notFound();
   const { component } = await params;
-  const entry =
-    galleryComponents[component as keyof typeof galleryComponents];
-  if (!entry) notFound();
+  if (!Object.hasOwn(galleryComponents, component)) notFound();
+  const entry = galleryComponents[component as keyof typeof galleryComponents];
   return (
     <PreviewContentProvider entries={galleryContent}>
-      <main className="nh-gallery" data-component={component}>
+      <div className="nh-gallery" data-component={component}>
         <header className="nh-gallery__header">
           <p className="nh-gallery__breadcrumb">Gallery / Marketing</p>
           <h1 className="nh-gallery__title">{entry.label}</h1>
@@ -535,7 +537,7 @@ export default async function GalleryPage({
             {entry.render()}
           </div>
         </section>
-      </main>
+      </div>
     </PreviewContentProvider>
   );
 }

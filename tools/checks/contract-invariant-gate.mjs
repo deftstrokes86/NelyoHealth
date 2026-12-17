@@ -134,7 +134,13 @@ const apiOnlyModules = new Set([
   // Central projection/redaction layer (roadmap M8.1, AM-8). Classification-driven
   // minimum-necessary disclosure engine; pure server-side privacy infrastructure that
   // every cross-context read passes through, never mirrored to clients. Api-only.
-  "projection"
+  "projection",
+  // Runtime surface composition (M8.3e) and tool dispatch (M8.3f) are server-side
+  // implementations. Their HTTP boundary is SurfaceController, which uses the
+  // API-client DTOs and generated routes. Mirroring these modules would pull
+  // database and authorization plumbing into the client contract surface.
+  "platform-composition",
+  "tool-invocation"
 ]);
 // Note: apps/api/src/nest/** is not scanned by this gate at all (getContractModules
 // reads apps/api/src non-recursively) — the new auth controllers/module living

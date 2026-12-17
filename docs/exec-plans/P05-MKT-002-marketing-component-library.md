@@ -44,7 +44,7 @@ Additional shell utility:
 
 - `ThemeToggle` — a small primitive-based control that flips `data-theme` on `<html>`, persists preference in `localStorage` under `nh-theme`, and defaults to `prefers-color-scheme`. Lives in `SiteHeader` mobile drawer and desktop nav trailing slot.
 
-Add a component gallery at `apps/patient-web/app/_gallery/marketing/[component]/page.tsx`, dev-gated by `NEXT_PUBLIC_ENABLE_GALLERY=1`, one route per component.
+Add a component gallery at `apps/patient-web/app/%5Fgallery/marketing/[component]/page.tsx`, routed at `/_gallery/marketing/<component>` only when running Next.js in development with `NEXT_PUBLIC_ENABLE_GALLERY=1`. Next.js excludes a literal `_gallery` folder from routing.
 
 Ship a minimal bespoke illustration set (12–18 SVGs) under `packages/ui-foundation/src/marketing/illustrations/` covering the five hero variants, five workflow steps, plus placeholder art for trust, family/diaspora, and provider narratives. Style: line-forward, tokenized fills, no realistic faces (until photography approval), Nigerian-and-diaspora-appropriate motifs without stereotype.
 
@@ -89,7 +89,7 @@ Ship a minimal bespoke illustration set (12–18 SVGs) under `packages/ui-founda
 - packages/ui-foundation/src/hooks/useContent.test.ts (new)
 - packages/ui-foundation/src/index.ts (add re-exports)
 - packages/ui-foundation/src/styles.css (marketing selectors as needed)
-- apps/patient-web/app/_gallery/marketing/[component]/page.tsx (dev-gated)
+- apps/patient-web/app/%5Fgallery/marketing/[component]/page.tsx (dev-gated)
 - apps/patient-web/src/components/marketing/site-header.tsx (delete; superseded by shared component)
 - tests/e2e/p05-mkt-002-marketing-gallery.spec.ts
 - tests/accessibility/p05-mkt-002-marketing-gallery.a11y.spec.ts
@@ -132,7 +132,7 @@ None.
 
 1. All 14 marketing components exported from `@nelyohealth/ui-foundation`.
 2. Every component has a passing unit test and reads all copy through `useContent`.
-3. `apps/patient-web/app/_gallery/marketing/` renders one route per component and passes Playwright at desktop/tablet/mobile.
+3. `apps/patient-web/app/%5Fgallery/marketing/` renders one route per component and passes Playwright at desktop/tablet/mobile.
 4. Accessibility suite reports zero critical or serious issues on every gallery route.
 5. Emergency ribbon appears as first tab stop on any gallery route that renders it.
 6. Bespoke illustration set (≥12 SVGs) ships and resolves through the illustration registry.

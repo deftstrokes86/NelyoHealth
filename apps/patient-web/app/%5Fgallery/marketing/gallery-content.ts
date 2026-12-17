@@ -1,6 +1,10 @@
 import type { MarketingContent } from "@nelyohealth/ui-foundation";
 
-export const galleryContent: MarketingContent[] = [
+type GalleryContentEntry = Omit<MarketingContent, "body"> & {
+  body?: MarketingContent["body"];
+};
+
+const galleryEntries: GalleryContentEntry[] = [
   {
     id: "marketing.gallery.brand.name",
     title: "NelyoHealth",
@@ -431,3 +435,8 @@ export const galleryContent: MarketingContent[] = [
     body: "This is a synthetic legal notice used to preview the LegalNoticeStrip component. Real terms are under legal review."
   }
 ];
+
+// Labels and navigation entries can omit their body in the gallery fixture.
+export const galleryContent: MarketingContent[] = galleryEntries.map(
+  ({ body = "", ...entry }) => ({ ...entry, body })
+);

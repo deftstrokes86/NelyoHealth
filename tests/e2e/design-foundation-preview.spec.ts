@@ -11,9 +11,15 @@ test.describe("design foundation preview", () => {
     const guards = await attachFoundationGuards(page);
     await page.goto(designPreviewUrl, { waitUntil: "networkidle" });
     await expect(
-      page.getByText("SYNTHETIC / NONPRODUCTION / DESIGN FOUNDATION PREVIEW")
+      page.getByText("SYNTHETIC / NONPRODUCTION / CONNECTED CARE PREVIEW", { exact: true })
     ).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Warm Care Grid/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Everything about healthcare is connected.",
+        exact: true
+      })
+    ).toBeVisible();
     await expect(page.getByText(/CarePoint Pharmacy/i)).toBeVisible();
     await expectNoProtectedSentinels(page);
     expect(await page.evaluate(() => navigator.serviceWorker?.controller)).toBeNull();

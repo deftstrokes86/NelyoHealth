@@ -3,6 +3,8 @@ const smokePort = Number(process.env.PLAYWRIGHT_SMOKE_PORT ?? 4173);
 const designPort = Number(process.env.PLAYWRIGHT_DESIGN_PORT ?? 4273);
 export default defineConfig({
   testDir: ".",
+  // Marketing tests exercise the Next.js app via their dedicated configs.
+  testIgnore: ["**/p05-mkt-002-*.spec.ts", "**/p05-mkt-004-*.spec.ts"],
   timeout: 30_000,
   expect: { timeout: 5_000 },
   fullyParallel: true,
@@ -26,7 +28,7 @@ export default defineConfig({
       timeout: 20_000
     },
     {
-      command: `pnpm --filter @nelyohealth/design-foundation-preview dev -- --host 127.0.0.1 --port ${designPort}`,
+      command: `pnpm --filter @nelyohealth/design-foundation-preview exec vite --host 127.0.0.1 --port ${designPort} --strictPort`,
       url: `http://127.0.0.1:${designPort}`,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000

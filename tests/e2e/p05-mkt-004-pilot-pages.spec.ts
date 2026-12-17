@@ -43,9 +43,7 @@ test.describe("P05-MKT-004 PILOT pages render with shared chrome", () => {
 
   test("home hero headline reads from the content registry", async ({ page }) => {
     await page.goto("/");
-    await expect(
-      page.getByText("Care that follows the patient", { exact: false })
-    ).toBeVisible();
+    await expect(page.getByText("Care that follows the patient", { exact: false })).toBeVisible();
   });
 
   test("emergency ribbon is the first tab stop on every route", async ({ page }) => {
@@ -56,13 +54,14 @@ test.describe("P05-MKT-004 PILOT pages render with shared chrome", () => {
         const ribbon = document.querySelector(".nh-emergency-ribbon");
         return ribbon?.contains(document.activeElement) ?? false;
       });
-      expect(focusedInsideRibbon, `first tab stop not inside emergency ribbon on ${route.path}`).toBe(
-        true
-      );
+      expect(
+        focusedInsideRibbon,
+        `first tab stop not inside emergency ribbon on ${route.path}`
+      ).toBe(true);
     }
   });
 
-  test("route renames redirect with 301 semantics", async ({ page, request }) => {
+  test("route renames redirect with 301 semantics", async ({ request }) => {
     const pairs: Array<[string, string]> = [
       ["/for-diaspora", "/diaspora"],
       ["/for-doctors", "/doctors"],
@@ -96,7 +95,10 @@ test.describe("P05-MKT-004 PILOT pages render with shared chrome", () => {
           let clsValue = 0;
           const lcpObserver = new PerformanceObserver((entries) => {
             for (const entry of entries.getEntries()) {
-              lcpValue = Math.max(lcpValue, (entry as PerformanceEntry & { startTime: number }).startTime);
+              lcpValue = Math.max(
+                lcpValue,
+                (entry as PerformanceEntry & { startTime: number }).startTime
+              );
             }
           });
           lcpObserver.observe({ type: "largest-contentful-paint", buffered: true });

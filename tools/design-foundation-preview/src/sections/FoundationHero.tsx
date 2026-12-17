@@ -1,5 +1,4 @@
 import { MotionReveal, Surface, Button } from "@nelyohealth/ui-foundation";
-import { visualDirection } from "@nelyohealth/design-tokens";
 import { useId } from "react";
 import {
   BriefcaseBusiness,
@@ -25,7 +24,7 @@ const ecosystemNodes = [
 ] as const;
 
 const NodeIcon = ({ icon: Icon, label }: { icon: LucideIcon; label: string }) => (
-  <div xmlns="http://www.w3.org/1999/xhtml" className="ecosystem-node__icon-host">
+  <div className="ecosystem-node__icon-host">
     <Icon size={18} strokeWidth={2.2} className="ecosystem-node__icon-lucide" />
     {label === "Guardian" ? (
       <ShieldCheck size={11} strokeWidth={2.5} className="ecosystem-node__icon-badge" />

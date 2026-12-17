@@ -29,7 +29,13 @@ test.describe("design foundation visual contract", () => {
     });
     await waitForStableLayout(page);
 
-    await expect(page.getByRole("heading", { name: /Warm Care Grid/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Everything about healthcare is connected.",
+        exact: true
+      })
+    ).toBeVisible();
     await expect(page.getByRole("heading", { name: /Token system/i })).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /Content registry and provider-disclosure boundary/i })

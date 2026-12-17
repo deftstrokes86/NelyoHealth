@@ -86,7 +86,7 @@ export default function CreateAccountPage() {
           password: parsed.data.password
         })
       });
-      const body = await response.json();
+      await response.json();
 
       if (!response.ok) {
         setFormError(errorGeneric.title);

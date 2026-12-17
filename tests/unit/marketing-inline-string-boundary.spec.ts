@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const APP_ROOT = join(__dirname, "..", "..", "apps", "patient-web", "app");
@@ -8,7 +8,7 @@ const collectRouteFiles = (dir: string, acc: string[] = []) => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === "_gallery" || entry.name.startsWith("_")) continue;
+      if (entry.name === "%5Fgallery" || entry.name.startsWith("_")) continue;
       // The (portal) route group is the authenticated patient app shell (M7.1),
       // not marketing — it carries functional UI labels, not content-registry copy,
       // and is deliberately outside this marketing boundary (ADR-0014 Ruling 3).
