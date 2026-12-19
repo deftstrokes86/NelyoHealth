@@ -6,16 +6,18 @@ import {
   Inject,
   Post,
   Req,
+  ServiceUnavailableException,
   UnprocessableEntityException
 } from "@nestjs/common";
 import type { Request } from "express";
 import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { ApiEnvelope } from "../api-envelope.js";
 import { createMeta } from "../api-envelope.js";
 import { Public } from "../authorization/authorization-metadata.js";
 import type { RegistrationPorts } from "../../identity-registration-service.js";
-import { REGISTRATION_PORTS } from "./auth-tokens.js";
+import type { AccountOnboarding } from "../../account-onboarding-service.js";
+import { ACCOUNT_ONBOARDING, REGISTRATION_PORTS } from "./auth-tokens.js";
 
 interface CreateRegistrationRequestBody {
   fullName?: string;
@@ -32,14 +34,15 @@ interface RegistrationData {
  *
  * Always returns the same "accepted" response whether the email was new or
  * already registered — no account-enumeration side channel (see
- * identity-registration-service.ts). Email verification / role-consent
- * onboarding are NOT implemented here — disclosed scope boundary (no email
- * dispatch infrastructure exists in this platform yet).
+ * identity-registration-service.ts). The email challenge is dispatched after registration.
  */
 @Controller("api/auth")
 @ApiTags("auth")
 export class AuthRegistrationsController {
-  constructor(@Inject(REGISTRATION_PORTS) private readonly registrationPorts: RegistrationPorts) {}
+  constructor(
+    @Inject(REGISTRATION_PORTS) private readonly registrationPorts: RegistrationPorts,
+    @Inject(ACCOUNT_ONBOARDING) private readonly onboarding: AccountOnboarding
+  ) {}
 
   @Post("registrations")
   @Public()
@@ -50,13 +53,23 @@ export class AuthRegistrationsController {
     @Req() req: Request & { requestId?: string; correlationId?: string },
     @Body() body: CreateRegistrationRequestBody
   ): Promise<ApiEnvelope<RegistrationData>> {
+    if (!this.onboarding.emailDeliveryConfigured) {
+      throw new ServiceUnavailableException("account-email-unavailable");
+    }
+    if (
+      typeof body?.fullName !== "string" ||
+      typeof body.email !== "string" ||
+      (body.password !== undefined && typeof body.password !== "string")
+    ) {
+      throw new UnprocessableEntityException("invalid-request");
+    }
     const requestId = req.requestId ?? "missing-request-id";
     const correlationId = req.correlationId ?? "missing-correlation-id";
 
     const outcome = await this.registrationPorts.register({
-      fullName: body.fullName ?? "",
-      loginEmail: (body.email ?? "").trim(),
-      password: body.password ?? "",
+      fullName: body.fullName,
+      loginEmail: body.email.trim(),
+      password: body.password ?? randomBytes(32).toString("base64url"),
       safeContext: {
         requestId,
         correlationId,
@@ -69,6 +82,7 @@ export class AuthRegistrationsController {
       throw new UnprocessableEntityException(outcome.reasonCode);
     }
 
+    await this.onboarding.request(body.email, "activate");
     return {
       data: { accepted: true },
       meta: createMeta(requestId, correlationId, "api.auth.registrations.create", "accepted"),

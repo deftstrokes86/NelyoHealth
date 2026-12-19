@@ -5,10 +5,18 @@ import { createPgActingContextPorts } from "../../acting-context-resolver.js";
 import { createPgIdentitySessionPorts } from "../../identity-session-service.js";
 import { createPgPasswordCredentialPorts } from "../../identity-password-login-service.js";
 import { createPgRegistrationPorts } from "../../identity-registration-service.js";
+import { createPgClinicianLoginAccess } from "../../clinician-login-access.js";
+import { createPgAccountOnboarding } from "../../account-onboarding-service.js";
+import { createClinicianMfaService } from "../../clinician-mfa-service.js";
+import { ClinicianMfaController } from "./clinician-mfa.controller.js";
+import { AccountOnboardingController } from "./account-onboarding.controller.js";
 import { AuthRegistrationsController } from "./auth-registrations.controller.js";
 import { AuthSessionsController } from "./auth-sessions.controller.js";
 import {
+  ACCOUNT_ONBOARDING,
   ACTING_CONTEXT_PORTS,
+  CLINICIAN_LOGIN_ACCESS,
+  CLINICIAN_MFA,
   DATABASE_POOL,
   IDENTITY_SESSION_PORTS,
   PASSWORD_CREDENTIAL_PORTS,
@@ -24,9 +32,21 @@ import {
  * this costs nothing when unused).
  */
 @Module({
-  controllers: [AuthSessionsController, AuthRegistrationsController],
+  controllers: [
+    AuthSessionsController,
+    AuthRegistrationsController,
+    AccountOnboardingController,
+    ClinicianMfaController
+  ],
   providers: [
     { provide: DATABASE_POOL, useFactory: (): Pool => createDatabasePool() },
+    { provide: CLINICIAN_MFA, useFactory: createClinicianMfaService, inject: [DATABASE_POOL] },
+    { provide: ACCOUNT_ONBOARDING, useFactory: createPgAccountOnboarding, inject: [DATABASE_POOL] },
+    {
+      provide: CLINICIAN_LOGIN_ACCESS,
+      useFactory: createPgClinicianLoginAccess,
+      inject: [DATABASE_POOL]
+    },
     {
       provide: IDENTITY_SESSION_PORTS,
       useFactory: (pool: Pool) => createPgIdentitySessionPorts(pool),

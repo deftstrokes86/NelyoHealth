@@ -1,5 +1,7 @@
+import { LocalWorkspaceLink } from "../local-workspace-link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { CalendarClock, Activity, Bell, ShieldCheck } from "lucide-react";
 import { Card } from "@nelyohealth/ui-foundation";
 import { createPatientApiClient } from "@nelyohealth/api-client";
@@ -14,7 +16,11 @@ function formatWhen(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? iso
-    : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    : date.toLocaleString("en-NG", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Africa/Lagos"
+      }) + " WAT";
 }
 
 /**
@@ -42,6 +48,12 @@ export default async function DashboardPage(): Promise<React.JSX.Element> {
     client.getMyAppointments({ limit: 8 })
   ]);
 
+  const restrictions = await fetch(`${nestApiBaseUrl()}/api/auth/onboarding-status`, {
+    headers: { "x-nelyo-session": sessionId },
+    cache: "no-store"
+  })
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
   const persona = context.data.persona;
 
   return (
@@ -64,14 +76,27 @@ export default async function DashboardPage(): Promise<React.JSX.Element> {
           </button>
         </form>
       </header>
+      <LocalWorkspaceLink screen="dashboard" />
 
+      {restrictions?.data?.identityReviewRequired === true && (
+        <section aria-label="Identity verification required" className="rounded border p-4">
+          <h2 className="font-semibold">Verify your identity before booking</h2>
+          <p>
+            You can sign in and use your account. Booking stays locked until an approved identity
+            review is complete.
+          </p>
+        </section>
+      )}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {/* Upcoming appointments (list + cancel; booking arrives with slot discovery). */}
+        {/* Appointment overview and the booking / follow-up workflow. */}
         <Card tone="raised" padding="lg" className="flex flex-col gap-4">
           <div className="flex items-center gap-2 text-foreground">
             <CalendarClock size={18} strokeWidth={1.9} aria-hidden />
             <h2 className="text-body font-semibold">Appointments</h2>
           </div>
+          <Link href="/appointments" prefetch={false} className="self-start underline">
+            Book an appointment or view follow-up
+          </Link>
           {appointments.data && appointments.data.appointments.length > 0 ? (
             <ul className="flex flex-col gap-3">
               {appointments.data.appointments.map((appointment) => (

@@ -28,6 +28,8 @@ function buildLimiter(): RateLimitStore {
   const host = process.env.NELYO_VALKEY_HOST ?? "127.0.0.1";
   const port = Number.parseInt(process.env.NELYO_LOCAL_VALKEY_PORT ?? "56379", 10);
   const primary = new ValkeyRateLimitStore(new NetValkeyRateLimitClient(host, port));
+  // Reviewed hosted staging must use its shared limiter, not fail open into a local bucket.
+  if (process.env.NELYO_RENDER_SYNTHETIC_STAGING === "1") return primary;
   const fallback = new InProcessRateLimitStore();
   return new ResilientRateLimiter(primary, fallback, (error) => {
     // Structured, secret-free degradation signal for log-based alerting.
@@ -50,7 +52,18 @@ export class RateLimitMiddleware implements NestMiddleware {
       ? `auth:ip:${clientIp(req)}`
       : `api:${sessionKey(req) ?? `ip:${clientIp(req)}`}`;
 
-    const decision = await this.limiter.hit(key, rule);
+    let decision;
+    try {
+      decision = await this.limiter.hit(key, rule);
+    } catch {
+      res
+        .status(503)
+        .json({
+          data: null,
+          errors: [{ code: "RATE_LIMIT_UNAVAILABLE", message: "Please try again shortly." }]
+        });
+      return;
+    }
     if (!decision.allowed) {
       res.setHeader("Retry-After", String(decision.retryAfterSeconds));
       res.status(429).json({

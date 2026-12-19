@@ -68,6 +68,7 @@ function createFakePorts(state: FakeState): IdentitySessionPorts {
         reasonCode: input.reasonCode
       };
     },
+    revokeCurrentSession: async () => {},
     revokeSessionsWithOutboxEvent: async ({ userAccountId, reasonCode }) => {
       state.revocations.push({ userAccountId, reasonCode });
       const revoked = state.sessions.filter(

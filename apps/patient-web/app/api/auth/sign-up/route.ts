@@ -13,21 +13,28 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (csrf) return csrf;
 
   const body = await request.json().catch(() => null);
-  if (
-    !body ||
-    typeof body.fullName !== "string" ||
-    typeof body.email !== "string" ||
-    typeof body.password !== "string"
-  ) {
+  if (!body || typeof body.fullName !== "string" || typeof body.email !== "string") {
     return NextResponse.json({ error: "invalid-request" }, { status: 400 });
   }
 
   const upstream = await fetch(`${nestApiBaseUrl()}/api/auth/registrations`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ fullName: body.fullName, email: body.email, password: body.password })
-  });
-  const payload = (await upstream.json()) as NestRegistrationResponse;
+    body: JSON.stringify({
+      fullName: body.fullName,
+      email: body.email,
+      ...(typeof body.password === "string" ? { password: body.password } : {})
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000)
+  }).catch(() => null);
+  if (!upstream || upstream.status === 503) {
+    return NextResponse.json({ error: "account-email-unavailable" }, { status: 503 });
+  }
+  const payload = (await upstream.json().catch(() => null)) as NestRegistrationResponse | null;
+  if (!payload) {
+    return NextResponse.json({ error: "generic" }, { status: 502 });
+  }
 
   if (!upstream.ok || !payload.data) {
     const reasonCode = payload.errors[0]?.message ?? "generic";

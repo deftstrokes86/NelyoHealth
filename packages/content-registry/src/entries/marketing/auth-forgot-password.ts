@@ -13,25 +13,21 @@ const e = (slug: string, title: string, body: string): ContentEntry => ({
 });
 
 export const authForgotPasswordEntries: ContentEntry[] = [
-  e(
-    "hero.headline",
-    "Recover access to your account.",
-    "Enter the email you registered with. We'll send a reset link if we find a match."
-  ),
+  e("hero.headline", "Recover access to your account", "Request a link to set a new password."),
   e(
     "hero.body",
     "Recover access",
-    "The reset link arrives within a few minutes if the address is registered. We won't confirm whether it exists — that small detail keeps your account safer from enumeration attacks."
+    "If your account is eligible, we will send a password reset link."
   ),
   e("field.email", "Email address", "The email you used when you signed up."),
   e(
     "note.privacy",
     "We don't confirm whether an email is registered.",
-    "A generic response protects account privacy. If you don't receive a link, try a different email — the one you signed up with may be different from the one you use daily."
+    "Never share your password or patient information in a support request."
   ),
   e(
     "note.support",
     "Still locked out?",
-    "Contact support with the account email and a short description of what went wrong. We'll verify identity and get you back in."
+    "Tell support that you cannot sign in. Do not include your password or medical details."
   )
 ];

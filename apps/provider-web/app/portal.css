@@ -1,0 +1,126 @@
+.provider-sign-in {
+  max-width: 31rem;
+}
+
+.provider-panel,
+.provider-form,
+.provider-actions,
+.provider-appointments {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.provider-panel {
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.provider-panel h1,
+.provider-panel h3,
+.provider-panel p {
+  margin: 0;
+}
+
+.provider-panel header > :not(:first-child),
+.provider-header > div > :not(:first-child) {
+  margin-top: 0.6rem;
+}
+
+.provider-eyebrow {
+  color: var(--nh-color-teal-900);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.provider-form input,
+.provider-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+
+.provider-form textarea {
+  resize: vertical;
+}
+
+.provider-consent {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+}
+
+.provider-consent input {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.provider-error {
+  color: var(--nh-color-coral-700);
+  font-weight: 600;
+}
+
+.provider-link-button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.provider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.provider-status {
+  display: inline-block;
+  background: var(--nh-color-teal-100);
+  color: var(--nh-color-teal-900);
+  border-radius: var(--nh-radius-pill);
+  padding: 0.35rem 0.75rem;
+  font-weight: 700;
+}
+
+.provider-appointments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.provider-reference {
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+
+.provider-visit-form {
+  max-width: 48rem;
+}
+
+.provider-schedule .nh-alert p {
+  margin: 0;
+}
+
+.provider-completed {
+  color: var(--nh-color-success-700);
+  font-weight: 600;
+}
+
+.provider-panel a:focus-visible,
+.provider-consent input:focus-visible,
+.provider-link-button:focus-visible {
+  outline: 3px solid var(--nh-color-amber-300);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .provider-panel .nh-button {
+    transition: none;
+  }
+}

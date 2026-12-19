@@ -1,6 +1,11 @@
+import { PatientApp } from "./src/patient-app.js";
 import { SafeAreaView, StyleSheet, Text, View } from "react-native";
 
 export default function App() {
+  if (__DEV__ && (
+    process.env.EXPO_PUBLIC_NELYO_LOCAL_PATIENT_APP === "1" ||
+    process.env.EXPO_PUBLIC_NELYO_PATIENT_UI_PREVIEW === "1"
+  )) return <PatientApp />;
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>

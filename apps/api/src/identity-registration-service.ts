@@ -6,8 +6,10 @@ import {
   createUserAccount,
   createPasswordCredential,
   createDomainEventEnvelope,
+  DuplicateIdentityError,
   ExternalCallPolicy,
   findUserAccountByLoginEmail,
+  markPatientSelfService,
   PgAuditSink,
   PgOutboxStore,
   PgTransactionAdapter,
@@ -33,8 +35,7 @@ const PUBLIC_REGISTRATION_ACTOR = {
  * email is a silent no-op — no second person/account/credential is created.
  *
  * New accounts land in status "pending" (existing UserAccountStatus value);
- * email verification and the role/consent onboarding flow are NOT built
- * here — see the milestone report for that disclosed scope boundary.
+ * the separate email challenge activates this pending account, not registration itself.
  *
  * Runs inside the transactional outbox: person + contact point + account +
  * credential either all commit together or none do, and AccountRegistered
@@ -90,13 +91,13 @@ export async function registerAccount(
   input: RegisterAccountInput
 ): Promise<RegisterAccountOutcome> {
   const fullName = input.fullName.trim();
-  if (fullName.length < 2) {
+  if (fullName.length < 2 || fullName.length > 150) {
     return { status: "rejected", reasonCode: "invalid-full-name" };
   }
-  if (!EMAIL_PATTERN.test(input.loginEmail)) {
+  if (input.loginEmail.length > 254 || !EMAIL_PATTERN.test(input.loginEmail)) {
     return { status: "rejected", reasonCode: "invalid-email" };
   }
-  if (input.password.length < MIN_PASSWORD_LENGTH) {
+  if (input.password.length < MIN_PASSWORD_LENGTH || input.password.length > 128) {
     return { status: "rejected", reasonCode: "weak-password" };
   }
 
@@ -113,54 +114,66 @@ export async function registerAccount(
   // audit intent and the AccountRegistered event.
   const accountId = randomUUID();
 
-  await runTransactionalCommand({
-    transaction: deps.transaction,
-    outbox: deps.outbox,
-    auditSink: deps.auditSink,
-    externalCallPolicy: deps.externalCallPolicy,
-    command: {
-      name: "identity.registrations.create",
-      aggregateId: accountId,
-      action: "register",
-      actor: PUBLIC_REGISTRATION_ACTOR,
-      safeContext: input.safeContext
-    },
-    work: async (ctx) => {
-      const person = await createPerson(ctx.client, { displayName: fullName });
-      await addContactPoint(ctx.client, {
-        personId: person.id,
-        kind: "email",
-        value: input.loginEmail,
-        verified: false
-      });
-      const account = await createUserAccount(ctx.client, {
-        id: accountId,
-        personId: person.id,
-        loginEmail: input.loginEmail,
-        status: "pending"
-      });
-      await createPasswordCredential(ctx.client, {
-        userAccountId: account.id,
-        passwordHash: passwordHash.hash,
-        algorithm: passwordHash.algorithm
-      });
-      await ctx.enqueueDomainEvent(
-        createDomainEventEnvelope({
-          eventType: "AccountRegistered",
-          aggregateId: account.id,
-          safeContext: input.safeContext,
-          payload: { accountRef: account.id, personRef: person.id }
-        })
-      );
-      return {
-        result: account,
-        audit: {
-          outcome: "committed",
-          safeDetails: { accountRef: account.id, personRef: person.id }
-        }
-      };
+  try {
+    await runTransactionalCommand({
+      transaction: deps.transaction,
+      outbox: deps.outbox,
+      auditSink: deps.auditSink,
+      externalCallPolicy: deps.externalCallPolicy,
+      command: {
+        name: "identity.registrations.create",
+        aggregateId: accountId,
+        action: "register",
+        actor: PUBLIC_REGISTRATION_ACTOR,
+        safeContext: input.safeContext
+      },
+      work: async (ctx) => {
+        const person = await createPerson(ctx.client, { displayName: fullName });
+        await addContactPoint(ctx.client, {
+          personId: person.id,
+          kind: "email",
+          value: input.loginEmail,
+          verified: false
+        });
+        const account = await createUserAccount(ctx.client, {
+          id: accountId,
+          personId: person.id,
+          loginEmail: input.loginEmail,
+          status: "pending"
+        });
+        await markPatientSelfService(ctx.client, account.id);
+        await createPasswordCredential(ctx.client, {
+          userAccountId: account.id,
+          passwordHash: passwordHash.hash,
+          algorithm: passwordHash.algorithm
+        });
+        await ctx.enqueueDomainEvent(
+          createDomainEventEnvelope({
+            eventType: "AccountRegistered",
+            aggregateId: account.id,
+            safeContext: input.safeContext,
+            payload: { accountRef: account.id, personRef: person.id }
+          })
+        );
+        return {
+          result: account,
+          audit: {
+            outcome: "committed",
+            safeDetails: { accountRef: account.id, personRef: person.id }
+          }
+        };
+      }
+    });
+  } catch (error) {
+    // The lookup above is only a fast path. A simultaneous registration can win
+    // between that lookup and INSERT. The losing transaction rolls back in full.
+    if (
+      !(error instanceof DuplicateIdentityError) ||
+      error.constraint !== "user_account_login_email_unique"
+    ) {
+      throw error;
     }
-  });
+  }
 
   return { status: "accepted" };
 }

@@ -1,31 +1,18 @@
-import { CTASection, HeroBlock, LegalNoticeStrip } from "@nelyohealth/ui-foundation";
-import { marketingMetadata } from "../../src/lib/seo";
+import { marketingContentById } from "@nelyohealth/content-registry";
+import { AccountEmailForm } from "../../src/components/auth/AccountEmailForm";
 
-export const metadata = marketingMetadata("reset-password", "/reset-password");
+export const metadata = {
+  title: "Reset your password | NelyoHealth",
+  robots: { index: false, follow: false }
+};
 
 export default function ResetPasswordPage() {
   return (
-    <>
-      <HeroBlock
-        variant="universal"
-        eyebrowId="marketing-microcopy.brand.name"
-        headlineId="auth-reset-password.hero.headline"
-        bodyId="auth-reset-password.hero.body"
-        primaryCtaLabelId="marketing-cta.sign-in"
-        primaryCtaHref="/sign-in"
-        secondaryCtaLabelId="marketing-cta.contact-support"
-        secondaryCtaHref="/contact"
-        illustrationId="neutral-placeholder"
-      />
-      <LegalNoticeStrip noticeId="auth-reset-password.note.sessions" approvalStatus="approved" />
-      <CTASection
-        headlineId="auth-reset-password.note.support"
-        bodyId="auth-reset-password.note.support"
-        primaryCtaLabelId="marketing-cta.contact-support"
-        primaryCtaHref="/contact"
-        secondaryCtaLabelId="marketing-cta.back"
-        secondaryCtaHref="/sign-in"
-      />
-    </>
+    <section className="mx-auto max-w-lg px-6 py-12">
+      <h1 className="mb-4 text-h4 font-semibold">
+        {marketingContentById.get("auth-reset-password.hero.headline")?.title}
+      </h1>
+      <AccountEmailForm mode="password-resets" />
+    </section>
   );
 }

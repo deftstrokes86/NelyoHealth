@@ -123,3 +123,5 @@ export type {
   ContentProviderProps
 } from "./hooks/useContent.js";
 export * from "./marketing/index.js";
+
+export { LocalVideoPanel } from "./local-video-panel.js";

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   HttpCode,
   HttpStatus,
   Inject,
@@ -11,9 +12,11 @@ import {
 import type { Request } from "express";
 import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { randomUUID } from "node:crypto";
+import type { AuthenticatedRequest } from "../authorization/authorization.guard.js";
 import type { ApiEnvelope } from "../api-envelope.js";
 import { createMeta } from "../api-envelope.js";
-import { Public } from "../authorization/authorization-metadata.js";
+import { Authorize, Public } from "../authorization/authorization-metadata.js";
+import type { ClinicianLoginAccess } from "../../clinician-login-access.js";
 import { resolveActingContext, type ActingContextPorts } from "../../acting-context-resolver.js";
 import {
   executePasswordLoginAttempt,
@@ -22,6 +25,7 @@ import {
 import type { IdentitySessionPorts } from "../../identity-session-service.js";
 import {
   ACTING_CONTEXT_PORTS,
+  CLINICIAN_LOGIN_ACCESS,
   IDENTITY_SESSION_PORTS,
   PASSWORD_CREDENTIAL_PORTS
 } from "./auth-tokens.js";
@@ -29,6 +33,7 @@ import {
 interface CreateSessionRequestBody {
   email?: string;
   password?: string;
+  clinicianDeviceProof?: string;
 }
 
 interface SessionData {
@@ -52,7 +57,8 @@ export class AuthSessionsController {
   constructor(
     @Inject(IDENTITY_SESSION_PORTS) private readonly sessionPorts: IdentitySessionPorts,
     @Inject(PASSWORD_CREDENTIAL_PORTS) private readonly credentialPorts: PasswordCredentialPorts,
-    @Inject(ACTING_CONTEXT_PORTS) private readonly actingContextPorts: ActingContextPorts
+    @Inject(ACTING_CONTEXT_PORTS) private readonly actingContextPorts: ActingContextPorts,
+    @Inject(CLINICIAN_LOGIN_ACCESS) private readonly clinicianLoginAccess: ClinicianLoginAccess
   ) {}
 
   @Post("sessions")
@@ -67,16 +73,34 @@ export class AuthSessionsController {
     const requestId = req.requestId ?? "missing-request-id";
     const correlationId = req.correlationId ?? "missing-correlation-id";
 
-    const email = (body.email ?? "").trim();
-    const password = body.password ?? "";
-    if (!email || !password) {
+    const email = typeof body?.email === "string" ? body.email.trim() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
+    if (!email || email.length > 254 || !password || password.length > 128) {
       throw new UnauthorizedException("credentials-invalid");
+    }
+
+    let localClinicianContext;
+    if (body.clinicianDeviceProof !== undefined) {
+      if (process.env.NELYO_CLINICIAN_MFA_ENABLED === "1")
+        throw new UnauthorizedException("credentials-invalid");
+      if (typeof body.clinicianDeviceProof !== "string") {
+        throw new UnauthorizedException("credentials-invalid");
+      }
+      localClinicianContext = await this.clinicianLoginAccess({
+        loginEmail: email,
+        deviceProof: body.clinicianDeviceProof,
+        remoteAddress: req.socket.remoteAddress
+      });
+      if (!localClinicianContext) {
+        throw new UnauthorizedException("credentials-invalid");
+      }
     }
 
     const outcome = await executePasswordLoginAttempt(this.sessionPorts, this.credentialPorts, {
       loginEmail: email,
       password,
-      authRequestId: randomUUID()
+      authRequestId: randomUUID(),
+      ...(localClinicianContext ? { localClinicianContext } : {})
     });
 
     if (outcome.status === "denied") {
@@ -93,11 +117,12 @@ export class AuthSessionsController {
       sessionId: outcome.session.id
     });
 
-    // Personal-workspace sign-in lands on the patient dashboard (M7.1). The
-    // organization workspace has no dashboard shell yet, so it stays on the
-    // minimal account page. Computed from the real ActingContext (not hardcoded)
-    // so it stays forward-compatible when an org shell lands.
-    const redirectPath = actingContext.workspace === "organization" ? "/account" : "/dashboard";
+    const redirectPath =
+      actingContext.workspace === "organization"
+        ? actingContext.persona.actorRoles.includes("clinician")
+          ? "/schedule"
+          : "/account"
+        : "/dashboard";
 
     return {
       data: {
@@ -108,5 +133,29 @@ export class AuthSessionsController {
       meta: createMeta(requestId, correlationId, "api.auth.sessions.create", "authenticated"),
       errors: []
     };
+  }
+  @Delete("sessions/current")
+  @Authorize()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Revoke only the authenticated current session" })
+  async revokeCurrentSession(@Req() req: AuthenticatedRequest): Promise<void> {
+    const context = req.actingContext!;
+    const requestId = req.requestId ?? randomUUID();
+    await this.sessionPorts.revokeCurrentSession({
+      userAccountId: context.identity.accountId,
+      sessionId: context.sessionId,
+      actor: {
+        accountRef: context.identity.accountId,
+        personaKind: context.workspace === "organization" ? "staff" : "personal",
+        actorRole: context.persona.actorRole,
+        tenantRef: context.activeTenantId
+      },
+      safeContext: {
+        requestId,
+        correlationId: req.correlationId ?? requestId,
+        idempotencyKey: randomUUID(),
+        operationTag: "identity.sessions.sign-out"
+      }
+    });
   }
 }

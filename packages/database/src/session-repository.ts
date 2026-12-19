@@ -189,6 +189,21 @@ export async function elevateSession(
   return result.rows[0] ? mapSession(result.rows[0]) : null;
 }
 
+/** Revoke only the authenticated account's current session. */
+export async function revokeOwnedSession(
+  client: ClientBase,
+  userAccountId: string,
+  sessionId: string
+): Promise<boolean> {
+  const result = await client.query(
+    `UPDATE nelyo_identity.session
+     SET status = 'revoked', revoked_at = NOW(), updated_at = NOW()
+     WHERE id = $1 AND user_account_id = $2 AND status = 'active'`,
+    [sessionId, userAccountId]
+  );
+  return result.rowCount === 1;
+}
+
 /** Revoke every active session for an account; returns the revoked sessions. */
 export async function revokeSessionsForAccount(
   client: ClientBase,

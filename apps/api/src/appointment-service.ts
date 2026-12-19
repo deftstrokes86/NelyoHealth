@@ -11,6 +11,7 @@ import {
   listPatientAppointments,
   loadAppointment,
   loadAvailabilitySlot,
+  requiresPatientIdentityReview,
   runTransactionalCommand,
   setAppointmentSchedule,
   setAppointmentStatus,
@@ -199,6 +200,8 @@ export async function openAvailabilitySlot(
 
 export interface BookAppointmentInput {
   slotId: string;
+  /** Server-only single-tenant pilot scope; never accept from a request. */
+  bookingOrganizationRef?: string;
   appointmentType: string;
   /** Clinical; access-controlled; never travels in events or audit detail. */
   reasonForVisit?: string;
@@ -219,7 +222,8 @@ export type BookAppointmentOutcome =
   | { status: "booked"; appointmentId: string }
   | { status: "denied"; decision: AuthorizationPolicyDecisionDraft }
   | { status: "slot-not-found" }
-  | { status: "slot-unavailable" };
+  | { status: "slot-unavailable" }
+  | { status: "identity-review-required" };
 
 /**
  * Book an appointment against an open slot. Authorization is decided BEFORE any
@@ -232,7 +236,24 @@ export async function bookAppointment(
 ): Promise<BookAppointmentOutcome> {
   const nowIso = (input.now?.() ?? new Date()).toISOString();
 
+  if (
+    input.actor.actorRole === "patient" &&
+    (await withClient(deps.pool, (client) =>
+      requiresPatientIdentityReview(client, input.actor.accountRef)
+    ))
+  ) {
+    return { status: "identity-review-required" };
+  }
   const slot = await withClient(deps.pool, (client) => loadAvailabilitySlot(client, input.slotId));
+  if (
+    input.bookingOrganizationRef &&
+    (!slot || slot.organizationRef !== input.bookingOrganizationRef)
+  ) {
+    return { status: "slot-not-found" };
+  }
+  if (input.bookingOrganizationRef && slot && Date.parse(slot.startAt) <= Date.parse(nowIso)) {
+    return { status: "slot-unavailable" };
+  }
   if (!slot || slot.status !== "open") {
     return slot ? { status: "slot-unavailable" } : { status: "slot-not-found" };
   }
@@ -409,6 +430,19 @@ export async function rescheduleAppointment(
     work: async (
       ctx
     ): Promise<{ result: RescheduleAppointmentOutcome; audit: CommandAuditOutcome }> => {
+      const current = await loadAppointment(ctx.client, input.appointmentId, true);
+      if (
+        !current ||
+        current.slotRef !== appointment.slotRef ||
+        (current.status !== "requested" && current.status !== "confirmed") ||
+        current.organizationRef !== newSlot.organizationRef ||
+        current.clinicianRef !== newSlot.clinicianRef
+      ) {
+        return {
+          result: { status: "slot-unavailable" },
+          audit: { outcome: "noop", safeDetails: { appointmentRef: input.appointmentId } }
+        };
+      }
       const claimed = await transitionSlotStatusIf(ctx.client, {
         slotId: input.newSlotId,
         organizationRef: newSlot.organizationRef,
@@ -539,7 +573,20 @@ export async function cancelAppointment(
       actor: input.actor,
       safeContext: input.safeContext
     },
-    work: async (ctx) => {
+    work: async (
+      ctx
+    ): Promise<{ result: CancelAppointmentOutcome; audit: CommandAuditOutcome }> => {
+      const current = await loadAppointment(ctx.client, input.appointmentId, true);
+      if (
+        !current ||
+        current.slotRef !== appointment.slotRef ||
+        !ALLOWED_TRANSITIONS[current.status].includes("cancelled")
+      ) {
+        return {
+          result: { status: "not-cancellable" as const },
+          audit: { outcome: "noop" as const, safeDetails: { appointmentRef: input.appointmentId } }
+        };
+      }
       await setAppointmentStatus(ctx.client, {
         appointmentId: input.appointmentId,
         organizationRef: appointment.organizationRef,

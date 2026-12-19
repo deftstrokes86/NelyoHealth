@@ -16,22 +16,22 @@ export const authCreateAccountEntries: ContentEntry[] = [
   e(
     "hero.headline",
     "Let's get you started.",
-    "Create your NelyoHealth account to begin your care journey. Consent and role setup come next."
+    "Create a patient account with your name and email."
   ),
   e(
     "trust.essentials",
     "Start with the essentials.",
-    "We only ask for your name, email, and a password to begin."
+    "Start with your name and email. Choose a password after verifying your email."
   ),
   e(
     "trust.control",
     "You're in control.",
-    "Consent and role decisions happen on the next screen, and you can revisit them any time."
+    "Email verification lets you sign in. Identity review is separate."
   ),
   e(
     "trust.every-role",
-    "Built for every role.",
-    "Patients, family sponsors, clinicians, and organisation partners all start the same secure way."
+    "Patient accounts.",
+    "This registration is for patients. Staff and partner roles are assigned separately."
   ),
   e("card.title", "Create your account", "Start your care journey with NelyoHealth."),
   e("field.name", "Full name", "Your legal or preferred name."),
@@ -45,13 +45,19 @@ export const authCreateAccountEntries: ContentEntry[] = [
   e("field.confirm-password", "Confirm password", "Re-enter your password to confirm it."),
   e(
     "note.privacy",
-    "We ask for the minimum first. You'll confirm consent and role details on the next screen.",
-    "Consent decisions are made on the next screen — not buried in the Terms & Conditions."
+    "We ask for your name and email to start.",
+    "Do not enter identity documents or medical information on this form."
   ),
   e(
     "terms.agreement",
     "I agree to the Terms of Use and Privacy Policy.",
     "Required to create an account."
+  ),
+  e("verification.title", "Verify your email", "Patient email verification screen title."),
+  e(
+    "verification.resend",
+    "Request another verification link",
+    "Patient activation resend action."
   ),
   e("link.terms", "Terms of Use", "Terms of Use link."),
   e("link.privacy", "Privacy Policy", "Privacy Policy link."),
@@ -67,8 +73,8 @@ export const authCreateAccountEntries: ContentEntry[] = [
   ),
   e(
     "success.check-email",
-    "Check your email to verify your account.",
-    "We've started your registration — verification and next steps continue on the next screen."
+    "Check your email to continue.",
+    "If this address can be registered, use the link to verify your email and choose your password."
   ),
   e(
     "error.invalid-full-name",

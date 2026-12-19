@@ -1,3 +1,7 @@
+import { createLocalVideoService } from "../../local-synthetic/local-video-service.js";
+import { LOCAL_VIDEO, LocalVideoController } from "./local-video.controller.js";
+import { createSyntheticIdentityReviewService } from "../../local-synthetic/synthetic-identity-review-service.js";
+import { SYNTHETIC_ID_REVIEW, SyntheticIdentityReviewController } from "./synthetic-identity-review.controller.js";
 import { Inject, Module, type OnModuleDestroy } from "@nestjs/common";
 import type { Pool } from "pg";
 import { createDatabasePool } from "@nelyohealth/database";
@@ -8,12 +12,15 @@ import { createPgAppointmentServiceDeps } from "../../appointment-service.js";
 import { AppointmentsController } from "./appointments.controller.js";
 import { CareCircleController } from "./care-circle.controller.js";
 import { NotificationsController } from "./notifications.controller.js";
+import { createPortalVisitService } from "../../portal-visit-service.js";
+import { PortalVisitController } from "./portal-visit.controller.js";
 import { SurfaceController } from "./surface.controller.js";
 import { TimelineController } from "./timeline.controller.js";
 import {
   APPOINTMENT_SERVICE_DEPS,
   CARE_CIRCLE_SERVICE_DEPS,
   NOTIFICATION_SERVICE_DEPS,
+  PORTAL_VISIT_SERVICE,
   RESOURCE_DATABASE_POOL,
   TIMELINE_SERVICE_DEPS
 } from "./resource-tokens.js";
@@ -31,10 +38,20 @@ import {
     CareCircleController,
     NotificationsController,
     AppointmentsController,
-    SurfaceController
+    SurfaceController,
+    PortalVisitController,
+    SyntheticIdentityReviewController,
+    LocalVideoController
   ],
   providers: [
+    { provide: LOCAL_VIDEO, useFactory: createLocalVideoService, inject: [RESOURCE_DATABASE_POOL] },
+    { provide: SYNTHETIC_ID_REVIEW, useFactory: createSyntheticIdentityReviewService, inject: [RESOURCE_DATABASE_POOL] },
     { provide: RESOURCE_DATABASE_POOL, useFactory: (): Pool => createDatabasePool() },
+    {
+      provide: PORTAL_VISIT_SERVICE,
+      useFactory: createPortalVisitService,
+      inject: [RESOURCE_DATABASE_POOL]
+    },
     {
       provide: TIMELINE_SERVICE_DEPS,
       useFactory: (pool: Pool) => createPgTimelineServiceDeps(pool),

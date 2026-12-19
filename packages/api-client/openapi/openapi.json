@@ -11,7 +11,9 @@
           }
         },
         "summary": "Resolved acting-context for the authenticated session",
-        "tags": ["session"]
+        "tags": [
+          "session"
+        ]
       }
     },
     "/api/auth/sessions": {
@@ -24,7 +26,24 @@
           }
         },
         "summary": "Create a session (password sign-in)",
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/sessions/current": {
+      "delete": {
+        "operationId": "AuthSessionsController_revokeCurrentSession",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Revoke only the authenticated current session",
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/auth/registrations": {
@@ -37,7 +56,129 @@
           }
         },
         "summary": "Register a new account (email + password)",
-        "tags": ["auth"]
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/activation-requests": {
+      "post": {
+        "operationId": "AccountOnboardingController_requestActivation",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "summary": "Request a patient email activation link",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/activate": {
+      "post": {
+        "operationId": "AccountOnboardingController_activate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Activate a patient account with an emailed single-use token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/password-reset-requests": {
+      "post": {
+        "operationId": "AccountOnboardingController_requestReset",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "summary": "Request a password reset link without revealing whether an account exists",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/password-resets": {
+      "post": {
+        "operationId": "AccountOnboardingController_reset",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Reset the password using an emailed single-use token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/onboarding-status": {
+      "get": {
+        "operationId": "AccountOnboardingController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read the current patient's identity-review restriction",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/clinician-mfa/start": {
+      "post": {
+        "operationId": "ClinicianMfaController_start",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Verify the clinician password and issue an authenticator challenge",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/clinician-mfa/complete": {
+      "post": {
+        "operationId": "ClinicianMfaController_complete",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create a clinician session after verifying the authenticator",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/clinician-mfa/cancel": {
+      "post": {
+        "operationId": "ClinicianMfaController_cancel",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Cancel the opaque clinician MFA challenge",
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/health": {
@@ -50,7 +191,9 @@
           }
         },
         "summary": "API liveness health endpoint",
-        "tags": ["system"]
+        "tags": [
+          "system"
+        ]
       }
     },
     "/api/ready": {
@@ -63,7 +206,9 @@
           }
         },
         "summary": "API dependency readiness endpoint",
-        "tags": ["system"]
+        "tags": [
+          "system"
+        ]
       }
     },
     "/api/idempotency/probe": {
@@ -76,7 +221,9 @@
           }
         },
         "summary": "Unsafe-method idempotency probe endpoint",
-        "tags": ["system"]
+        "tags": [
+          "system"
+        ]
       }
     },
     "/api/storage/signed-url/upload": {
@@ -89,7 +236,9 @@
           }
         },
         "summary": "Issue synthetic signed upload URL",
-        "tags": ["storage"]
+        "tags": [
+          "storage"
+        ]
       }
     },
     "/api/storage/signed-url/download": {
@@ -102,7 +251,9 @@
           }
         },
         "summary": "Issue synthetic signed download URL",
-        "tags": ["storage"]
+        "tags": [
+          "storage"
+        ]
       }
     },
     "/api/storage/synthetic-objects": {
@@ -115,7 +266,9 @@
           }
         },
         "summary": "Cleanup synthetic object-storage keys",
-        "tags": ["storage"]
+        "tags": [
+          "storage"
+        ]
       }
     },
     "/api/observability/probe": {
@@ -128,7 +281,9 @@
           }
         },
         "summary": "Run synthetic API-to-worker observability correlation probe",
-        "tags": ["observability"]
+        "tags": [
+          "observability"
+        ]
       }
     },
     "/api/me/timeline": {
@@ -158,7 +313,9 @@
           }
         },
         "summary": "Read the authenticated data subject's own timeline",
-        "tags": ["timeline"]
+        "tags": [
+          "timeline"
+        ]
       }
     },
     "/api/patients/{patientRef}/timeline": {
@@ -196,7 +353,9 @@
           }
         },
         "summary": "Read a patient's timeline (self or delegated)",
-        "tags": ["timeline"]
+        "tags": [
+          "timeline"
+        ]
       }
     },
     "/api/me/care-circle": {
@@ -209,7 +368,9 @@
           }
         },
         "summary": "Read the authenticated data subject's own care circle",
-        "tags": ["care-circle"]
+        "tags": [
+          "care-circle"
+        ]
       }
     },
     "/api/patients/{patientRef}/care-circle": {
@@ -231,7 +392,9 @@
           }
         },
         "summary": "Read a patient's care circle (self or delegated)",
-        "tags": ["care-circle"]
+        "tags": [
+          "care-circle"
+        ]
       }
     },
     "/api/me/wards": {
@@ -244,7 +407,9 @@
           }
         },
         "summary": "List the patients the caller can currently act for",
-        "tags": ["care-circle"]
+        "tags": [
+          "care-circle"
+        ]
       }
     },
     "/api/notifications": {
@@ -257,7 +422,9 @@
           }
         },
         "summary": "List the authenticated actor's own notifications",
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/api/notifications/{notificationId}/read": {
@@ -279,7 +446,9 @@
           }
         },
         "summary": "Mark one of the caller's own notifications read",
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/api/me/appointments": {
@@ -309,7 +478,9 @@
           }
         },
         "summary": "List the authenticated data subject's own appointments",
-        "tags": ["appointments"]
+        "tags": [
+          "appointments"
+        ]
       }
     },
     "/api/appointments": {
@@ -322,7 +493,9 @@
           }
         },
         "summary": "Book an appointment for the authenticated data subject",
-        "tags": ["appointments"]
+        "tags": [
+          "appointments"
+        ]
       }
     },
     "/api/appointments/{appointmentId}": {
@@ -344,7 +517,9 @@
           }
         },
         "summary": "Read one of the caller's own appointments",
-        "tags": ["appointments"]
+        "tags": [
+          "appointments"
+        ]
       }
     },
     "/api/appointments/{appointmentId}/reschedule": {
@@ -366,7 +541,9 @@
           }
         },
         "summary": "Reschedule one of the caller's own appointments",
-        "tags": ["appointments"]
+        "tags": [
+          "appointments"
+        ]
       }
     },
     "/api/appointments/{appointmentId}/cancel": {
@@ -388,7 +565,9 @@
           }
         },
         "summary": "Cancel one of the caller's own appointments",
-        "tags": ["appointments"]
+        "tags": [
+          "appointments"
+        ]
       }
     },
     "/api/me/surface": {
@@ -411,7 +590,9 @@
           }
         },
         "summary": "Compose the caller's runtime surface for a subject",
-        "tags": ["surface"]
+        "tags": [
+          "surface"
+        ]
       }
     },
     "/api/me/subjects": {
@@ -424,7 +605,9 @@
           }
         },
         "summary": "List every subject the caller may currently act for",
-        "tags": ["surface"]
+        "tags": [
+          "surface"
+        ]
       }
     },
     "/api/me/tools": {
@@ -456,7 +639,9 @@
           }
         },
         "summary": "Resolve the caller's Tool Registry contract for a consumer",
-        "tags": ["surface"]
+        "tags": [
+          "surface"
+        ]
       }
     },
     "/api/tools/{toolId}/invoke": {
@@ -478,7 +663,115 @@
           }
         },
         "summary": "Invoke a Tool Registry tool for the caller's acting context",
-        "tags": ["surface"]
+        "tags": [
+          "surface"
+        ]
+      }
+    },
+    "/api/care-journey/patient/slots": {
+      "get": {
+        "operationId": "PortalVisitController_slots",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List open care-journey slots for the current patient",
+        "tags": [
+          "care-journey"
+        ]
+      }
+    },
+    "/api/care-journey/patient/appointments": {
+      "get": {
+        "operationId": "PortalVisitController_patientAppointments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List the patient's appointments and released follow-up",
+        "tags": [
+          "care-journey"
+        ]
+      },
+      "post": {
+        "operationId": "PortalVisitController_book",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Book an open appointment in the local care journey",
+        "tags": [
+          "care-journey"
+        ]
+      }
+    },
+    "/api/care-journey/clinician/appointments": {
+      "get": {
+        "operationId": "PortalVisitController_clinicianAppointments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List the active clinician's assigned appointments",
+        "tags": [
+          "care-journey"
+        ]
+      }
+    },
+    "/api/care-journey/clinician/appointments/{appointmentId}/start": {
+      "post": {
+        "operationId": "PortalVisitController_start",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Start the assigned encounter",
+        "tags": [
+          "care-journey"
+        ]
+      }
+    },
+    "/api/care-journey/clinician/appointments/{appointmentId}/complete": {
+      "post": {
+        "operationId": "PortalVisitController_complete",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Sign and complete an assigned visit and release its patient follow-up",
+        "tags": [
+          "care-journey"
+        ]
       }
     }
   },

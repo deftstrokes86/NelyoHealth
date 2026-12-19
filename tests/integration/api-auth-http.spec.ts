@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { createDatabaseClient } from "../../packages/database/src/index.js";
 import { createNestApiApp } from "../../apps/api/src/nest/bootstrap.js";
@@ -19,9 +22,22 @@ describe.skipIf(!shouldRun)("auth HTTP endpoints (POST /api/auth/sessions, /regi
   const run = `authhttp-${Date.now()}`;
   let app: NestApiApp | undefined;
   let port = 0;
+  let mailDir: string;
+  let mailFile: string;
+  const mailKeys = [
+    "NELYO_DEPLOYMENT_ENV",
+    "NELYO_PATIENT_EMAIL_ORIGIN",
+    "NELYO_SYNTHETIC_AUTH_MAIL_FILE"
+  ] as const;
+  const originalMailEnv = Object.fromEntries(mailKeys.map((key) => [key, process.env[key]]));
 
   beforeAll(async () => {
     await client.connect();
+    mailDir = await mkdtemp(join(tmpdir(), "nelyo-auth-email-"));
+    mailFile = join(mailDir, "messages.jsonl");
+    process.env.NELYO_DEPLOYMENT_ENV = "local";
+    process.env.NELYO_PATIENT_EMAIL_ORIGIN = "http://127.0.0.1:4273";
+    process.env.NELYO_SYNTHETIC_AUTH_MAIL_FILE = mailFile;
     app = await createNestApiApp();
     port = await startApp(app);
   });
@@ -29,44 +45,47 @@ describe.skipIf(!shouldRun)("auth HTTP endpoints (POST /api/auth/sessions, /regi
   afterAll(async () => {
     if (app) await app.close();
     await client.query(
+      `DELETE FROM nelyo_foundation.transactional_outbox WHERE event_type = 'AccountRegistered'
+       AND payload_json->>'accountRef' IN (
+         SELECT id::text FROM nelyo_identity.user_account WHERE LOWER(login_email) LIKE $1
+       )`,
+      [`${run}%`]
+    );
+    await client.query(
       `DELETE FROM nelyo_foundation.audit_event
        WHERE aggregate_id IN (
-         SELECT id::text FROM nelyo_identity.user_account WHERE login_email LIKE $1
+         SELECT id::text FROM nelyo_identity.user_account WHERE LOWER(login_email) LIKE $1
        )`,
       [`${run}%`]
     );
     await client.query(
       `DELETE FROM nelyo_identity.password_credential pc USING nelyo_identity.user_account ua
-       WHERE pc.user_account_id = ua.id AND ua.login_email LIKE $1`,
+       WHERE pc.user_account_id = ua.id AND LOWER(ua.login_email) LIKE $1`,
       [`${run}%`]
     );
     await client.query(
       `DELETE FROM nelyo_identity.session s USING nelyo_identity.user_account ua
-       WHERE s.user_account_id = ua.id AND ua.login_email LIKE $1`,
+       WHERE s.user_account_id = ua.id AND LOWER(ua.login_email) LIKE $1`,
       [`${run}%`]
     );
     await client.query(
       `DELETE FROM nelyo_identity.authentication_event ae USING nelyo_identity.user_account ua
-       WHERE ae.user_account_id = ua.id AND ua.login_email LIKE $1`,
+       WHERE ae.user_account_id = ua.id AND LOWER(ua.login_email) LIKE $1`,
       [`${run}%`]
     );
-    await client.query(`DELETE FROM nelyo_identity.user_account WHERE login_email LIKE $1`, [
+    await client.query(`DELETE FROM nelyo_identity.user_account WHERE LOWER(login_email) LIKE $1`, [
       `${run}%`
     ]);
-    await client.query(`DELETE FROM nelyo_identity.contact_point WHERE value LIKE $1`, [`${run}%`]);
+    await client.query(`DELETE FROM nelyo_identity.contact_point WHERE LOWER(value) LIKE $1`, [
+      `${run}%`
+    ]);
     await client.query(`DELETE FROM nelyo_identity.person WHERE display_name LIKE $1`, [`${run}%`]);
-    await client
-      .query(
-        `DELETE FROM nelyo_foundation.transactional_outbox WHERE event_type = 'AccountRegistered'
-       AND payload_json->>'accountRef' IN (
-         SELECT id::text FROM nelyo_identity.user_account WHERE login_email LIKE $1
-       )`,
-        [`${run}%`]
-      )
-      .catch(() => {
-        /* best-effort: user_account rows may already be gone by this point */
-      });
     await client.end();
+    for (const key of mailKeys) {
+      if (originalMailEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = originalMailEnv[key];
+    }
+    if (mailDir) await rm(mailDir, { recursive: true, force: true });
   });
 
   async function register(body: Record<string, unknown>): Promise<Response> {
@@ -106,7 +125,8 @@ describe.skipIf(!shouldRun)("auth HTTP endpoints (POST /api/auth/sessions, /regi
     // command audit intent was written atomically, keyed on the new account id.
     const audit = await client.query(
       `SELECT command_name, action, outcome, actor_account_ref, source
-       FROM nelyo_foundation.audit_event WHERE aggregate_id = $1`,
+       FROM nelyo_foundation.audit_event WHERE aggregate_id = $1
+         AND command_name = 'identity.registrations.create'`,
       [account.rows[0].id]
     );
     expect(audit.rows[0]).toMatchObject({
@@ -116,6 +136,55 @@ describe.skipIf(!shouldRun)("auth HTTP endpoints (POST /api/auth/sessions, /regi
       actor_account_ref: "public:registration",
       source: "command"
     });
+  });
+
+  it("handles two simultaneous sign-ups for the same email without a second account or link", async () => {
+    const email = `${run}-concurrent@example.test`;
+    const fullName = `${run} concurrent`;
+    const responses = await Promise.all([
+      register({ fullName, email }),
+      register({ fullName, email: email.toUpperCase() })
+    ]);
+    expect(responses.map((response) => response.status)).toEqual([201, 201]);
+    const records = await client.query(
+      `SELECT (SELECT COUNT(*)::int FROM nelyo_identity.user_account WHERE LOWER(login_email) = LOWER($1)) AS accounts,
+              (SELECT COUNT(*)::int FROM nelyo_identity.person WHERE display_name = $2) AS people`,
+      [email, fullName]
+    );
+    expect(records.rows).toEqual([{ accounts: 1, people: 1 }]);
+    const messages = (await readFile(mailFile, "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line))
+      .filter((entry) => entry.to.toLowerCase() === email && entry.template === "activate");
+    expect(messages).toHaveLength(1);
+  });
+
+  it("reports email onboarding as temporarily unavailable when no delivery is configured", async () => {
+    const currentOrigin = process.env.NELYO_PATIENT_EMAIL_ORIGIN;
+    delete process.env.NELYO_PATIENT_EMAIL_ORIGIN;
+    let unavailableApp: NestApiApp | undefined;
+    try {
+      unavailableApp = await createNestApiApp();
+      const offlinePort = await startApp(unavailableApp);
+      const email = `${run}-delivery-offline@example.test`;
+      for (const route of ["registrations", "activation-requests", "password-reset-requests"]) {
+        const response = await fetch(`http://127.0.0.1:${offlinePort}/api/auth/${route}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email, fullName: `${run} offline` })
+        });
+        expect(response.status).toBe(503);
+      }
+      const result = await client.query(
+        "SELECT id FROM nelyo_identity.user_account WHERE login_email=$1",
+        [email]
+      );
+      expect(result.rows).toEqual([]);
+    } finally {
+      if (currentOrigin !== undefined) process.env.NELYO_PATIENT_EMAIL_ORIGIN = currentOrigin;
+      await unavailableApp?.close();
+    }
   });
 
   it("rejects a weak password with a specific, safe validation error", async () => {
@@ -217,5 +286,156 @@ describe.skipIf(!shouldRun)("auth HTTP endpoints (POST /api/auth/sessions, /regi
     const knownBody = await known.json();
 
     expect(unknownBody.errors[0].message).toBe(knownBody.errors[0].message);
+  });
+  it("revokes just the authenticated session when signing out", async () => {
+    const email = `${run}-logout@example.test`;
+    const password = "synthetic session test password";
+    await register({ fullName: `${run} sign-out`, email, password });
+    await client.query(
+      "UPDATE nelyo_identity.user_account SET status = 'active' WHERE login_email = $1",
+      [email]
+    );
+    const first = await signIn({ email, password });
+    const second = await signIn({ email, password });
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    const firstId = (await first.json()).data.sessionId;
+    const secondId = (await second.json()).data.sessionId;
+    const path = `http://127.0.0.1:${port}/api/auth/sessions/current`;
+    expect((await fetch(path, { method: "DELETE" })).status).toBe(401);
+    const revoked = await fetch(path, {
+      method: "DELETE",
+      headers: { "x-nelyo-session": firstId, "content-type": "application/json" },
+      body: JSON.stringify({ sessionId: secondId })
+    });
+    expect(revoked.status).toBe(204);
+    const read = (id: string) =>
+      fetch(`http://127.0.0.1:${port}/api/session/context`, { headers: { "x-nelyo-session": id } });
+    expect((await read(firstId)).ok).toBe(false);
+    expect((await read(secondId)).status).toBe(200);
+    const audit = await client.query(
+      `SELECT outcome, safe_details FROM nelyo_foundation.audit_event
+       WHERE command_name = 'identity.sessions.sign-out' AND aggregate_id =
+         (SELECT id::text FROM nelyo_identity.user_account WHERE login_email=$1)`,
+      [email]
+    );
+    expect(audit.rows[0]?.outcome).toBe("committed");
+    expect(JSON.stringify(audit.rows)).not.toContain(firstId);
+  });
+  it("activates a patient and keeps booking restricted until a trusted identity review", async () => {
+    const email = `${run}-activate@example.test`;
+    const password = "activation sets a synthetic password";
+    const request = (path: string, body: unknown, session?: string) =>
+      fetch(`http://127.0.0.1:${port}${path}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(session ? { "x-nelyo-session": session } : {})
+        },
+        body: JSON.stringify(body)
+      });
+    const getToken = async (template: string) => {
+      const entries = (await readFile(mailFile, "utf8"))
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      const message = entries.findLast(
+        (entry) => entry.to === email && entry.template === template
+      );
+      expect(message).toBeTruthy();
+      return new URLSearchParams(new URL(message.actionUrl).hash.slice(1)).get("token");
+    };
+    const registerResponse = await register({ fullName: `${run} activation`, email });
+    expect(registerResponse.status).toBe(201);
+    expect((await signIn({ email, password })).status).toBe(401);
+    const token = await getToken("activate");
+    expect((await request("/api/auth/password-resets", { token, password })).status).toBe(422);
+    const activate = () => request("/api/auth/activate", { token, password });
+    const activations = await Promise.all([activate(), activate()]);
+    expect(activations.map((r) => r.status).sort()).toEqual([200, 422]);
+    const signInAfterActivation = await signIn({ email, password });
+    expect(signInAfterActivation.status).toBe(201);
+    const account = await client.query(
+      "SELECT id, person_id, identity_verified_at FROM nelyo_identity.user_account WHERE login_email=$1",
+      [email]
+    );
+    expect(account.rows[0].identity_verified_at).toBeNull();
+    const session = (await signInAfterActivation.json()).data.sessionId;
+    const secondSignIn = await signIn({ email, password });
+    expect(secondSignIn.status).toBe(201);
+    const secondSession = (await secondSignIn.json()).data.sessionId;
+    expect(secondSession).not.toBe(session);
+    expect(
+      (
+        await request(
+          "/api/appointments",
+          { slotId: "00000000-0000-4000-8000-000000000001", appointmentType: "general" },
+          session
+        )
+      ).status
+    ).toBe(403);
+    const resetRoute = "/api/auth/password-reset-requests";
+    const unknown = await request(resetRoute, { email: `${run}-missing@example.test` });
+    const reset = await request(resetRoute, { email });
+    expect(unknown.status).toBe(202);
+    expect(reset.status).toBe(202);
+    expect(await unknown.json()).toEqual(await reset.json());
+    const expiredReset = await getToken("password-reset");
+    await client.query(
+      `UPDATE nelyo_identity.account_email_challenge
+        SET issued_at=NOW()-INTERVAL '31 minutes', expires_at=NOW()-INTERVAL '1 minute'
+        WHERE email=$1 AND purpose='password-reset'`,
+      [email]
+    );
+    expect(
+      (await request("/api/auth/password-resets", { token: expiredReset, password })).status
+    ).toBe(422);
+    expect((await request(resetRoute, { email })).status).toBe(202);
+    const resetToken = await getToken("password-reset");
+    expect(resetToken).not.toBe(expiredReset);
+    const newPassword = "replacement synthetic password";
+    expect(
+      (await request("/api/auth/password-resets", { token: resetToken, password: newPassword }))
+        .status
+    ).toBe(200);
+    expect(
+      (await request("/api/auth/password-resets", { token: resetToken, password })).status
+    ).toBe(422);
+    expect((await signIn({ email, password })).status).toBe(401);
+    expect((await signIn({ email, password: newPassword })).status).toBe(201);
+    const afterReset = await client.query(
+      "SELECT id, person_id, identity_verified_at FROM nelyo_identity.user_account WHERE login_email=$1",
+      [email]
+    );
+    expect(afterReset.rows).toEqual(account.rows);
+    for (const oldSession of [session, secondSession]) {
+      const previous = await fetch(`http://127.0.0.1:${port}/api/session/context`, {
+        headers: { "x-nelyo-session": oldSession }
+      });
+      expect(previous.ok).toBe(false);
+    }
+  });
+
+  it("rejects expired links and never stores the raw activation token", async () => {
+    const email = `${run}-expired@example.test`;
+    await register({ fullName: `${run} expiry`, email });
+    const entries = (await readFile(mailFile, "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    const message = entries.find((entry) => entry.to === email && entry.template === "activate");
+    const token = new URLSearchParams(new URL(message.actionUrl).hash.slice(1)).get("token");
+    const challenge = await client.query(
+      "UPDATE nelyo_identity.account_email_challenge SET expires_at=NOW()-INTERVAL '1 second' WHERE email=$1 RETURNING digest",
+      [email]
+    );
+    expect(challenge.rows[0].digest).toHaveLength(64);
+    expect(challenge.rows[0].digest).not.toBe(token);
+    const response = await fetch(`http://127.0.0.1:${port}/api/auth/activate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token, password: "synthetic expiry test password" })
+    });
+    expect(response.status).toBe(422);
   });
 });

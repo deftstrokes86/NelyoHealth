@@ -1,3 +1,4 @@
+import { LocalWorkspaceLink } from "../(portal)/local-workspace-link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
@@ -43,6 +44,7 @@ export default async function AccountPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-16">
+      <LocalWorkspaceLink screen="account" />
       <Card tone="raised" padding="lg" className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">

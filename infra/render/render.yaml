@@ -1,0 +1,92 @@
+# Apply only to a NEW, owner-approved private staging project. Not production.
+# A human applies the reviewed candidate. Keep the app disabled until acceptance checks pass.
+projects:
+  - name: NelyoHealth Reviewer Preview
+    environments:
+      - name: staging
+        networking:
+          isolation: enabled
+        services:
+          - name: nelyo-review-api
+            type: pserv
+            runtime: node
+            region: frankfurt
+            plan: starter
+            autoDeployTrigger: "off"
+            buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm topology:prepare && corepack pnpm --filter @nelyohealth/api build
+            startCommand: node infra/render/start-review.mjs api
+            envVars:
+              - key: NODE_VERSION
+                value: "24.18.0"
+              - key: NELYO_RENDER_CANDIDATE_SHA
+                sync: false
+              - key: PORT
+                value: "10000"
+              - key: NELYO_RENDER_DATABASE_URL
+                fromDatabase:
+                  name: nelyo-review-postgres
+                  property: connectionString
+              - key: NELYO_RENDER_KEY_VALUE_URL
+                fromService:
+                  type: keyvalue
+                  name: nelyo-review-limit
+                  property: connectionString
+              - key: NELYO_RENDER_REVIEW_APPROVED
+                sync: false
+              - key: NELYO_CLINICIAN_MFA_TENANT_ID
+                sync: false
+              - key: NELYO_CLINICIAN_MFA_KEY
+                sync: false
+          - name: nelyo-review-patient
+            type: pserv
+            runtime: node
+            region: frankfurt
+            plan: starter
+            autoDeployTrigger: "off"
+            buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm topology:prepare && corepack pnpm --filter @nelyohealth/patient-web build
+            startCommand: node infra/render/start-review.mjs patient
+            envVars:
+              - key: NODE_VERSION
+                value: "24.18.0"
+              - key: NELYO_RENDER_CANDIDATE_SHA
+                sync: false
+              - key: NELYO_RENDER_API_HOSTPORT
+                fromService:
+                  type: pserv
+                  name: nelyo-review-api
+                  property: hostport
+          - name: nelyo-review-clinician
+            type: pserv
+            runtime: node
+            region: frankfurt
+            plan: starter
+            autoDeployTrigger: "off"
+            buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm topology:prepare && corepack pnpm --filter @nelyohealth/provider-web build
+            startCommand: node infra/render/start-review.mjs clinician
+            envVars:
+              - key: NODE_VERSION
+                value: "24.18.0"
+              - key: NELYO_RENDER_CANDIDATE_SHA
+                sync: false
+              - key: NELYO_RENDER_API_HOSTPORT
+                fromService:
+                  type: pserv
+                  name: nelyo-review-api
+                  property: hostport
+              - key: NELYO_PROVIDER_WEB_ORIGIN
+                sync: false
+          - name: nelyo-review-limit
+            type: keyvalue
+            region: frankfurt
+            plan: starter
+            ipAllowList: []
+            maxmemoryPolicy: noeviction
+        databases:
+          - name: nelyo-review-postgres
+            databaseName: nelyohealth_synthetic_render_review
+            region: frankfurt
+            plan: "0.1c-256mb"
+            diskSizeGB: 5
+            storageAutoscalingEnabled: false
+            postgresMajorVersion: "18"
+            ipAllowList: []

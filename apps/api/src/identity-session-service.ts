@@ -10,7 +10,9 @@ import {
   elevateSession,
   findUserAccountByLoginEmail,
   findUserAccountByLoginPhone,
+  lockAccountForPasswordSession,
   recordAuthenticationEvent,
+  revokeOwnedSession,
   revokeSessionsForAccount,
   runTransactionalCommand,
   setDeviceTrusted,
@@ -45,7 +47,9 @@ export interface IdentitySessionPorts {
     expiresAtIso: string;
     authLevel: "primary" | "elevated";
     trustedDeviceId?: string;
-  }): Promise<Session>;
+    activeTenantId?: string;
+    expectedPasswordHash?: string;
+  }): Promise<Session | null>;
   elevateSession(sessionId: string): Promise<Session | null>;
   setDeviceTrusted(deviceId: string, trusted: boolean): Promise<void>;
   recordAuthenticationEvent(input: {
@@ -54,6 +58,17 @@ export interface IdentitySessionPorts {
     method: AuthenticationEvent["method"];
     reasonCode?: string;
   }): Promise<AuthenticationEvent>;
+  revokeCurrentSession(input: {
+    userAccountId: string;
+    sessionId: string;
+    actor: CommandActor;
+    safeContext: {
+      requestId: string;
+      correlationId: string;
+      idempotencyKey: string;
+      operationTag: string;
+    };
+  }): Promise<void>;
   revokeSessionsWithOutboxEvent(input: {
     userAccountId: string;
     reasonCode: string;
@@ -93,7 +108,21 @@ export function createPgIdentitySessionPorts(pool: Pool): IdentitySessionPorts {
     createSession: (input) =>
       pool.connect().then(async (client) => {
         try {
-          return await createSession(client, input);
+          if (!input.expectedPasswordHash) return await createSession(client, input);
+          await client.query("BEGIN");
+          try {
+            const valid = await lockAccountForPasswordSession(
+              client,
+              input.userAccountId,
+              input.expectedPasswordHash
+            );
+            const session = valid ? await createSession(client, input) : null;
+            await client.query("COMMIT");
+            return session;
+          } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+          }
         } finally {
           client.release();
         }
@@ -122,6 +151,45 @@ export function createPgIdentitySessionPorts(pool: Pool): IdentitySessionPorts {
           client.release();
         }
       }),
+    revokeCurrentSession: async ({ userAccountId, sessionId, actor, safeContext }) => {
+      await runTransactionalCommand({
+        transaction,
+        outbox,
+        auditSink,
+        externalCallPolicy,
+        command: {
+          name: "identity.sessions.sign-out",
+          aggregateId: userAccountId,
+          action: "revoke",
+          actor,
+          safeContext
+        },
+        work: async (ctx) => {
+          const revoked = await revokeOwnedSession(ctx.client, userAccountId, sessionId);
+          if (revoked) {
+            await ctx.enqueueDomainEvent(
+              createDomainEventEnvelope({
+                eventType: "SessionsRevoked",
+                aggregateId: userAccountId,
+                safeContext,
+                payload: {
+                  accountRef: userAccountId,
+                  reasonCode: "self-sign-out",
+                  revokedSessionCount: 1
+                }
+              })
+            );
+          }
+          return {
+            result: undefined,
+            audit: {
+              outcome: revoked ? "committed" : "noop",
+              safeDetails: { reasonCode: "self-sign-out", revokedSessionCount: revoked ? 1 : 0 }
+            }
+          };
+        }
+      });
+    },
     revokeSessionsWithOutboxEvent: async ({ userAccountId, reasonCode, actor, safeContext }) => {
       const { result: revoked } = await runTransactionalCommand({
         transaction,
@@ -181,7 +249,10 @@ export interface LoginAttemptInput {
     >;
   };
   trustedDeviceId?: string;
+  activeTenantId?: string;
   sessionTtlMs?: number;
+  expectedPasswordHash?: string;
+  expectedAccountId?: string;
   now?: () => Date;
 }
 
@@ -205,7 +276,11 @@ export async function executeLoginAttempt(
       ? await ports.findAccountByEmail(input.identifier.loginEmail)
       : await ports.findAccountByPhone(input.identifier.loginPhoneE164);
 
-  if (!account || account.status !== "active") {
+  if (
+    !account ||
+    account.status !== "active" ||
+    (input.expectedAccountId !== undefined && account.id !== input.expectedAccountId)
+  ) {
     await ports.recordAuthenticationEvent({
       userAccountId: account?.id,
       result: "failure",
@@ -255,8 +330,11 @@ export async function executeLoginAttempt(
     userAccountId: account.id,
     expiresAtIso: new Date(now.getTime() + ttl).toISOString(),
     authLevel: input.decisionSignals.mfaVerified ? "elevated" : "primary",
-    trustedDeviceId: input.trustedDeviceId
+    trustedDeviceId: input.trustedDeviceId,
+    activeTenantId: input.activeTenantId,
+    expectedPasswordHash: input.expectedPasswordHash
   });
+  if (!session) return { status: "denied", decision: null };
 
   await ports.recordAuthenticationEvent({
     userAccountId: account.id,

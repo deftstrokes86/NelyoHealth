@@ -182,6 +182,7 @@ export {
   listAuthenticationEventsForAccount,
   recordAuthenticationEvent,
   registerDevice,
+  revokeOwnedSession,
   revokeSessionsForAccount,
   setDeviceTrusted,
   type AuthenticationEventMethod,
@@ -418,3 +419,33 @@ export {
   type NotificationStatus,
   type PersistedNotification
 } from "./notification-repository.js";
+export {
+  issueAccountEmailChallenge,
+  findAccountEmailChallenge,
+  completeAccountEmailChallenge,
+  requiresPatientIdentityReview,
+  lockAccountForPasswordSession,
+  markPatientSelfService,
+  type AccountEmailPurpose
+} from "./account-onboarding-repository.js";
+
+export {
+  findClinicianPortalAppointment,
+  findPortalConsultation,
+  linkPortalConsultation,
+  listClinicianPortalVisits,
+  listPatientPortalVisits,
+  listPortalSlots,
+  signPortalVisitRelease
+} from "./portal-visit-repository.js";
+
+export {
+  cancelClinicianChallenge,
+  consumeClinicianChallenge,
+  loadClinicianChallenge,
+  loadClinicianFactor,
+  recordClinicianCodeFailure,
+  storeClinicianChallenge
+} from "./clinician-mfa-repository.js";
+
+export * from "./synthetic-identity-review-repository.js";

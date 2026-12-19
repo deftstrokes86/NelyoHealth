@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import type { LocalClinicianContext } from "./clinician-login-access.js";
 import {
   countRecentAuthenticationFailures,
   getPasswordCredentialByUserAccountId
@@ -58,6 +59,7 @@ export interface PasswordLoginInput {
   loginEmail: string;
   password: string;
   authRequestId: string;
+  localClinicianContext?: LocalClinicianContext;
   now?: () => Date;
 }
 
@@ -66,18 +68,24 @@ export async function executePasswordLoginAttempt(
   credentialPorts: PasswordCredentialPorts,
   input: PasswordLoginInput
 ): Promise<LoginAttemptOutcome> {
+  if (input.password.length > 128) return { status: "denied", decision: null };
   const now = input.now?.() ?? new Date();
   const account = await sessionPorts.findAccountByEmail(input.loginEmail);
 
   let passwordVerified = false;
+  let expectedPasswordHash: string | undefined;
   let loginAttemptCountInWindow = 0;
-  if (account) {
+  if (
+    account &&
+    (!input.localClinicianContext || account.id === input.localClinicianContext.accountId)
+  ) {
     const credential = await credentialPorts.getPasswordCredential(account.id);
     if (credential) {
       passwordVerified = await verifyPassword(input.password, {
         hash: credential.passwordHash,
         algorithm: credential.algorithm
       });
+      if (passwordVerified) expectedPasswordHash = credential.passwordHash;
     }
     const windowStart = new Date(now.getTime() - RATE_LIMIT_WINDOW_MS).toISOString();
     loginAttemptCountInWindow = await credentialPorts.countRecentAuthenticationFailures(
@@ -92,10 +100,10 @@ export async function executePasswordLoginAttempt(
     decisionSignals: {
       authentication: {
         authRequestId: input.authRequestId,
-        tenantId: "personal",
+        tenantId: input.localClinicianContext?.tenantId ?? "personal",
         intent: "login",
         mode: "password",
-        tier: "patient",
+        tier: input.localClinicianContext ? "provider" : "patient",
         loginIdentifier: input.loginEmail,
         requestedAt: now.toISOString()
       },
@@ -104,13 +112,17 @@ export async function executePasswordLoginAttempt(
       passwordVerified,
       otpVerified: false,
       mfaVerified: false,
-      trustedDevicePresent: true,
+      trustedDevicePresent: Boolean(input.localClinicianContext?.trustedDeviceId),
       markDeviceTrusted: false,
       accountRecoveryApproved: false,
       phoneChangeOtpVerified: false,
       riskSignals: { unfamiliarDevice: false, impossibleTravel: false, ipReputation: "low" },
       evaluatedAt: now.toISOString()
     },
+    expectedPasswordHash,
+    expectedAccountId: input.localClinicianContext?.accountId,
+    trustedDeviceId: input.localClinicianContext?.trustedDeviceId,
+    activeTenantId: input.localClinicianContext?.tenantId,
     now: input.now
   });
 }

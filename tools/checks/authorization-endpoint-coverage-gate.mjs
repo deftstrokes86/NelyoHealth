@@ -52,7 +52,14 @@ const SANCTIONED_PUBLIC_ROUTES = new Set([
   "DELETE /api/storage/synthetic-objects",
   "GET /api/health (hono)",
   "POST /api/auth/sessions",
-  "POST /api/auth/registrations"
+  "POST /api/auth/registrations",
+  "POST /api/auth/activation-requests",
+  "POST /api/auth/activate",
+  "POST /api/auth/clinician-mfa/start",
+  "POST /api/auth/clinician-mfa/complete",
+  "POST /api/auth/clinician-mfa/cancel",
+  "POST /api/auth/password-reset-requests",
+  "POST /api/auth/password-resets"
 ]);
 
 /** Markers indicating a (Hono) route references the authorization policy directly. */

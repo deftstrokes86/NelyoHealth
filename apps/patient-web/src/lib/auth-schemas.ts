@@ -60,3 +60,9 @@ export function estimatePasswordStrength(password: string): PasswordStrength {
   const clamped = Math.min(4, score) as PasswordStrength["score"];
   return { score: clamped, level: STRENGTH_LEVELS[clamped] };
 }
+
+export const registrationRequestSchema = z.object({
+  fullName: z.string().trim().min(2, "Please enter your full name.").max(150),
+  email: z.string().trim().email("Enter a valid email address.").max(254),
+  termsAccepted: z.boolean().refine((value) => value, "You must agree to the Terms of Use and Privacy Policy.")
+});

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Alert, Stack, Surface } from "@nelyohealth/ui-foundation";
 import {
   providerShellDescriptor,
@@ -14,6 +15,9 @@ export default function ProviderWebHomePage() {
           <p>
             This shell is synthetic-only and does not expose protected pharmacy or laboratory
             provider details before payment authorization.
+          </p>
+          <p>
+            <Link href="/sign-in">Sign in to the clinician portal</Link>
           </p>
           <nav aria-label="Provider shell navigation scaffold">
             <ul className="nh-shell__nav">

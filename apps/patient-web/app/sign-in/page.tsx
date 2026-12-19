@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, Fingerprint, Chrome, LifeBuoy, Lock, Mail } from "lucide-react";
-import { Button, Checkbox, useContent } from "@nelyohealth/ui-foundation";
+import { Button, useContent } from "@nelyohealth/ui-foundation";
 import { AuthCard } from "../../src/components/auth/AuthCard";
 import { AuthFooter } from "../../src/components/auth/AuthFooter";
 import { AuthInput } from "../../src/components/auth/AuthInput";
@@ -25,7 +25,6 @@ export default function SignInPage() {
   const card = useContent("auth-signin.card.title");
   const fieldEmail = useContent("auth-signin.field.email");
   const fieldPassword = useContent("auth-signin.field.password");
-  const rememberMe = useContent("auth-signin.field.remember-me");
   const forgotPassword = useContent("auth-signin.link.forgot-password");
   const ctaSignIn = useContent("auth-signin.cta.sign-in");
   const ctaSigningIn = useContent("auth-signin.cta.signing-in");
@@ -46,7 +45,6 @@ export default function SignInPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [state, setState] = useState<SubmitState>("idle");
@@ -55,7 +53,7 @@ export default function SignInPage() {
     event.preventDefault();
     setFormError(null);
 
-    const parsed = signInSchema.safeParse({ email, password, rememberMe: remember });
+    const parsed = signInSchema.safeParse({ email, password });
     if (!parsed.success) {
       const flattened = parsed.error.flatten().fieldErrors;
       setFieldErrors({ email: flattened.email?.[0], password: flattened.password?.[0] });
@@ -130,10 +128,7 @@ export default function SignInPage() {
             onChange={(event) => setPassword(event.target.value)}
             error={fieldErrors.password}
           />
-          <div className="flex items-center justify-between">
-            <Checkbox checked={remember} onChange={(event) => setRemember(event.target.checked)}>
-              {rememberMe.title}
-            </Checkbox>
+          <div className="flex justify-end">
             <a
               href="/forgot-password"
               className="text-body-sm font-medium text-primary hover:underline"

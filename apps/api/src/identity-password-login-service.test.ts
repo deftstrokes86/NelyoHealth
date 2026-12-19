@@ -44,6 +44,7 @@ function createFakeSessionPorts(
       method: input.method,
       reasonCode: input.reasonCode
     }),
+    revokeCurrentSession: async () => {},
     revokeSessionsWithOutboxEvent: async () => ({ revokedSessionIds: [] }),
     ...overrides
   };

@@ -1,0 +1,29 @@
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: ".",
+  testMatch: "care-portal.spec.ts",
+  outputDir: "../../test-results/care-portal",
+  workers: 1,
+  retries: 0,
+  timeout: 60_000,
+  use: {
+    browserName: "chromium",
+    actionTimeout: 12_000,
+    navigationTimeout: 15_000,
+    trace: "off",
+    screenshot: "off",
+    video: "off",
+    launchOptions: {
+      executablePath: process.env.NELYO_TEST_CHROMIUM,
+      ...(process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1" ? {
+        args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
+      } : {})
+    }
+  },
+  projects: [
+    { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
+    { name: "tablet", use: { viewport: { width: 768, height: 1024 } } },
+    { name: "mobile", use: { viewport: { width: 390, height: 844 }, isMobile: true } }
+  ]
+});

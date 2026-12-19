@@ -1,15 +1,13 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CircleCheck, Mail, ShieldCheck, User } from "lucide-react";
+import { CircleCheck, Mail, User } from "lucide-react";
 import { Button, Checkbox, Link, useContent } from "@nelyohealth/ui-foundation";
 import { AuthCard } from "../../src/components/auth/AuthCard";
 import { AuthFooter } from "../../src/components/auth/AuthFooter";
 import { AuthInput } from "../../src/components/auth/AuthInput";
 import { AuthLayout } from "../../src/components/auth/AuthLayout";
-import { PasswordInput } from "../../src/components/auth/PasswordInput";
-import { SecurityBadge } from "../../src/components/auth/SecurityBadge";
-import { signUpSchema } from "../../src/lib/auth-schemas";
+import { registrationRequestSchema } from "../../src/lib/auth-schemas";
 
 type SubmitState = "idle" | "submitting" | "success";
 
@@ -22,8 +20,6 @@ export default function CreateAccountPage() {
   const card = useContent("auth-create-account.card.title");
   const fieldName = useContent("auth-create-account.field.name");
   const fieldEmail = useContent("auth-create-account.field.email");
-  const fieldPassword = useContent("auth-create-account.field.password");
-  const fieldConfirmPassword = useContent("auth-create-account.field.confirm-password");
   const notePrivacy = useContent("auth-create-account.note.privacy");
   const linkTerms = useContent("auth-create-account.link.terms");
   const linkPrivacy = useContent("auth-create-account.link.privacy");
@@ -31,21 +27,16 @@ export default function CreateAccountPage() {
   const ctaCreating = useContent("auth-create-account.cta.creating-account");
   const footerHaveAccount = useContent("auth-create-account.footer.have-account");
   const footerSignIn = useContent("auth-create-account.footer.sign-in");
-  const badgeNdpr = useContent("auth-create-account.badge.ndpr");
-  const noteConsentSettings = useContent("auth-create-account.note.consent-settings");
   const successCheckEmail = useContent("auth-create-account.success.check-email");
+  const resendLink = useContent("auth-create-account.verification.resend");
   const errorGeneric = useContent("auth-create-account.error.generic");
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{
     fullName?: string;
     email?: string;
-    password?: string;
-    confirmPassword?: string;
     termsAccepted?: string;
   }>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -55,11 +46,9 @@ export default function CreateAccountPage() {
     event.preventDefault();
     setFormError(null);
 
-    const parsed = signUpSchema.safeParse({
+    const parsed = registrationRequestSchema.safeParse({
       fullName,
       email,
-      password,
-      confirmPassword,
       termsAccepted
     });
     if (!parsed.success) {
@@ -67,8 +56,6 @@ export default function CreateAccountPage() {
       setFieldErrors({
         fullName: flattened.fullName?.[0],
         email: flattened.email?.[0],
-        password: flattened.password?.[0],
-        confirmPassword: flattened.confirmPassword?.[0],
         termsAccepted: flattened.termsAccepted?.[0]
       });
       return;
@@ -82,14 +69,17 @@ export default function CreateAccountPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           fullName: parsed.data.fullName,
-          email: parsed.data.email,
-          password: parsed.data.password
+          email: parsed.data.email
         })
       });
       await response.json();
 
       if (!response.ok) {
-        setFormError(errorGeneric.title);
+        setFormError(
+          response.status === 503
+            ? "Account email is temporarily unavailable. Please try again later."
+            : errorGeneric.title
+        );
         setState("idle");
         return;
       }
@@ -124,7 +114,9 @@ export default function CreateAccountPage() {
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ds-brand-50 text-ds-brand-600">
               <CircleCheck size={28} strokeWidth={1.8} aria-hidden />
             </span>
-            <p className="text-body-sm text-muted-foreground">{noteConsentSettings.title}</p>
+            <Link className="underline" href="/verify-email?request=1">
+              {resendLink.title}
+            </Link>
           </div>
           <AuthFooter
             prompt={footerHaveAccount.title}
@@ -159,24 +151,6 @@ export default function CreateAccountPage() {
             onChange={(event) => setEmail(event.target.value)}
             error={fieldErrors.email}
           />
-          <PasswordInput
-            label={fieldPassword.title}
-            autoComplete="new-password"
-            required
-            showStrength
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            error={fieldErrors.password}
-          />
-          <PasswordInput
-            label={fieldConfirmPassword.title}
-            autoComplete="new-password"
-            required
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            error={fieldErrors.confirmPassword}
-          />
-
           <div className="flex flex-col gap-2 rounded-2xl bg-ds-brand-50 px-4 py-3.5">
             <p className="text-body-sm font-medium text-ds-brand-800">{notePrivacy.title}</p>
             <p className="text-caption text-ds-brand-700">{notePrivacy.body}</p>
@@ -224,10 +198,6 @@ export default function CreateAccountPage() {
           linkLabel={footerSignIn.title}
           href="/sign-in"
         />
-
-        <div className="mt-6 flex flex-col gap-3 border-t border-border pt-5">
-          <SecurityBadge icon={ShieldCheck} label={badgeNdpr.title} />
-        </div>
       </AuthCard>
     </AuthLayout>
   );

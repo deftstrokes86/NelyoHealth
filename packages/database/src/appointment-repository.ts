@@ -289,10 +289,11 @@ export async function setAppointmentSchedule(
 
 export async function loadAppointment(
   client: ClientBase,
-  appointmentId: string
+  appointmentId: string,
+  lock = false
 ): Promise<PersistedAppointment | null> {
   const result = await client.query<AppointmentRow>(
-    `SELECT ${APPOINTMENT_COLUMNS} FROM nelyo_appointment.appointment WHERE appointment_id = $1`,
+    `SELECT ${APPOINTMENT_COLUMNS} FROM nelyo_appointment.appointment WHERE appointment_id = $1 ${lock ? "FOR UPDATE" : ""}`,
     [appointmentId]
   );
   const row = result.rows[0];

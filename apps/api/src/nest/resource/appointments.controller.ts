@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -151,6 +152,8 @@ export class AppointmentsController {
         status: "booked"
       });
     }
+    if (outcome.status === "identity-review-required")
+      throw new ForbiddenException("identity-review-required");
     if (outcome.status === "slot-unavailable") {
       throw new StateConflictException("slot-unavailable");
     }
