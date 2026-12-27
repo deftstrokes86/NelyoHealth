@@ -6,6 +6,7 @@ describe("local synthetic clinician device proof scope", () => {
   const tenantId = randomUUID();
   const deviceProof = randomUUID();
   const config = {
+    NODE_ENV: "test" as const,
     NELYO_DEPLOYMENT_ENV: "local",
     NELYO_LOCAL_CARE_JOURNEY_TENANT: tenantId,
     NELYO_LOCAL_POSTGRES_DB: "nelyohealth_synthetic_care",

@@ -611,6 +611,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/care-journey/patient/consent": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read current synthetic consultation consent for the signed-in patient */
+    get: operations["PortalVisitController_patientConsent"];
+    put?: never;
+    /** Explicitly grant or withdraw synthetic consultation consent */
+    post: operations["PortalVisitController_changePatientConsent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/care-journey/patient/appointments": {
     parameters: {
       query?: never;
@@ -1345,6 +1363,40 @@ export interface operations {
     };
   };
   PortalVisitController_slots: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PortalVisitController_patientConsent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PortalVisitController_changePatientConsent: {
     parameters: {
       query?: never;
       header?: never;

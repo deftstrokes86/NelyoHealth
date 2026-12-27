@@ -77,7 +77,8 @@ async function postFromPage(page: Page, path: string, data: Record<string, unkno
 test("books in the patient portal, signs in the clinician portal and reads only the released text", async ({
   browser
 }, { project }) => {
-  const identityReview = project.name === "desktop" && process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1";
+  const identityReview =
+    project.name === "desktop" && process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1";
   const video = project.name === "desktop" && process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1";
   const race = process.env.NELYO_CARE_RACE === "1";
   const file = process.env.NELYO_LOCAL_CARE_FIXTURE_FILE;
@@ -135,27 +136,50 @@ test("books in the patient portal, signs in the clinician portal and reads only 
     }
 
     const assignedClinician = fixture.totpSeeds?.[`clinician-${project.name}`]
-      ? `clinician-${project.name}` : "clinician";
+      ? `clinician-${project.name}`
+      : "clinician";
     if (identityReview) {
       const api = loopbackOrigin(process.env.NELYO_API_BASE_URL, "API");
       const email = `care-fresh-${randomUUID()}@example.invalid`;
-      const request = (path: string, body: unknown) => fetch(api+path, {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
-      });
-      expect((await request("/api/auth/registrations", { fullName: "Synthetic Fresh Patient", email })).status).toBe(201);
+      const request = (path: string, body: unknown) =>
+        fetch(api + path, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body)
+        });
+      expect(
+        (await request("/api/auth/registrations", { fullName: "Synthetic Fresh Patient", email }))
+          .status
+      ).toBe(201);
       const mailPath = process.env.NELYO_SYNTHETIC_AUTH_MAIL_FILE;
       if (!mailPath) throw new Error("Local synthetic mail capture is required");
-      const entries = (await readFile(mailPath, "utf8")).trim().split("\n").map(line => JSON.parse(line));
-      const action = new URL(entries.findLast(entry => entry.to === email && entry.template === "activate").actionUrl);
+      const entries = (await readFile(mailPath, "utf8"))
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      const action = new URL(
+        entries.findLast((entry) => entry.to === email && entry.template === "activate").actionUrl
+      );
       expect(action.origin).toBe(patientOrigin);
       const token = new URLSearchParams(action.hash.slice(1)).get("token");
-      expect((await request("/api/auth/activate", { token, password: fixture.password })).status).toBe(200);
+      expect(
+        (await request("/api/auth/activate", { token, password: fixture.password })).status
+      ).toBe(200);
       await signIn(patient, patientOrigin, "/dashboard", email, fixture.password);
-      await signIn(clinician, providerOrigin, "/schedule", fixture.emails[assignedClinician]!,
-        fixture.password, fixture.devices[assignedClinician]!, fixture.totpSeeds?.[assignedClinician]);
+      await signIn(
+        clinician,
+        providerOrigin,
+        "/schedule",
+        fixture.emails[assignedClinician]!,
+        fixture.password,
+        fixture.devices[assignedClinician]!,
+        fixture.totpSeeds?.[assignedClinician]
+      );
       await clinician.getByRole("link", { name: "Synthetic identity review" }).click();
       await patient.getByRole("link", { name: "Book an appointment or view follow-up" }).click();
-      expect(await postFromPage(patient, "/api/appointments/book", { slotId: fixture.slots.desktop!.id })).toBe(403);
+      expect(
+        await postFromPage(patient, "/api/appointments/book", { slotId: fixture.slots.desktop!.id })
+      ).toBe(403);
       const submit = async (ref: string) => {
         await patient.getByLabel("Synthetic ID reference").fill(ref);
         await patient.getByRole("button", { name: "Submit for review" }).click();
@@ -174,10 +198,18 @@ test("books in the patient portal, signs in the clinician portal and reads only 
       await revised.getByRole("button", { name: "Approve fixture" }).click();
       await expect(revised).toHaveCount(0);
       await patient.getByRole("button", { name: "Refresh review status" }).click();
-      await expect(patient.getByRole("button", { name: "Book appointment", exact: true })).toBeVisible();
+      await expect(
+        patient.getByRole("button", { name: "Book appointment", exact: true })
+      ).toBeVisible();
       await clinician.getByRole("link", { name: "Back to the schedule" }).click();
     } else {
-      await signIn(patient, patientOrigin, "/dashboard", fixture.emails[project.name]!, fixture.password);
+      await signIn(
+        patient,
+        patientOrigin,
+        "/dashboard",
+        fixture.emails[project.name]!,
+        fixture.password
+      );
       await patient.getByRole("link", { name: "Book an appointment or view follow-up" }).click();
     }
     await expect(patient.getByRole("heading", { name: "Your appointments" })).toBeVisible();
@@ -235,14 +267,47 @@ test("books in the patient portal, signs in the clinician portal and reads only 
     }
 
     if (!identityReview) {
-      await signIn(clinician, providerOrigin, "/schedule", fixture.emails[assignedClinician]!,
-        fixture.password, fixture.devices[assignedClinician]!, fixture.totpSeeds?.[assignedClinician]);
+      await signIn(
+        clinician,
+        providerOrigin,
+        "/schedule",
+        fixture.emails[assignedClinician]!,
+        fixture.password,
+        fixture.devices[assignedClinician]!,
+        fixture.totpSeeds?.[assignedClinician]
+      );
     }
     await expect(clinician.getByRole("heading", { name: "Clinician schedule" })).toBeVisible();
+    if (identityReview) {
+      // The reviewer returned to an already-rendered schedule before the patient booked.
+      // Refresh through the actual clinician UI, including an initially empty schedule.
+      await clinician.getByRole("link", { name: "Refresh schedule" }).click();
+    }
     const appointment = clinician.getByRole("article").filter({ hasText: reference! });
     await expect(appointment).toHaveCount(1);
     await expect(appointment).toContainText("WAT");
     await expect(appointment.locator("time").first()).toHaveAttribute("datetime", slot.startsAt);
+    if (identityReview) {
+      // A fresh registration does not silently grant the clinician consent.
+      expect(await postFromPage(clinician, `/api/appointments/${reference}/start`, {})).toBe(404);
+      await expect(patient.getByText("Synthetic consultation consent not granted.")).toBeVisible();
+      expect(
+        await postFromPage(patient, "/api/consultation-consent", {
+          action: "grant",
+          patientRef: randomUUID()
+        })
+      ).toBe(422);
+      await expect(patient.getByText("Synthetic consultation consent not granted.")).toBeVisible();
+      await patient.getByRole("button", { name: "Grant synthetic consultation consent" }).click();
+      await expect(patient.getByText("Synthetic consultation consent granted.")).toBeVisible();
+      await patient
+        .getByRole("button", { name: "Withdraw synthetic consultation consent" })
+        .click();
+      await expect(patient.getByText("Synthetic consultation consent not granted.")).toBeVisible();
+      expect(await postFromPage(clinician, `/api/appointments/${reference}/start`, {})).toBe(404);
+      await patient.getByRole("button", { name: "Grant synthetic consultation consent" }).click();
+      await expect(patient.getByText("Synthetic consultation consent granted.")).toBeVisible();
+    }
     if (race) {
       const path = `/api/appointments/${reference}/start`;
       const attempts = await Promise.all([
@@ -252,8 +317,17 @@ test("books in the patient portal, signs in the clinician portal and reads only 
       expect(attempts.sort()).toEqual([200, 409]);
       await clinician.reload();
     } else {
-      await appointment.getByRole("button", { name: "Start visit", exact: true }).click();
+      const [startResponse] = await Promise.all([
+        clinician.waitForResponse(
+          (response) =>
+            response.url().endsWith(`/api/appointments/${reference}/start`) &&
+            response.request().method() === "POST"
+        ),
+        appointment.getByRole("button", { name: "Start visit", exact: true }).click()
+      ]);
+      expect(startResponse.status()).toBe(200);
     }
+    await expect(appointment.getByText("Visit in progress", { exact: true })).toBeVisible();
 
     if (video) {
       await patient.reload();
@@ -261,13 +335,24 @@ test("books in the patient portal, signs in the clinician portal and reads only 
       await expect(appointment.getByText("Waiting for the patient to join.")).toBeVisible();
       await booked.getByRole("button", { name: "Join video" }).click();
       for (const view of [booked, appointment]) {
-        await expect(view.getByText("Video connected.")).toBeVisible();
-        await expect.poll(() => view.getByLabel("Other participant").evaluate(
-          player => (player as HTMLVideoElement).videoWidth
-        )).toBeGreaterThan(0);
+        try {
+          await expect(view.getByText("Video connected.")).toBeVisible({ timeout: 15000 });
+        } catch (error) {
+          console.log("Synthetic video status:", await view.getByRole("status").allTextContents());
+          throw error;
+        }
+        await expect
+          .poll(() =>
+            view
+              .getByLabel("Other participant")
+              .evaluate((player) => (player as HTMLVideoElement).videoWidth)
+          )
+          .toBeGreaterThan(0);
       }
       await booked.getByRole("button", { name: "End video" }).click();
-      await expect(appointment.getByRole("button", { name: "Sign and complete visit" })).toBeVisible();
+      await expect(
+        appointment.getByRole("button", { name: "Sign and complete visit" })
+      ).toBeVisible();
     }
 
     const marker = `PRIVATE FIXTURE MARKER - ${project.name}`;

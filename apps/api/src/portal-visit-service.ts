@@ -9,6 +9,7 @@ import {
   listClinicianPortalVisits,
   listPatientPortalVisits,
   listPortalSlots,
+  loadConsentRecordByPatientOrg,
   markConsultationCompleted,
   markConsultationStarted,
   requiresPatientIdentityReview,
@@ -21,6 +22,12 @@ import { bookAppointment, createPgAppointmentServiceDeps } from "./appointment-s
 import type { ActingContext } from "./acting-context-resolver.js";
 import { resolveDecideAndAuditAccess } from "./access-audit.js";
 import {
+  createPgConsentServiceDeps,
+  derivePersistedConsentStatus,
+  grantConsent,
+  withdrawConsent
+} from "./consent-service.js";
+import {
   createPgConsultationServiceDeps,
   type ConsultationSafeContext
 } from "./consultation-service.js";
@@ -32,7 +39,7 @@ const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function configuredCareTenant(
   env: NodeJS.ProcessEnv,
-  dbConfig: Pool["options"]
+  dbConfig: Pick<Pool["options"], "host" | "database" | "ssl">
 ): string | null {
   if (
     env.NELYO_DEPLOYMENT_ENV === "local" &&
@@ -133,6 +140,61 @@ export function createPortalVisitService(pool: Pool) {
           evaluatedAt: new Date().toISOString()
         }
       });
+    },
+    async patientConsent(
+      context: ActingContext,
+      action?: "grant" | "withdraw",
+      safeContext?: ConsultationSafeContext
+    ) {
+      const scope = patient(context);
+      // Local rehearsal only. Do not enable real consent collection or silently
+      // create consent from registration, identity approval, or booking.
+      if (
+        !scope ||
+        process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
+        process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW !== "1" ||
+        process.env.RENDER ||
+        (await read((client) => requiresPatientIdentityReview(client, context.identity.accountId)))
+      ) {
+        return null;
+      }
+      const record = await read((client) =>
+        loadConsentRecordByPatientOrg(client, scope.personRef, scope.organizationRef)
+      );
+      const status = record ? derivePersistedConsentStatus(record) : "revoked";
+      if (!action) return { granted: status === "granted" };
+      if (!safeContext) return null;
+      const actor: CommandActor = {
+        accountRef: context.identity.accountId,
+        personaKind: context.persona.kind,
+        actorRole: "patient",
+        tenantRef: null
+      };
+      const consentDeps = createPgConsentServiceDeps(pool);
+      if (action === "grant" && status !== "granted") {
+        await grantConsent(consentDeps, {
+          patientRef: scope.personRef,
+          organizationRef: scope.organizationRef,
+          grantedDomains: [],
+          effectiveDate: new Date().toISOString(),
+          actor,
+          safeContext
+        });
+      } else if (action === "withdraw" && status === "granted") {
+        await withdrawConsent(consentDeps, {
+          patientRef: scope.personRef,
+          organizationRef: scope.organizationRef,
+          revocationReason: "synthetic-patient-withdrawal",
+          actor,
+          safeContext
+        });
+      }
+      const confirmed = await read((client) =>
+        loadConsentRecordByPatientOrg(client, scope.personRef, scope.organizationRef)
+      );
+      return {
+        granted: Boolean(confirmed && derivePersistedConsentStatus(confirmed) === "granted")
+      };
     },
     async patientAppointments(context: ActingContext) {
       const scope = patient(context);

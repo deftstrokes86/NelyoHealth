@@ -38,6 +38,40 @@ export class PortalVisitController {
     return { data };
   }
 
+  @Get("patient/consent")
+  @Authorize()
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({
+    summary: "Read current synthetic consultation consent for the signed-in patient"
+  })
+  async patientConsent(@Req() req: AuthenticatedRequest) {
+    const data = await this.visit.patientConsent(req.actingContext!);
+    if (!data) throw new ResourceUnavailableException();
+    return { data };
+  }
+
+  @Post("patient/consent")
+  @Authorize()
+  @Header("Cache-Control", "no-store")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Explicitly grant or withdraw synthetic consultation consent" })
+  async changePatientConsent(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
+    const input = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+    if (
+      Object.keys(input).length !== 1 ||
+      (input.action !== "grant" && input.action !== "withdraw")
+    )
+      throw new RequestValidationException("invalid-consent-action");
+    const data = await this.visit.patientConsent(req.actingContext!, input.action, {
+      requestId: req.requestId ?? randomUUID(),
+      correlationId: req.correlationId ?? randomUUID(),
+      idempotencyKey: randomUUID(),
+      operationTag: "consent.synthetic-patient-" + input.action
+    });
+    if (!data) throw new ResourceUnavailableException();
+    return { data };
+  }
+
   @Get("patient/appointments")
   @Authorize()
   @Header("Cache-Control", "no-store")

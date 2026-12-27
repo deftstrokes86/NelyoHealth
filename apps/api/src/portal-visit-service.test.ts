@@ -4,6 +4,7 @@ import { configuredCareTenant } from "./portal-visit-service.js";
 const tenant = "6ad0586a-b226-4c8c-95ca-15d2f607be45";
 const storage = { host: "dpg-fictitious-a", database: "nelyohealth_synthetic_render_review" };
 const approved = {
+  NODE_ENV: "test" as const,
   NELYO_DEPLOYMENT_ENV: "staging",
   RENDER: "true",
   NELYO_RENDER_REVIEW_APPROVED: "1",
@@ -27,7 +28,11 @@ describe("review portal scope", () => {
     expect(configuredCareTenant(approved, { ...storage, host: "dpg-internal.example" })).toBeNull();
   });
   it("preserves the existing dedicated loopback rehearsal", () => {
-    const env = { NELYO_DEPLOYMENT_ENV: "local", NELYO_LOCAL_CARE_JOURNEY_TENANT: tenant };
+    const env = {
+      NODE_ENV: "test" as const,
+      NELYO_DEPLOYMENT_ENV: "local",
+      NELYO_LOCAL_CARE_JOURNEY_TENANT: tenant
+    };
     const db = { host: "127.0.0.1", database: "nelyohealth_synthetic_local", ssl: false };
     expect(configuredCareTenant(env, db)).toBe(tenant);
     expect(configuredCareTenant(env, { ...db, host: "elsewhere.example" })).toBeNull();

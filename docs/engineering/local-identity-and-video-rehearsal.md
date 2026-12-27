@@ -70,3 +70,46 @@ revises, receives approval, books, joins the clinician's video, hangs up, and
 receives only the separately signed summary. This full run was authored but not
 executed in this environment. No claim about real IDs, actual video transmission
 or production readiness is made.
+
+## December 27 local verification milestone
+
+The previously unverified real care-portal harness was run against the built
+patient and clinician portals and Nest API, with a fresh disposable PostgreSQL
+18.7 + PostGIS 3.6.4 database. Node 24.18.0, pnpm 11.9.0 and Playwright 1.61.1's
+Chromium 149.0.7827.55 headless shell were used.
+
+- The pinned frozen dependency install, root build and full topology typecheck
+  passed. The database package now exports the existing video eligibility
+  function required by the API.
+- All 29 migrations applied. Unit: 313 passed; database integration: 183 passed;
+  local synthetic and review launcher: 21 passed; contract: 7 passed. The
+  authorization endpoint coverage and contract drift gates passed (existing
+  governed mirror exemptions remain).
+- The desktop extended identity-review path passed against actual PostgreSQL.
+  It registered and activated a fresh fictional account, denied booking until
+  approval, accepted a revised fictional identity reference, booked once,
+  denied duplicate booking and wrong-clinician access, and refreshed the
+  assigned clinician's existing schedule.
+- The new **local-only** consent control is deliberately explicit: absence or
+  withdrawal blocks consultation start; the fictional patient grants consent
+  using their own active session and the configured synthetic tenant. Client
+  supplied subject identifiers are rejected. This is not a production
+  consent policy or a clinical consent form.
+- With `NELYO_LOCAL_SYNTHETIC_ID_REVIEW=1`, `NELYO_CLINICIAN_MFA_ENABLED=1`,
+  `NELYO_LOCAL_SYNTHETIC_VIDEO=0`, and `NELYO_CARE_RACE=1`, desktop, tablet and
+  mobile browser profiles passed; desktop ran the fresh registration/review/
+  consent path. Concurrent booking, start, and completion requests preserved
+  single successful transitions. The patient saw only the released summary and
+  next steps, not the private fixture note. Clinician MFA denial and replay
+  checks passed separately.
+- **Video media is not verified.** With the video flag enabled, both controls
+  opened and joined, but peer-to-peer media never connected in this environment.
+  An isolated headless Chromium probe also gathered no ICE candidates, and the
+  full Chromium executable failed to start because a socket operation was not
+  permitted. The video harness remains a failing test here; the non-media
+  run above is separate evidence. No LiveKit service, external ICE server,
+  real media, actual patient data, deployment or production activation was used.
+- Open work: actual media transmission and reconnection in an appropriate
+  test environment, patient MFA enrollment and challenge/recovery, a restricted
+  operator exception workflow, and final pilot go/no-go review. Web browser
+  viewports do not establish physical Expo device coverage.

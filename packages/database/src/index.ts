@@ -430,6 +430,7 @@ export {
 } from "./account-onboarding-repository.js";
 
 export {
+  canUseLocalVideo,
   findClinicianPortalAppointment,
   findPortalConsultation,
   linkPortalConsultation,

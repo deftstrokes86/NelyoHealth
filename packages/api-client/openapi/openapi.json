@@ -683,6 +683,34 @@
         ]
       }
     },
+    "/api/care-journey/patient/consent": {
+      "get": {
+        "operationId": "PortalVisitController_patientConsent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read current synthetic consultation consent for the signed-in patient",
+        "tags": [
+          "care-journey"
+        ]
+      },
+      "post": {
+        "operationId": "PortalVisitController_changePatientConsent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Explicitly grant or withdraw synthetic consultation consent",
+        "tags": [
+          "care-journey"
+        ]
+      }
+    },
     "/api/care-journey/patient/appointments": {
       "get": {
         "operationId": "PortalVisitController_patientAppointments",

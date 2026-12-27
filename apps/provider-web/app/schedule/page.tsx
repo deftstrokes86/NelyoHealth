@@ -60,9 +60,9 @@ export default async function ClinicianSchedulePage() {
           <p className="provider-eyebrow">NelyoHealth · Clinician portal</p>
           <h1>Clinician schedule</h1>
           <p>Only appointments assigned to you appear here. All times are WAT.</p>
-          {process.env.NELYO_DEPLOYMENT_ENV === "local" && process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" && !process.env.RENDER && (
-            <Link href="/identity-review">Synthetic identity review</Link>
-          )}
+          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+            process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" &&
+            !process.env.RENDER && <Link href="/identity-review">Synthetic identity review</Link>}
         </div>
         <form action="/api/auth/sign-out" method="post">
           <button type="submit" className="nh-button nh-button--secondary">
@@ -72,6 +72,11 @@ export default async function ClinicianSchedulePage() {
       </header>
       <section aria-labelledby="appointment-list-title">
         <h2 id="appointment-list-title">Your appointments</h2>
+        <p>
+          <a className="nh-button nh-button--secondary" href="/schedule">
+            Refresh schedule
+          </a>
+        </p>
         <noscript>Enable JavaScript to document a visit.</noscript>
         {accessDenied ? (
           <p role="alert" className="nh-alert nh-alert--warning">
@@ -117,8 +122,12 @@ export default async function ClinicianSchedulePage() {
                     <p className="provider-reference">
                       Reference: <code>{row.appointmentId}</code>
                     </p>
-                    {process.env.NELYO_DEPLOYMENT_ENV === "local" && process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1" && !process.env.RENDER &&
-                      canComplete && <LocalVideoPanel appointmentId={row.appointmentId} side="clinician" />}
+                    {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+                      process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1" &&
+                      !process.env.RENDER &&
+                      canComplete && (
+                        <LocalVideoPanel appointmentId={row.appointmentId} side="clinician" />
+                      )}
                     <VisitActions
                       appointmentId={row.appointmentId}
                       canStart={canStart}

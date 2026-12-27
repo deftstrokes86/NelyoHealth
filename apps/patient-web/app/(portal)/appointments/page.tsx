@@ -11,6 +11,7 @@ import {
 import { SESSION_COOKIE_NAME } from "../../../src/lib/session-cookie";
 import { IdentityReview } from "./identity-review";
 import { BookingForm } from "./booking-form";
+import { ConsultationConsent } from "./consultation-consent";
 
 export const metadata = {
   title: "Your appointments — NelyoHealth",
@@ -60,10 +61,12 @@ function PatientAppointment({ appointment }: { appointment: CareAppointment }): 
           Reference: {appointment.appointmentId}
         </p>
       </div>
-      {process.env.NELYO_DEPLOYMENT_ENV === "local" && process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1" && !process.env.RENDER &&
-       appointment.status === "checked-in" && (
-        <LocalVideoPanel appointmentId={appointment.appointmentId} side="patient" />
-      )}
+      {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1" &&
+        !process.env.RENDER &&
+        appointment.status === "checked-in" && (
+          <LocalVideoPanel appointmentId={appointment.appointmentId} side="patient" />
+        )}
       {released ? (
         <div className="flex flex-col gap-3 border-t border-border pt-3">
           {appointment.patientSummary && (
@@ -116,14 +119,21 @@ export default async function AppointmentsPage(): Promise<React.JSX.Element> {
       <Card tone="raised" padding="lg" className="flex flex-col gap-4">
         <h2 className="text-body font-semibold">Book a consultation</h2>
         {slots.status === "ok" ? (
-          <BookingForm
-            slots={slots.data.map((slot) => ({
-              slotId: slot.slotId,
-              label: slotTime(slot.startsAt)
-            }))}
-          />
+          <>
+            {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+              process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" &&
+              !process.env.RENDER && <ConsultationConsent />}
+            <BookingForm
+              slots={slots.data.map((slot) => ({
+                slotId: slot.slotId,
+                label: slotTime(slot.startsAt)
+              }))}
+            />
+          </>
         ) : slots.status === "restricted" ? (
-          process.env.NELYO_DEPLOYMENT_ENV === "local" && process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" && !process.env.RENDER ? (
+          process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+          process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" &&
+          !process.env.RENDER ? (
             <IdentityReview />
           ) : (
             <p>Booking is unavailable until an approved identity review is complete.</p>
