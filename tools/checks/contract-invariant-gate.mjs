@@ -46,6 +46,8 @@ const apiOnlyModules = new Set([
   "account-onboarding-service", // Secret-bearing server orchestration; HTTP contracts are generated from Nest.
   "clinician-totp", // Server-only encrypted authenticator material and code verification.
   "clinician-mfa-service", // Server-only challenge and session issuance orchestration.
+  "patient-totp", // Server-only encrypted, account-scoped authenticator material.
+  "patient-mfa-service", // Server-only credential checks and transactional factor enrollment.
   "clinician-login-access", // Server-only synthetic device and tenant policy.
   "portal-visit-service", // Server-only signed clinical orchestration; projected Nest responses are the wire boundary.
   "password-hashing",

@@ -49,7 +49,12 @@ export function clinicianMfaConfig(env: NodeJS.ProcessEnv) {
   return { tenantId, key: Buffer.from(raw, "hex") };
 }
 
-async function isClinician(client: PoolClient, personId: string, tenantId: string) {
+async function hasStaffRole(
+  client: PoolClient,
+  personId: string,
+  tenantId: string,
+  role: "clinician" | "platform-admin"
+) {
   const org = await getOrganizationById(client, tenantId);
   if (org?.status !== "active") return false;
   const membership = (await listMembershipsForPerson(client, personId)).find(
@@ -57,12 +62,48 @@ async function isClinician(client: PoolClient, personId: string, tenantId: strin
   );
   if (!membership) return false;
   return (await listRoleAssignmentsForMembership(client, membership.id)).some(
-    (a) => a.status === "active" && personaIdForRoleCode(a.roleCode) === "clinician"
+    (a) => a.status === "active" && personaIdForRoleCode(a.roleCode) === role
   );
 }
 
 export function createClinicianMfaService(pool: Pool) {
-  const config = clinicianMfaConfig(process.env);
+  return createStaffMfaService(pool, clinicianMfaConfig(process.env), "clinician");
+}
+
+// The operator tenant and key must be distinct from all clinical and personal
+// enrollment settings. Never make it a second path into a clinician tenant.
+export function localOperatorMfaConfig(pool: Pool) {
+  const env = process.env;
+  const tenantId = env.NELYO_LOCAL_OPERATOR_TENANT;
+  const raw = env.NELYO_LOCAL_OPERATOR_MFA_KEY;
+  const enabled =
+    env.NELYO_DEPLOYMENT_ENV === "local" &&
+    env.NELYO_LOCAL_OPERATOR_MFA === "1" &&
+    !env.RENDER &&
+    [undefined, "127.0.0.1", "::1"].includes(env.HOST) &&
+    pool.options.host === "127.0.0.1" &&
+    !pool.options.ssl &&
+    /^nelyohealth_synthetic_[a-z0-9_]+$/.test(pool.options.database ?? "") &&
+    tenantId &&
+    tenantPattern.test(tenantId) &&
+    tenantId !== env.NELYO_CLINICIAN_MFA_TENANT_ID &&
+    raw &&
+    /^[0-9a-f]{64}$/i.test(raw) &&
+    ![env.NELYO_CLINICIAN_MFA_KEY, env.NELYO_PATIENT_MFA_KEY].some(
+      (v) => v?.toLowerCase() === raw.toLowerCase()
+    );
+  return enabled ? { tenantId, key: Buffer.from(raw, "hex") } : null;
+}
+
+export function createLocalOperatorMfaService(pool: Pool) {
+  return createStaffMfaService(pool, localOperatorMfaConfig(pool), "platform-admin");
+}
+
+function createStaffMfaService(
+  pool: Pool,
+  config: ReturnType<typeof clinicianMfaConfig>,
+  role: "clinician" | "platform-admin"
+) {
   const deps = {
     transaction: new PgTransactionAdapter(pool),
     outbox: new PgOutboxStore<Record<string, unknown>>(pool),
@@ -80,13 +121,13 @@ export function createClinicianMfaService(pool: Pool) {
   function command(action: string, accountId: string, tenantId: string) {
     const id = randomUUID();
     return {
-      name: `identity.clinician-mfa.${action}`,
+      name: `identity.${role === "clinician" ? "clinician" : "operator"}-mfa.${action}`,
       action,
       aggregateId: accountId,
       actor: {
         accountRef: accountId,
         personaKind: "staff",
-        actorRole: "clinician",
+        actorRole: role,
         tenantRef: tenantId
       },
       safeContext: { requestId: id, correlationId: id, idempotencyKey: id, operationTag: action }
@@ -149,7 +190,7 @@ export function createClinicianMfaService(pool: Pool) {
           const issued = Boolean(
             factor &&
             factor.recent_failures < 5 &&
-            (await isClinician(client, account.personId, tenantId)) &&
+            (await hasStaffRole(client, account.personId, tenantId, role)) &&
             (await storeClinicianChallenge(client, {
               accountId: account.id,
               tenantId,
@@ -224,7 +265,7 @@ export function createClinicianMfaService(pool: Pool) {
           if (
             !account ||
             account.status !== "active" ||
-            !(await isClinician(client, account.personId, tenantId))
+            !(await hasStaffRole(client, account.personId, tenantId, role))
           )
             return fail;
           let seed: Buffer;

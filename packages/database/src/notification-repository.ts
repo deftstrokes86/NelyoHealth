@@ -342,8 +342,9 @@ export async function listDueNotificationDeliveries(
   const now = input.now ?? new Date().toISOString();
   const result = await client.query<NotificationRow>(
     `SELECT ${NOTIFICATION_COLUMNS} FROM nelyo_notification.notification
-      WHERE status = 'queued'
-         OR (status = 'failed' AND (next_attempt_at IS NULL OR next_attempt_at <= $2::timestamptz))
+      WHERE notification_type NOT IN ('synthetic-appointment-reminder', 'synthetic-follow-up-ready')
+        AND (status = 'queued'
+          OR (status = 'failed' AND (next_attempt_at IS NULL OR next_attempt_at <= $2::timestamptz)))
       ORDER BY created_at ASC
       LIMIT $1`,
     [input.limit ?? 200, now]

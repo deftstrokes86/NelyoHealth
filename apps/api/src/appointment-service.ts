@@ -11,6 +11,7 @@ import {
   listPatientAppointments,
   loadAppointment,
   loadAvailabilitySlot,
+  loadConsentRecordByPatientOrg,
   requiresPatientIdentityReview,
   runTransactionalCommand,
   setAppointmentSchedule,
@@ -121,6 +122,7 @@ export interface OpenAvailabilitySlotInput {
 
 export type OpenAvailabilitySlotOutcome =
   | { status: "opened"; slotId: string }
+  | { status: "unavailable" }
   | { status: "denied"; decision: AuthorizationPolicyDecisionDraft };
 
 /** Publish a bookable clinician window. ORG-INTERNAL (no patient subject): a
@@ -155,7 +157,18 @@ export async function openAvailabilitySlot(
       actor: input.actor,
       safeContext: input.safeContext
     },
-    work: async (ctx) => {
+    work: async (
+      ctx
+    ): Promise<{ result: OpenAvailabilitySlotOutcome; audit: CommandAuditOutcome }> => {
+      if (
+        (await localCareMembershipRequired(deps, ctx.client, input.organizationRef)) &&
+        !(await activeLocalClinician(ctx.client, input.organizationRef, input.clinicianRef))
+      ) {
+        return {
+          result: { status: "unavailable" },
+          audit: { outcome: "noop", safeDetails: { reasonCode: "inactive-clinician" } }
+        };
+      }
       await insertAvailabilitySlot(ctx.client, {
         slotId,
         clinicianRef: input.clinicianRef,
@@ -293,6 +306,18 @@ export async function bookAppointment(
       safeContext: input.safeContext
     },
     work: async (ctx): Promise<{ result: BookAppointmentOutcome; audit: CommandAuditOutcome }> => {
+      if (
+        (await localCareMembershipRequired(deps, ctx.client, slot.organizationRef)) &&
+        !(await activeLocalClinician(ctx.client, slot.organizationRef, slot.clinicianRef))
+      ) {
+        return {
+          result: { status: "slot-unavailable" as const },
+          audit: {
+            outcome: "noop",
+            safeDetails: { slotRef: input.slotId, reasonCode: "inactive-clinician" }
+          }
+        };
+      }
       const claimed = await transitionSlotStatusIf(ctx.client, {
         slotId: input.slotId,
         organizationRef: slot.organizationRef,
@@ -357,7 +382,81 @@ export async function bookAppointment(
 
 // ---------- Reschedule ----------
 
+/** Optional server-derived local portal scope. Never take this from HTTP input. */
+type PatientAppointmentScope = { organizationRef: string; patientRef: string };
+
+// The isolated care-pilot tenant has real persisted membership and role
+// fixtures. Retain the existing domain test harness for unrelated UUID-only
+// fixtures; enforce active clinician state at each local pilot slot mutation.
+async function localCareMembershipRequired(
+  deps: AppointmentServiceDeps,
+  client: PoolClient,
+  organizationRef: string
+): Promise<boolean> {
+  if (
+    process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
+    process.env.RENDER ||
+    deps.pool.options.host !== "127.0.0.1" ||
+    deps.pool.options.ssl ||
+    !/^nelyohealth_synthetic_[a-z0-9_]+$/.test(deps.pool.options.database ?? "")
+  )
+    return false;
+  if (process.env.NELYO_LOCAL_CARE_JOURNEY_TENANT === organizationRef) return true;
+  // The registered synthetic partner-clinic organizations also carry real
+  // membership records. The general appointment command must not become a
+  // bypass around a managed clinic's suspension. Unrelated UUID-only legacy
+  // unit/integration fixtures intentionally retain their existing behavior.
+  const result = await client.query(
+    "SELECT organization_id FROM nelyo_tenancy.synthetic_clinic_partner WHERE organization_id=$1",
+    [organizationRef]
+  );
+  return Boolean(result.rowCount);
+}
+
+async function activeLocalClinician(
+  client: PoolClient,
+  organizationRef: string,
+  clinicianRef: string
+): Promise<boolean> {
+  // Lock membership, role and account so a concurrent suspension cannot reopen
+  // or claim a slot after it has revoked these authorities.
+  // Serialize against clinic suspension before acquiring account and staff
+  // locks (clinic -> account -> membership -> role -> appointment/slot).
+  const org = await client.query(
+    "SELECT id FROM nelyo_tenancy.organization WHERE id=$1 AND status='active' FOR SHARE",
+    [organizationRef]
+  );
+  if (!org.rowCount) return false;
+  const account = await client.query(
+    "SELECT id FROM nelyo_identity.user_account WHERE person_id=$1 AND status='active' FOR SHARE",
+    [clinicianRef]
+  );
+  if (!account.rowCount) return false;
+  const membership = await client.query<{ id: string }>(
+    "SELECT id FROM nelyo_tenancy.organization_membership WHERE person_id=$1 AND organization_id=$2 AND status='active' FOR SHARE",
+    [clinicianRef, organizationRef]
+  );
+  if (!membership.rowCount) return false;
+  const role = await client.query(
+    "SELECT id FROM nelyo_tenancy.role_assignment WHERE membership_id=$1 AND organization_id=$2 AND role_code='clinician' AND facility_id IS NULL AND status='active' FOR SHARE",
+    [membership.rows[0]!.id, organizationRef]
+  );
+  return Boolean(role.rowCount);
+}
+
+function scopedPatientAppointment(
+  appointment: PersistedAppointment,
+  scope: PatientAppointmentScope | undefined
+) {
+  return (
+    !scope ||
+    (appointment.organizationRef === scope.organizationRef &&
+      appointment.patientRef === scope.patientRef)
+  );
+}
+
 export interface RescheduleAppointmentInput {
+  localPatientScope?: PatientAppointmentScope;
   appointmentId: string;
   newSlotId: string;
   access: AppointmentWriteAccessContext;
@@ -385,7 +484,7 @@ export async function rescheduleAppointment(
   const appointment = await withClient(deps.pool, (client) =>
     loadAppointment(client, input.appointmentId)
   );
-  if (!appointment) {
+  if (!appointment || !scopedPatientAppointment(appointment, input.localPatientScope)) {
     return { status: "not-found" };
   }
 
@@ -411,7 +510,12 @@ export async function rescheduleAppointment(
   const newSlot = await withClient(deps.pool, (client) =>
     loadAvailabilitySlot(client, input.newSlotId)
   );
-  if (!newSlot) {
+  if (
+    !newSlot ||
+    (input.localPatientScope &&
+      (newSlot.organizationRef !== input.localPatientScope.organizationRef ||
+        newSlot.clinicianRef !== appointment.clinicianRef))
+  ) {
     return { status: "slot-not-found" };
   }
 
@@ -430,10 +534,30 @@ export async function rescheduleAppointment(
     work: async (
       ctx
     ): Promise<{ result: RescheduleAppointmentOutcome; audit: CommandAuditOutcome }> => {
+      if (
+        (await localCareMembershipRequired(deps, ctx.client, appointment.organizationRef)) &&
+        !(await activeLocalClinician(
+          ctx.client,
+          appointment.organizationRef,
+          appointment.clinicianRef
+        ))
+      ) {
+        return {
+          result: { status: "slot-unavailable" },
+          audit: {
+            outcome: "noop",
+            safeDetails: { appointmentRef: input.appointmentId, reasonCode: "inactive-clinician" }
+          }
+        };
+      }
       const current = await loadAppointment(ctx.client, input.appointmentId, true);
       if (
         !current ||
         current.slotRef !== appointment.slotRef ||
+        !scopedPatientAppointment(current, input.localPatientScope) ||
+        (input.localPatientScope &&
+          (Date.parse(current.scheduledStart) <= Date.parse(nowIso) ||
+            Date.parse(newSlot.startAt) <= Date.parse(nowIso))) ||
         (current.status !== "requested" && current.status !== "confirmed") ||
         current.organizationRef !== newSlot.organizationRef ||
         current.clinicianRef !== newSlot.clinicianRef
@@ -509,6 +633,7 @@ export async function rescheduleAppointment(
 // ---------- Cancel ----------
 
 export interface CancelAppointmentInput {
+  localPatientScope?: PatientAppointmentScope;
   appointmentId: string;
   cancellationReasonCode: string;
   access: AppointmentWriteAccessContext;
@@ -535,7 +660,7 @@ export async function cancelAppointment(
   const appointment = await withClient(deps.pool, (client) =>
     loadAppointment(client, input.appointmentId)
   );
-  if (!appointment) {
+  if (!appointment || !scopedPatientAppointment(appointment, input.localPatientScope)) {
     return { status: "not-found" };
   }
 
@@ -576,10 +701,19 @@ export async function cancelAppointment(
     work: async (
       ctx
     ): Promise<{ result: CancelAppointmentOutcome; audit: CommandAuditOutcome }> => {
+      const canReopen =
+        !(await localCareMembershipRequired(deps, ctx.client, appointment.organizationRef)) ||
+        (await activeLocalClinician(
+          ctx.client,
+          appointment.organizationRef,
+          appointment.clinicianRef
+        ));
       const current = await loadAppointment(ctx.client, input.appointmentId, true);
       if (
         !current ||
         current.slotRef !== appointment.slotRef ||
+        !scopedPatientAppointment(current, input.localPatientScope) ||
+        (input.localPatientScope && Date.parse(current.scheduledStart) <= Date.parse(nowIso)) ||
         !ALLOWED_TRANSITIONS[current.status].includes("cancelled")
       ) {
         return {
@@ -599,7 +733,7 @@ export async function cancelAppointment(
           slotId: appointment.slotRef,
           organizationRef: appointment.organizationRef,
           expected: "booked",
-          next: "open",
+          next: canReopen ? "open" : "closed",
           updatedAt: nowIso
         });
       }
@@ -635,6 +769,9 @@ export async function cancelAppointment(
 // ---------- Status transition ----------
 
 export interface TransitionAppointmentStatusInput {
+  /** A no-show is only available to the assigned clinician after the scheduled end.
+   * The caller must derive this scope from validated elevated session identity. */
+  assignedNoShowScope?: { organizationRef: string; clinicianRef: string };
   appointmentId: string;
   toStatus: AppointmentStatus;
   access: AppointmentWriteAccessContext;
@@ -666,7 +803,12 @@ export async function transitionAppointmentStatus(
   const appointment = await withClient(deps.pool, (client) =>
     loadAppointment(client, input.appointmentId)
   );
-  if (!appointment) {
+  if (
+    !appointment ||
+    (input.assignedNoShowScope &&
+      (appointment.organizationRef !== input.assignedNoShowScope.organizationRef ||
+        appointment.clinicianRef !== input.assignedNoShowScope.clinicianRef))
+  ) {
     return { status: "not-found" };
   }
 
@@ -701,7 +843,15 @@ export async function transitionAppointmentStatus(
     });
     return { status: "state-owned-by-dedicated-command", toStatus: input.toStatus };
   }
-  if (!ALLOWED_TRANSITIONS[appointment.status].includes(input.toStatus)) {
+  if (
+    !ALLOWED_TRANSITIONS[appointment.status].includes(input.toStatus) ||
+    (input.toStatus === "no-show" &&
+      (!input.assignedNoShowScope ||
+        input.actor.actorRole !== "clinician" ||
+        input.actor.tenantRef !== input.assignedNoShowScope.organizationRef ||
+        appointment.status !== "confirmed" ||
+        Date.parse(appointment.scheduledEnd) > Date.parse(nowIso)))
+  ) {
     await recordDeniedAccessAudit(deps.pool, validityRequest, {
       outcome: "rejected-invalid-transition",
       reasonCode: "invalid-state-transition"
@@ -722,7 +872,73 @@ export async function transitionAppointmentStatus(
       actor: input.actor,
       safeContext: input.safeContext
     },
-    work: async (ctx) => {
+    work: async (
+      ctx
+    ): Promise<{ result: TransitionAppointmentStatusOutcome; audit: CommandAuditOutcome }> => {
+      // Re-evaluate the precise state under a row lock. Otherwise overlapping
+      // start/cancel/no-show commands could overwrite a committed encounter state.
+      const activeClinician =
+        input.toStatus !== "no-show" ||
+        !(await localCareMembershipRequired(deps, ctx.client, appointment.organizationRef)) ||
+        (await activeLocalClinician(
+          ctx.client,
+          appointment.organizationRef,
+          appointment.clinicianRef
+        ));
+      const current = await loadAppointment(ctx.client, input.appointmentId, true);
+      const conflict = (status: AppointmentStatus) => ({
+        result: { status: "invalid-transition" as const, fromStatus: status },
+        audit: { outcome: "noop" as const, safeDetails: { appointmentRef: input.appointmentId } }
+      });
+      const unavailable = () => ({
+        result: { status: "not-found" as const },
+        audit: { outcome: "noop" as const, safeDetails: { appointmentRef: input.appointmentId } }
+      });
+      if (
+        !activeClinician ||
+        !current ||
+        current.organizationRef !== appointment.organizationRef ||
+        current.patientRef !== appointment.patientRef ||
+        current.clinicianRef !== appointment.clinicianRef
+      )
+        return unavailable();
+      if (
+        current.status !== fromStatus ||
+        current.slotRef !== appointment.slotRef ||
+        current.scheduledStart !== appointment.scheduledStart ||
+        current.scheduledEnd !== appointment.scheduledEnd
+      )
+        return conflict(current.status);
+      if (input.toStatus === "no-show") {
+        if (current.status !== "confirmed" || Date.parse(current.scheduledEnd) > Date.parse(nowIso))
+          return conflict(current.status);
+        // No active or prior consultation can be overwritten by no-show, even
+        // if a stale schedule still says confirmed.
+        const linked = await ctx.client.query(
+          "SELECT 1 FROM nelyo_consultation.consultation WHERE appointment_ref=$1 LIMIT 1",
+          [input.appointmentId]
+        );
+        if (linked.rowCount) return conflict(current.status);
+        // Serialize the final consent check with grant/withdrawal. The full
+        // policy decision above already checked consent, role, relationship and scope.
+        await ctx.client.query(
+          "SELECT consent_id FROM nelyo_consent.consent_record WHERE patient_ref=$1 AND organization_ref=$2 FOR UPDATE",
+          [current.patientRef, current.organizationRef]
+        );
+        const consent = await loadConsentRecordByPatientOrg(
+          ctx.client,
+          current.patientRef,
+          current.organizationRef
+        );
+        const version = consent?.versions.find((v) => v.version === consent.currentVersion);
+        if (
+          !version ||
+          version.status !== "granted" ||
+          Date.parse(version.effectiveDate) > Date.parse(nowIso) ||
+          (version.expiryDate && Date.parse(version.expiryDate) <= Date.parse(nowIso))
+        )
+          return unavailable();
+      }
       await setAppointmentStatus(ctx.client, {
         appointmentId: input.appointmentId,
         organizationRef: appointment.organizationRef,

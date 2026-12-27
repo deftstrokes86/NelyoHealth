@@ -450,3 +450,13 @@ export {
 } from "./clinician-mfa-repository.js";
 
 export * from "./synthetic-identity-review-repository.js";
+
+// Local-only, network-free notification scheduling and monitoring.
+export {
+  localSyntheticNotificationConfig,
+  readLocalNotificationPreference,
+  setLocalNotificationPreference,
+  readLocalNotificationMonitor,
+  runLocalSyntheticNotificationSweep,
+  type LocalNotificationSweepResult
+} from "./local-synthetic-notifications.js";

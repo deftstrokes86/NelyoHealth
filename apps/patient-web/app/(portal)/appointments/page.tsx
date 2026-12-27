@@ -12,6 +12,7 @@ import { SESSION_COOKIE_NAME } from "../../../src/lib/session-cookie";
 import { IdentityReview } from "./identity-review";
 import { BookingForm } from "./booking-form";
 import { ConsultationConsent } from "./consultation-consent";
+import { AppointmentOperations } from "./appointment-operations";
 
 export const metadata = {
   title: "Your appointments — NelyoHealth",
@@ -66,6 +67,12 @@ function PatientAppointment({ appointment }: { appointment: CareAppointment }): 
         !process.env.RENDER &&
         appointment.status === "checked-in" && (
           <LocalVideoPanel appointmentId={appointment.appointmentId} side="patient" />
+        )}
+      {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        !process.env.RENDER &&
+        (appointment.status === "confirmed" || appointment.status === "requested") &&
+        Date.parse(appointment.startsAt) > Date.now() && (
+          <AppointmentOperations appointmentId={appointment.appointmentId} />
         )}
       {released ? (
         <div className="flex flex-col gap-3 border-t border-border pt-3">

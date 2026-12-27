@@ -34,6 +34,7 @@ interface CreateSessionRequestBody {
   email?: string;
   password?: string;
   clinicianDeviceProof?: string;
+  patientTotpCode?: string;
 }
 
 interface SessionData {
@@ -100,6 +101,10 @@ export class AuthSessionsController {
       loginEmail: email,
       password,
       authRequestId: randomUUID(),
+      patientTotpCode:
+        typeof body.patientTotpCode === "string" && /^\d{6}$/.test(body.patientTotpCode)
+          ? body.patientTotpCode
+          : undefined,
       ...(localClinicianContext ? { localClinicianContext } : {})
     });
 

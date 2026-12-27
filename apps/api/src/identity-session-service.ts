@@ -18,6 +18,7 @@ import {
   setDeviceTrusted,
   type CommandActor
 } from "@nelyohealth/database";
+import { verifyPatientFactorForLogin } from "./patient-mfa-service.js";
 import type { AuthenticationDecisionDraft } from "./authentication.js";
 import {
   evaluateAuthenticationDecision,
@@ -49,6 +50,7 @@ export interface IdentitySessionPorts {
     trustedDeviceId?: string;
     activeTenantId?: string;
     expectedPasswordHash?: string;
+    patientTotpCode?: string;
   }): Promise<Session | null>;
   elevateSession(sessionId: string): Promise<Session | null>;
   setDeviceTrusted(deviceId: string, trusted: boolean): Promise<void>;
@@ -108,7 +110,8 @@ export function createPgIdentitySessionPorts(pool: Pool): IdentitySessionPorts {
     createSession: (input) =>
       pool.connect().then(async (client) => {
         try {
-          if (!input.expectedPasswordHash) return await createSession(client, input);
+          // This production port is password-backed; no unverified session issuance.
+          if (!input.expectedPasswordHash) return null;
           await client.query("BEGIN");
           try {
             const valid = await lockAccountForPasswordSession(
@@ -116,7 +119,21 @@ export function createPgIdentitySessionPorts(pool: Pool): IdentitySessionPorts {
               input.userAccountId,
               input.expectedPasswordHash
             );
-            const session = valid ? await createSession(client, input) : null;
+            const proof =
+              valid && !input.activeTenantId
+                ? await verifyPatientFactorForLogin(
+                    client,
+                    input.userAccountId,
+                    input.patientTotpCode
+                  )
+                : "none";
+            const session =
+              valid && proof !== "denied"
+                ? await createSession(client, {
+                    ...input,
+                    authLevel: proof === "verified" ? "elevated" : input.authLevel
+                  })
+                : null;
             await client.query("COMMIT");
             return session;
           } catch (error) {
@@ -252,6 +269,7 @@ export interface LoginAttemptInput {
   activeTenantId?: string;
   sessionTtlMs?: number;
   expectedPasswordHash?: string;
+  patientTotpCode?: string;
   expectedAccountId?: string;
   now?: () => Date;
 }
@@ -332,7 +350,8 @@ export async function executeLoginAttempt(
     authLevel: input.decisionSignals.mfaVerified ? "elevated" : "primary",
     trustedDeviceId: input.trustedDeviceId,
     activeTenantId: input.activeTenantId,
-    expectedPasswordHash: input.expectedPasswordHash
+    expectedPasswordHash: input.expectedPasswordHash,
+    patientTotpCode: input.patientTotpCode
   });
   if (!session) return { status: "denied", decision: null };
 

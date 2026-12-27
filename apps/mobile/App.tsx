@@ -1,11 +1,19 @@
+import { NativeCareRehearsal } from "./src/native-care-rehearsal.js";
+import { nativeRehearsalOrigin } from "./src/native-care-client.js";
 import { PatientApp } from "./src/patient-app.js";
 import { SafeAreaView, StyleSheet, Text, View } from "react-native";
 
 export default function App() {
-  if (__DEV__ && (
-    process.env.EXPO_PUBLIC_NELYO_LOCAL_PATIENT_APP === "1" ||
-    process.env.EXPO_PUBLIC_NELYO_PATIENT_UI_PREVIEW === "1"
-  )) return <PatientApp />;
+  if (__DEV__ && process.env.EXPO_PUBLIC_NELYO_NATIVE_REHEARSAL === "1") {
+    const origin = nativeRehearsalOrigin(process.env.EXPO_PUBLIC_NELYO_NATIVE_API_ORIGIN);
+    if (origin) return <NativeCareRehearsal origin={origin} />;
+  }
+  if (
+    __DEV__ &&
+    (process.env.EXPO_PUBLIC_NELYO_LOCAL_PATIENT_APP === "1" ||
+      process.env.EXPO_PUBLIC_NELYO_PATIENT_UI_PREVIEW === "1")
+  )
+    return <PatientApp />;
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>

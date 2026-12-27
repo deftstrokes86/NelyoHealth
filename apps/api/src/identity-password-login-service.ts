@@ -59,6 +59,7 @@ export interface PasswordLoginInput {
   loginEmail: string;
   password: string;
   authRequestId: string;
+  patientTotpCode?: string;
   localClinicianContext?: LocalClinicianContext;
   now?: () => Date;
 }
@@ -120,6 +121,7 @@ export async function executePasswordLoginAttempt(
       evaluatedAt: now.toISOString()
     },
     expectedPasswordHash,
+    patientTotpCode: input.patientTotpCode,
     expectedAccountId: input.localClinicianContext?.accountId,
     trustedDeviceId: input.localClinicianContext?.trustedDeviceId,
     activeTenantId: input.localClinicianContext?.tenantId,

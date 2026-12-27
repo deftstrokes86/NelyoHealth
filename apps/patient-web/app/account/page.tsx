@@ -1,3 +1,4 @@
+import { PatientMfaSettings } from "./patient-mfa-settings";
 import { LocalWorkspaceLink } from "../(portal)/local-workspace-link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -71,6 +72,22 @@ export default async function AccountPage() {
           </button>
         </form>
       </Card>
+      {context.workspace === "personal" && <PatientMfaSettings />}
+      {context.workspace === "personal" && process.env.NELYO_DEPLOYMENT_ENV === "local" && (
+        <>
+          {process.env.NELYO_LOCAL_PATIENT_SUPPORT === "1" && (
+            <a href="/account/support">{content("account.link.support").title}</a>
+          )}
+          {process.env.NELYO_LOCAL_NOTIFICATIONS_ENABLED === "1" && (
+            <a href="/notification-preferences">{content("account.link.notifications").title}</a>
+          )}
+          {process.env.NELYO_LOCAL_SYNTHETIC_CLINICIAN_ONBOARDING === "1" && (
+            <a href="/clinician-onboarding">
+              {content("account.link.clinician-application").title}
+            </a>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -44,3 +44,15 @@ To exercise simultaneous requests, start a **fresh** synthetic run with
 submits booking, start, and signing pairs concurrently. Each pair must persist one
 success and return a conflict for the duplicate; follow-up must still survive reload.
 This is a functional concurrency check, not a capacity or production load test.
+
+### Local personal-account MFA rehearsal
+Set `NELYO_LOCAL_PATIENT_MFA=1` and use a distinct ephemeral 32-byte hex
+`NELYO_PATIENT_MFA_KEY` on the disposable local synthetic database. With the
+desktop synthetic identity-review branch enabled, the browser test enrolls
+a personal authenticator through Account settings, confirms the code,
+checks that existing sessions are revoked and password-only sign-in is
+rejected, signs in with a fresh code, disables the factor with password
+and a fresh code, then completes the existing care journey. The API tests
+also cover concurrent code replay, password recovery without factor bypass,
+and failed-code throttling. Do not reuse the clinician key or provision
+real users; enrollment is local-only.

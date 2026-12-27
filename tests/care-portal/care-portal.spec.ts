@@ -166,6 +166,57 @@ test("books in the patient portal, signs in the clinician portal and reads only 
         (await request("/api/auth/activate", { token, password: fixture.password })).status
       ).toBe(200);
       await signIn(patient, patientOrigin, "/dashboard", email, fixture.password);
+      if (process.env.NELYO_LOCAL_PATIENT_MFA === "1") {
+        await patient.goto(patientOrigin + "/account");
+        await expect(patient.getByRole("heading", { name: "Two-step verification" })).toBeVisible();
+        await patient.getByLabel("Current password").fill(fixture.password);
+        await patient.getByRole("button", { name: "Set up authenticator" }).click();
+        const setupKey = patient.locator("code");
+        await expect(setupKey).toHaveText(/^[A-Z2-7]{32}$/);
+        let accumulator = 0,
+          bits = 0;
+        const decoded: number[] = [];
+        for (const c of (await setupKey.textContent())!) {
+          accumulator = (accumulator << 5) | "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c);
+          bits += 5;
+          if (bits >= 8) {
+            bits -= 8;
+            decoded.push((accumulator >> bits) & 255);
+            accumulator &= (1 << bits) - 1;
+          }
+        }
+        const seed = Buffer.from(decoded);
+        const step = Math.floor(Date.now() / 30000);
+        const authenticator = (s: number) => {
+          const counter = Buffer.alloc(8);
+          counter.writeBigUInt64BE(BigInt(s));
+          const h = createHmac("sha1", seed).update(counter).digest();
+          return String((h.readUInt32BE(h[h.length - 1] & 15) & 0x7fffffff) % 1000000).padStart(
+            6,
+            "0"
+          );
+        };
+        await patient.getByLabel("Current password").fill(fixture.password);
+        await patient.getByLabel("Authenticator code").fill(authenticator(step - 1));
+        await patient.getByRole("button", { name: "Confirm authenticator" }).click();
+        await expect(patient).toHaveURL(patientOrigin + "/sign-in");
+        await patient.getByLabel(/email address/i).fill(email);
+        await patient.locator("input[autocomplete=current-password]").fill(fixture.password);
+        await patient.getByRole("button", { name: "Sign in", exact: true }).click();
+        await expect(
+          patient.getByRole("alert").filter({ hasText: "Sign-in details were not accepted" })
+        ).toBeVisible();
+        await patient.getByLabel("Authenticator code (if enabled)").fill(authenticator(step));
+        await patient.getByRole("button", { name: "Sign in", exact: true }).click();
+        await expect(patient).toHaveURL(patientOrigin + "/dashboard");
+        await patient.goto(patientOrigin + "/account");
+        await expect(patient.getByText(/Authenticator active/)).toBeVisible();
+        await patient.getByLabel("Current password").fill(fixture.password);
+        await patient.getByLabel("Authenticator code").fill(authenticator(step + 1));
+        await patient.getByRole("button", { name: "Disable authenticator" }).click();
+        await expect(patient).toHaveURL(patientOrigin + "/sign-in");
+        await signIn(patient, patientOrigin, "/dashboard", email, fixture.password);
+      }
       await signIn(
         clinician,
         providerOrigin,

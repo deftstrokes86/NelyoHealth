@@ -25,6 +25,7 @@ export default function SignInPage() {
   const card = useContent("auth-signin.card.title");
   const fieldEmail = useContent("auth-signin.field.email");
   const fieldPassword = useContent("auth-signin.field.password");
+  const fieldAuthenticator = useContent("auth-signin.field.authenticator");
   const forgotPassword = useContent("auth-signin.link.forgot-password");
   const ctaSignIn = useContent("auth-signin.cta.sign-in");
   const ctaSigningIn = useContent("auth-signin.cta.signing-in");
@@ -45,9 +46,14 @@ export default function SignInPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [patientTotpCode, setPatientTotpCode] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [state, setState] = useState<SubmitState>("idle");
+
+  function handleAuthenticatorChange(event: React.ChangeEvent<HTMLInputElement>) {
+    setPatientTotpCode(event.target.value.replace(/[^0-9]/g, ""));
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,7 +72,11 @@ export default function SignInPage() {
       const response = await fetch("/api/auth/sign-in", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: parsed.data.email, password: parsed.data.password })
+        body: JSON.stringify({
+          email: parsed.data.email,
+          password: parsed.data.password,
+          patientTotpCode: patientTotpCode || undefined
+        })
       });
       const body = await response.json();
 
@@ -127,6 +137,15 @@ export default function SignInPage() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             error={fieldErrors.password}
+          />
+          <AuthInput
+            label={fieldAuthenticator.title}
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={patientTotpCode}
+            onChange={handleAuthenticatorChange}
           />
           <div className="flex justify-end">
             <a

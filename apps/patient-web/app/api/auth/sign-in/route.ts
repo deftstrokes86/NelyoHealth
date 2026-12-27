@@ -25,7 +25,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const upstream = await fetch(`${nestApiBaseUrl()}/api/auth/sessions`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: body.email, password: body.password })
+    body: JSON.stringify({
+      email: body.email,
+      password: body.password,
+      patientTotpCode: typeof body.patientTotpCode === "string" ? body.patientTotpCode : undefined
+    })
   });
   const payload = (await upstream.json()) as NestSessionResponse;
 

@@ -11,6 +11,7 @@ import {
   readAppointments
 } from "../../src/lib/portal";
 import { VisitActions } from "./visit-actions";
+import { NoShowAction } from "./no-show-action";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -133,6 +134,14 @@ export default async function ClinicianSchedulePage() {
                       canStart={canStart}
                       canComplete={canComplete}
                     />
+                    {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+                      !process.env.RENDER &&
+                      clinicianMfaEnabled() &&
+                      row.status === "confirmed" &&
+                      row.visitStatus === undefined &&
+                      Date.parse(row.endsAt) <= Date.now() && (
+                        <NoShowAction appointmentId={row.appointmentId} />
+                      )}
                     {isComplete && row.visitStatus === "completed" && (
                       <p className="provider-completed">
                         Visit signed. The approved summary and next steps are available in the

@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { createDatabaseClient } from "../../packages/database/src/index.js";
+import { randomBytes } from "node:crypto";
+import { totpAtStep } from "../../apps/api/src/clinician-totp.js";
 import { createNestApiApp } from "../../apps/api/src/nest/bootstrap.js";
 
 const shouldRun = process.env.NELYO_RUN_DB_INTEGRATION === "1";
@@ -415,6 +417,208 @@ describe.skipIf(!shouldRun)("auth HTTP endpoints (POST /api/auth/sessions, /regi
       expect(previous.ok).toBe(false);
     }
   });
+
+  it("enforces enrolled patient MFA at the direct API, including revocation and concurrent replay", async () => {
+    const previousFlag = process.env.NELYO_LOCAL_PATIENT_MFA;
+    const previousKey = process.env.NELYO_PATIENT_MFA_KEY;
+    process.env.NELYO_LOCAL_PATIENT_MFA = "1";
+    process.env.NELYO_PATIENT_MFA_KEY = randomBytes(32).toString("hex");
+    const email = `${run}-mfa@example.test`;
+    const password = "synthetic patient authenticator password";
+    const request = (path: string, body: unknown, session?: string) =>
+      fetch(`http://127.0.0.1:${port}${path}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(session ? { "x-nelyo-session": session } : {})
+        },
+        body: JSON.stringify(body)
+      });
+    const manage = (body: unknown, session?: string) =>
+      request("/api/auth/patient-mfa/manage", body, session);
+    const active = (id: string) =>
+      fetch(`http://127.0.0.1:${port}/api/session/context`, { headers: { "x-nelyo-session": id } });
+    try {
+      expect((await register({ fullName: `${run} MFA`, email })).status).toBe(201);
+      const message = (await readFile(mailFile, "utf8"))
+        .trim()
+        .split("\n")
+        .map((s) => JSON.parse(s))
+        .findLast((m) => m.to === email && m.template === "activate");
+      const token = new URLSearchParams(new URL(message.actionUrl).hash.slice(1)).get("token");
+      expect((await request("/api/auth/activate", { token, password })).status).toBe(200);
+      const first = await signIn({ email, password });
+      const second = await signIn({ email, password });
+      expect(first.status).toBe(201);
+      expect(second.status).toBe(201);
+      const id = (await first.json()).data.sessionId,
+        other = (await second.json()).data.sessionId;
+      expect((await manage({ action: "start", password })).status).toBe(401);
+      expect(
+        (await manage({ action: "start", password, accountId: "someone-else" }, id)).status
+      ).toBe(401);
+      const setup = await manage({ action: "start", password }, id);
+      expect(setup.status).toBe(200);
+      expect(setup.headers.get("cache-control")).toBe("no-store");
+      const secret = (await setup.json()).data.secret as string;
+      expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+      let accumulator = 0,
+        bits = 0;
+      const decoded: number[] = [];
+      for (const c of secret) {
+        accumulator = (accumulator << 5) | "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c);
+        bits += 5;
+        if (bits >= 8) {
+          bits -= 8;
+          decoded.push((accumulator >> bits) & 255);
+          accumulator &= (1 << bits) - 1;
+        }
+      }
+      const seed = Buffer.from(decoded);
+      const step = Math.floor(Date.now() / 30000);
+      expect(
+        (await manage({ action: "confirm", password, code: totpAtStep(seed, step - 1) }, other))
+          .status
+      ).toBe(401);
+      expect(
+        (await manage({ action: "confirm", password, code: totpAtStep(seed, step - 1) }, id)).status
+      ).toBe(200);
+      expect((await active(id)).ok).toBe(false);
+      expect((await active(other)).ok).toBe(false);
+      expect((await signIn({ email, password })).status).toBe(401);
+      const results = await Promise.all([
+        signIn({ email, password, patientTotpCode: totpAtStep(seed, step) }),
+        signIn({ email, password, patientTotpCode: totpAtStep(seed, step) })
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 401]);
+      const elevated = (await results.find((r) => r.status === 201)!.json()).data.sessionId;
+      const stored = await client.query(
+        "SELECT auth_level FROM nelyo_identity.session WHERE id=$1",
+        [elevated]
+      );
+      expect(stored.rows[0].auth_level).toBe("elevated");
+      delete process.env.NELYO_LOCAL_PATIENT_MFA;
+      expect((await signIn({ email, password })).status).toBe(401);
+      process.env.NELYO_LOCAL_PATIENT_MFA = "1";
+      expect(
+        (await manage({ action: "disable", password, code: totpAtStep(seed, step + 1) }, elevated))
+          .status
+      ).toBe(200);
+      expect((await active(elevated)).ok).toBe(false);
+      expect((await signIn({ email, password })).status).toBe(201);
+      const audit = await client.query(
+        `SELECT reason_code FROM nelyo_identity.authentication_event WHERE user_account_id=(SELECT id FROM nelyo_identity.user_account WHERE login_email=$1) AND method='mfa'`,
+        [email]
+      );
+      expect(audit.rows.map((r) => r.reason_code)).toContain(
+        "patient-mfa-enrolled-sessions-revoked"
+      );
+      expect(audit.rows.map((r) => r.reason_code)).toContain(
+        "patient-mfa-revoked-sessions-revoked"
+      );
+    } finally {
+      if (previousFlag === undefined) delete process.env.NELYO_LOCAL_PATIENT_MFA;
+      else process.env.NELYO_LOCAL_PATIENT_MFA = previousFlag;
+      if (previousKey === undefined) delete process.env.NELYO_PATIENT_MFA_KEY;
+      else process.env.NELYO_PATIENT_MFA_KEY = previousKey;
+    }
+  }, 30_000);
+
+  it("keeps an enrolled factor after password recovery and bounds incorrect code attempts", async () => {
+    const savedFlag = process.env.NELYO_LOCAL_PATIENT_MFA,
+      savedKey = process.env.NELYO_PATIENT_MFA_KEY;
+    process.env.NELYO_LOCAL_PATIENT_MFA = "1";
+    process.env.NELYO_PATIENT_MFA_KEY = randomBytes(32).toString("hex");
+    const email = `${run}-mfa-recovery@example.test`;
+    const password = "synthetic recovery original password",
+      replacement = "synthetic recovery replacement password";
+    const request = (path: string, body: unknown, session?: string) =>
+      fetch(`http://127.0.0.1:${port}${path}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(session ? { "x-nelyo-session": session } : {})
+        },
+        body: JSON.stringify(body)
+      });
+    const readToken = async (template: string) => {
+      const entry = (await readFile(mailFile, "utf8"))
+        .trim()
+        .split("\n")
+        .map((s) => JSON.parse(s))
+        .findLast((m) => m.to === email && m.template === template);
+      return new URLSearchParams(new URL(entry.actionUrl).hash.slice(1)).get("token");
+    };
+    try {
+      expect((await register({ fullName: `${run} MFA recovery`, email })).status).toBe(201);
+      expect(
+        (await request("/api/auth/activate", { token: await readToken("activate"), password }))
+          .status
+      ).toBe(200);
+      const response = await signIn({ email, password });
+      expect(response.status).toBe(201);
+      const id = (await response.json()).data.sessionId;
+      const manage = (body: unknown) => request("/api/auth/patient-mfa/manage", body, id);
+      const setup = await manage({ action: "start", password });
+      expect(setup.status).toBe(200);
+      const secret = (await setup.json()).data.secret as string;
+      let accumulator = 0,
+        bits = 0;
+      const decoded: number[] = [];
+      for (const c of secret) {
+        accumulator = (accumulator << 5) | "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c);
+        bits += 5;
+        if (bits >= 8) {
+          bits -= 8;
+          decoded.push((accumulator >> bits) & 255);
+          accumulator &= (1 << bits) - 1;
+        }
+      }
+      const seed = Buffer.from(decoded);
+      const step = Math.floor(Date.now() / 30000);
+      expect(
+        (await manage({ action: "confirm", password, code: totpAtStep(seed, step - 1) })).status
+      ).toBe(200);
+      expect((await request("/api/auth/password-reset-requests", { email })).status).toBe(202);
+      expect(
+        (
+          await request("/api/auth/password-resets", {
+            token: await readToken("password-reset"),
+            password: replacement
+          })
+        ).status
+      ).toBe(200);
+      expect((await signIn({ email, password })).status).toBe(401);
+      expect((await signIn({ email, password: replacement })).status).toBe(401);
+      const signed = await signIn({
+        email,
+        password: replacement,
+        patientTotpCode: totpAtStep(seed, step)
+      });
+      expect(signed.status).toBe(201);
+      const wrong = Array.from({ length: 10 }, (_, i) => String(i).repeat(6)).find(
+        (c) => ![step - 1, step, step + 1, step + 2].some((n) => totpAtStep(seed, n) === c)
+      )!;
+      for (let i = 0; i < 5; i++)
+        expect(
+          (await signIn({ email, password: replacement, patientTotpCode: wrong })).status
+        ).toBe(401);
+      expect(
+        (
+          await signIn({
+            email,
+            password: replacement,
+            patientTotpCode: totpAtStep(seed, step + 1)
+          })
+        ).status
+      ).toBe(401);
+    } finally {
+      if (savedFlag === undefined) delete process.env.NELYO_LOCAL_PATIENT_MFA;
+      else process.env.NELYO_LOCAL_PATIENT_MFA = savedFlag;
+      if (savedKey === undefined) delete process.env.NELYO_PATIENT_MFA_KEY;
+      else process.env.NELYO_PATIENT_MFA_KEY = savedKey;
+    }
+  }, 30_000);
 
   it("rejects expired links and never stores the raw activation token", async () => {
     const email = `${run}-expired@example.test`;

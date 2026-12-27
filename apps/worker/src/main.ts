@@ -10,6 +10,8 @@ import {
   ExternalCallPolicy,
   PgOutboxStore,
   purgeNotificationsOlderThan,
+  localSyntheticNotificationConfig,
+  runLocalSyntheticNotificationSweep,
   retryPendingNotifications,
   type NotificationDeliveryPort
 } from "@nelyohealth/database";
@@ -122,6 +124,36 @@ async function runNotificationSweep(): Promise<void> {
   }
 }
 
+// The rehearsal lane performs no real send. Its opt-in/consent/appointment
+// checks and advisory lock apply equally to a manual operator tick and this
+// automatic worker tick. Never send its records through the general port.
+let localNotificationRunning = false;
+async function runLocalNotificationSweep(): Promise<void> {
+  if (
+    localNotificationRunning ||
+    !localSyntheticNotificationConfig(process.env, dispatchPool.options)
+  )
+    return;
+  localNotificationRunning = true;
+  try {
+    const stats = await runLocalSyntheticNotificationSweep(dispatchPool);
+    if (
+      stats &&
+      !stats.busy &&
+      stats.queued + stats.sent + stats.failed + stats.deadLettered + stats.suppressed > 0
+    ) {
+      log("local-synthetic-notification-sweep", { ...stats });
+    }
+  } catch {
+    // Never log provider/account details in this local operations path.
+    log("local-synthetic-notification-sweep-error", {
+      reasonCode: "synthetic-notification-sweep-failed"
+    });
+  } finally {
+    localNotificationRunning = false;
+  }
+}
+
 async function runNotificationPurge(): Promise<void> {
   const client = await dispatchPool.connect();
   try {
@@ -184,6 +216,7 @@ const dispatchTimer = setInterval(() => {
 
 const notificationSweepTimer = setInterval(() => {
   void runNotificationSweep();
+  void runLocalNotificationSweep();
 }, notificationRetryMs);
 
 const notificationPurgeTimer = setInterval(() => {

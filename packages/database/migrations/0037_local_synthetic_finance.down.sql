@@ -1,0 +1,5 @@
+DROP TABLE nelyo_foundation.synthetic_finance_command;
+DROP TABLE nelyo_foundation.synthetic_finance_payout_tracking;
+DROP TABLE nelyo_foundation.synthetic_finance_reconciliation;
+DROP TABLE nelyo_foundation.synthetic_finance_refund;
+DROP TABLE nelyo_foundation.synthetic_finance_payment;

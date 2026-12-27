@@ -36,6 +36,11 @@ export const authSigninEntries: ContentEntry[] = [
   e("card.title", "Sign in", "Enter your details to access your NelyoHealth account."),
   e("field.email", "Email address", "The email tied to your account."),
   e("field.password", "Password", "Your account password."),
+  e(
+    "field.authenticator",
+    "Authenticator code (if enabled)",
+    "A fresh six-digit code from your authenticator app."
+  ),
   e("field.remember-me", "Remember me", "Keep me signed in on this device."),
   e("link.forgot-password", "Forgot password?", "Reset your password."),
   e("cta.sign-in", "Sign in", "Primary sign-in action."),
@@ -61,7 +66,7 @@ export const authSigninEntries: ContentEntry[] = [
   e("link.contact-support", "Contact support", "Sign-in trouble link."),
   e(
     "error.credentials-invalid",
-    "That email or password doesn't match our records.",
+    "Sign-in details were not accepted. If you enabled two-step verification, enter a fresh six-digit code.",
     "Generic sign-in error — never reveals which field was wrong."
   ),
   e(

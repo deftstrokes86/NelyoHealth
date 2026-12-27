@@ -7,6 +7,7 @@ export default function AdminWebHomePage() {
       <Surface as="section" aria-labelledby="admin-shell-title" className="nh-shell__header">
         <Stack gap="md">
           <h1 id="admin-shell-title">Admin Web Shell</h1>
+          <a href="/operations">Restricted operations exception queue</a>
           <p>
             This shell is synthetic-only and does not expose protected pharmacy or laboratory
             provider details before payment authorization.

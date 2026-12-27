@@ -78,3 +78,7 @@ fi
 
 # Do not run CLI checks from a separate shell: terminals may isolate loopback processes.
 pnpm exec playwright test -c tests/care-portal/playwright.config.ts "$@"
+
+if [[ "${NELYO_TEST_NATIVE_REHEARSAL:-0}" == 1 ]]; then
+  node tests/care-portal/native-care.mjs
+fi

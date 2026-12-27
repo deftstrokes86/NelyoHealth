@@ -59,10 +59,12 @@ const pool = createDatabasePool(pg);
 const runId = randomUUID();
 const password = `Demo-only-${randomUUID()}!`;
 const credential = await hashPassword(password);
-const lanes = ["desktop", "tablet", "mobile"];
+const nativeRehearsal = local && process.env.NELYO_TEST_NATIVE_REHEARSAL === "1";
+const lanes = ["desktop", "tablet", "mobile", ...(nativeRehearsal ? ["native"] : [])];
 const isLocalReviewFixture = () =>
   process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-  process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" && !process.env.RENDER;
+  process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" &&
+  !process.env.RENDER;
 const mfa = process.env.NELYO_CLINICIAN_MFA_ENABLED === "1";
 const mfaKeyHex = process.env.NELYO_CLINICIAN_MFA_KEY ?? "";
 if (mfa && !/^[0-9a-f]{64}$/i.test(mfaKeyHex)) {
@@ -94,7 +96,14 @@ try {
     for (const name of [
       "clinician",
       "other-clinician",
-      ...(mfa ? ["mfa-test-clinician", "clinician-tablet", "clinician-mobile"] : []),
+      ...(mfa
+        ? [
+            "mfa-test-clinician",
+            "clinician-tablet",
+            "clinician-mobile",
+            ...(nativeRehearsal ? ["clinician-native"] : [])
+          ]
+        : []),
       "other-patient",
       "pending-review",
       ...lanes

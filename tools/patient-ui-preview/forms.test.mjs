@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import * as model from "./model.ts";
 import * as web from "../../apps/patient-web/src/lib/patient-preview-model.ts";
 import * as native from "../../apps/mobile/src/patient-preview-model.ts";
 
-const examples={name:"Example Person",email:"patient.demo@example.invalid",password:"invented-test-password",confirm:"invented-test-password",
+const syntheticPassword = randomUUID();
+const examples={name:"Example Person",email:"patient.demo@example.invalid",password:syntheticPassword,confirm:syntheticPassword,
   code:"123456",reference:"SYN-ID-DEMO0001",notes:"Fictional note",history:"Fictional history",reason:"Routine follow-up",
   subject:"Example support subject",details:"Fictional request message",contact:"Example contact"};
 function valid(form){

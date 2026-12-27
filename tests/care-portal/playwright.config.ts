@@ -2,7 +2,10 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "care-portal.spec.ts",
+  testMatch:
+    process.env.NELYO_TEST_APPOINTMENT_OPERATIONS === "1"
+      ? ["care-portal.spec.ts", "appointment-operations.spec.ts"]
+      : "care-portal.spec.ts",
   outputDir: "../../test-results/care-portal",
   workers: 1,
   retries: 0,
@@ -16,9 +19,11 @@ export default defineConfig({
     video: "off",
     launchOptions: {
       executablePath: process.env.NELYO_TEST_CHROMIUM,
-      ...(process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1" ? {
-        args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
-      } : {})
+      ...(process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1"
+        ? {
+            args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
+          }
+        : {})
     }
   },
   projects: [

@@ -1,3 +1,5 @@
+// export-preview.mjs concatenates the stripped model.ts before this classic script.
+/* global uiInitial:readonly, groups:readonly, screens:readonly, findScreen:readonly, forms:readonly, journey:readonly, screenRows:readonly, emptyFor:readonly, accessFor:readonly, recoveryCopy:readonly, ctaFor:readonly, recoveryModes:readonly, growthSeries:readonly, secondaryActions:readonly, draftsFor:readonly, submitForm:readonly, runSecondary:readonly */
 const root=document.querySelector("#content");
 const directory=document.querySelector("#directory");
 const jump=document.querySelector("#screen-choice");

@@ -1,0 +1,1 @@
+DROP TABLE nelyo_foundation.synthetic_appointment_exception;

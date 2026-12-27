@@ -8,6 +8,8 @@ import { createPgRegistrationPorts } from "../../identity-registration-service.j
 import { createPgClinicianLoginAccess } from "../../clinician-login-access.js";
 import { createPgAccountOnboarding } from "../../account-onboarding-service.js";
 import { createClinicianMfaService } from "../../clinician-mfa-service.js";
+import { OperatorMfaController } from "./operator-mfa.controller.js";
+import { PatientMfaController } from "./patient-mfa.controller.js";
 import { ClinicianMfaController } from "./clinician-mfa.controller.js";
 import { AccountOnboardingController } from "./account-onboarding.controller.js";
 import { AuthRegistrationsController } from "./auth-registrations.controller.js";
@@ -36,7 +38,9 @@ import {
     AuthSessionsController,
     AuthRegistrationsController,
     AccountOnboardingController,
-    ClinicianMfaController
+    ClinicianMfaController,
+    PatientMfaController,
+    OperatorMfaController
   ],
   providers: [
     { provide: DATABASE_POOL, useFactory: (): Pool => createDatabasePool() },

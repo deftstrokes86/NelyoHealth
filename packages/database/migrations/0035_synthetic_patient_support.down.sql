@@ -1,0 +1,2 @@
+DROP TABLE nelyo_foundation.synthetic_patient_support_history;
+DROP TABLE nelyo_foundation.synthetic_patient_support_case;

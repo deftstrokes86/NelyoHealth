@@ -181,6 +181,81 @@
         ]
       }
     },
+    "/api/auth/patient-mfa": {
+      "get": {
+        "operationId": "PatientMfaController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read the current personal account authenticator status",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/patient-mfa/manage": {
+      "post": {
+        "operationId": "PatientMfaController_manage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Enroll, confirm or disable a personal account authenticator",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/operator-mfa/start": {
+      "post": {
+        "operationId": "OperatorMfaController_start",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Start a local synthetic operator authenticator challenge",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/operator-mfa/complete": {
+      "post": {
+        "operationId": "OperatorMfaController_complete",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Verify a local synthetic operator authenticator",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/operator-mfa/cancel": {
+      "post": {
+        "operationId": "OperatorMfaController_cancel",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Cancel a local synthetic operator challenge",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "SystemController_getHealth",
@@ -799,6 +874,508 @@
         "summary": "Sign and complete an assigned visit and release its patient follow-up",
         "tags": [
           "care-journey"
+        ]
+      }
+    },
+    "/api/local-operator-exceptions": {
+      "get": {
+        "operationId": "OperatorExceptionsController_queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List only synthetic tenant-scoped operational exceptions",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-operator-exceptions/{id}": {
+      "post": {
+        "operationId": "OperatorExceptionsController_change",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Acknowledge or resolve a synthetic operational exception with audit",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-operator-control/access": {
+      "get": {
+        "operationId": "OperatorControlController_access",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read the current operator's explicit synthetic capabilities",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-operator-control/dashboard": {
+      "get": {
+        "operationId": "OperatorControlController_dashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read aggregate synthetic operations metrics",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-operator-control/permissions": {
+      "get": {
+        "operationId": "OperatorControlController_permissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List explicitly scoped synthetic operator grants",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-operator-control/permissions/{id}": {
+      "post": {
+        "operationId": "OperatorControlController_change",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Grant or revoke a non-escalating operator capability",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-clinician-onboarding/applicant": {
+      "get": {
+        "operationId": "ClinicianOnboardingController_applicant",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read own synthetic clinician application",
+        "tags": [
+          "operator"
+        ]
+      },
+      "post": {
+        "operationId": "ClinicianOnboardingController_submit",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Submit or correct own synthetic clinician application",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-clinician-onboarding/reviewer": {
+      "get": {
+        "operationId": "ClinicianOnboardingController_queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List synthetic applications within the configured target tenant",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-clinician-onboarding/reviewer/{id}": {
+      "post": {
+        "operationId": "ClinicianOnboardingController_change",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Review, approve, suspend or reinstate synthetic clinician application",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-clinic-management": {
+      "get": {
+        "operationId": "ClinicManagementController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List the operator tenant's own synthetic partner clinics",
+        "tags": [
+          "operator"
+        ]
+      },
+      "post": {
+        "operationId": "ClinicManagementController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Register a pending synthetic partner clinic and facility",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-clinic-management/{id}": {
+      "get": {
+        "operationId": "ClinicManagementController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read clinic-scoped operational facility, staff and slot references",
+        "tags": [
+          "operator"
+        ]
+      },
+      "post": {
+        "operationId": "ClinicManagementController_change",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Versioned clinic lifecycle, non-clinical staff, facility or availability operations",
+        "tags": [
+          "operator"
+        ]
+      }
+    },
+    "/api/local-appointment-operations/patient": {
+      "get": {
+        "operationId": "AppointmentOperationsController_patient",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List synthetic patient-owned bookings and available actions",
+        "tags": [
+          "appointment-operations"
+        ]
+      }
+    },
+    "/api/local-appointment-operations/patient/{id}/replacement-slots": {
+      "get": {
+        "operationId": "AppointmentOperationsController_replacementSlots",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List future open slots for the patient's already assigned clinician",
+        "tags": [
+          "appointment-operations"
+        ]
+      }
+    },
+    "/api/local-appointment-operations/patient/{id}/reschedule": {
+      "post": {
+        "operationId": "AppointmentOperationsController_reschedule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Atomically reschedule a patient-owned upcoming appointment",
+        "tags": [
+          "appointment-operations"
+        ]
+      }
+    },
+    "/api/local-appointment-operations/patient/{id}/cancel": {
+      "post": {
+        "operationId": "AppointmentOperationsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Atomically cancel a patient-owned upcoming appointment",
+        "tags": [
+          "appointment-operations"
+        ]
+      }
+    },
+    "/api/local-appointment-operations/clinician": {
+      "get": {
+        "operationId": "AppointmentOperationsController_clinician",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List assigned synthetic bookings and elapsed no-show windows",
+        "tags": [
+          "appointment-operations"
+        ]
+      }
+    },
+    "/api/local-appointment-operations/clinician/{id}/no-show": {
+      "post": {
+        "operationId": "AppointmentOperationsController_noShow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mark the assigned elapsed, unstarted consultation as no-show, with live consent",
+        "tags": [
+          "appointment-operations"
+        ]
+      }
+    },
+    "/api/local-appointment-operations/operator": {
+      "get": {
+        "operationId": "AppointmentOperationsController_oversight",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read appointment operational metadata for the authorized operator tenant only",
+        "tags": [
+          "appointment-operations"
+        ]
+      }
+    },
+    "/api/local-appointment-operations/operator/{id}/exception": {
+      "post": {
+        "operationId": "AppointmentOperationsController_exception",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Raise a deduplicated appointment exception without changing clinical state",
+        "tags": [
+          "appointment-operations"
+        ]
+      }
+    },
+    "/api/local-finance": {
+      "get": {
+        "operationId": "LocalFinanceController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List synthetic finance ledger for configured local care tenant",
+        "tags": [
+          "operator-finance"
+        ]
+      }
+    },
+    "/api/local-finance/commands": {
+      "post": {
+        "operationId": "LocalFinanceController_command",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Record synthetic payment, refund, reconciliation or payout tracking; never transfer funds",
+        "tags": [
+          "operator-finance"
+        ]
+      }
+    },
+    "/api/local-notifications/preferences": {
+      "get": {
+        "operationId": "LocalNotificationsController_preference",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read verified patient's own local notification opt-in",
+        "tags": [
+          "local-notifications"
+        ]
+      },
+      "post": {
+        "operationId": "LocalNotificationsController_setPreference",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Change only the current synthetic patient's notification opt-in",
+        "tags": [
+          "local-notifications"
+        ]
+      }
+    },
+    "/api/local-notifications/monitor": {
+      "get": {
+        "operationId": "LocalNotificationsController_monitor",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read aggregate local notification delivery health, never patient details",
+        "tags": [
+          "local-notifications"
+        ]
+      }
+    },
+    "/api/local-notifications/sweep": {
+      "post": {
+        "operationId": "LocalNotificationsController_sweep",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Run bounded local scheduling/retry rehearsal with no outbound delivery",
+        "tags": [
+          "local-notifications"
         ]
       }
     }

@@ -1,7 +1,18 @@
+import { LocalNotificationsController } from "./local-notifications.controller.js";
+import { LocalFinanceController } from "./local-finance.controller.js";
+import { AppointmentOperationsController } from "./appointment-operations.controller.js";
+import { PatientSupportController } from "./patient-support.controller.js";
+import { ClinicManagementController } from "./clinic-management.controller.js";
+import { ClinicianOnboardingController } from "./clinician-onboarding.controller.js";
+import { OperatorControlController } from "./operator-control.controller.js";
+import { OperatorExceptionsController } from "./operator-exceptions.controller.js";
 import { createLocalVideoService } from "../../local-synthetic/local-video-service.js";
 import { LOCAL_VIDEO, LocalVideoController } from "./local-video.controller.js";
 import { createSyntheticIdentityReviewService } from "../../local-synthetic/synthetic-identity-review-service.js";
-import { SYNTHETIC_ID_REVIEW, SyntheticIdentityReviewController } from "./synthetic-identity-review.controller.js";
+import {
+  SYNTHETIC_ID_REVIEW,
+  SyntheticIdentityReviewController
+} from "./synthetic-identity-review.controller.js";
 import { Inject, Module, type OnModuleDestroy } from "@nestjs/common";
 import type { Pool } from "pg";
 import { createDatabasePool } from "@nelyohealth/database";
@@ -41,11 +52,23 @@ import {
     SurfaceController,
     PortalVisitController,
     SyntheticIdentityReviewController,
-    LocalVideoController
+    LocalVideoController,
+    OperatorExceptionsController,
+    OperatorControlController,
+    ClinicianOnboardingController,
+    ClinicManagementController,
+    PatientSupportController,
+    AppointmentOperationsController,
+    LocalFinanceController,
+    LocalNotificationsController
   ],
   providers: [
     { provide: LOCAL_VIDEO, useFactory: createLocalVideoService, inject: [RESOURCE_DATABASE_POOL] },
-    { provide: SYNTHETIC_ID_REVIEW, useFactory: createSyntheticIdentityReviewService, inject: [RESOURCE_DATABASE_POOL] },
+    {
+      provide: SYNTHETIC_ID_REVIEW,
+      useFactory: createSyntheticIdentityReviewService,
+      inject: [RESOURCE_DATABASE_POOL]
+    },
     { provide: RESOURCE_DATABASE_POOL, useFactory: (): Pool => createDatabasePool() },
     {
       provide: PORTAL_VISIT_SERVICE,

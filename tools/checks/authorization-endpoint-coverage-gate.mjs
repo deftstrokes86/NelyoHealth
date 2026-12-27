@@ -58,6 +58,10 @@ const SANCTIONED_PUBLIC_ROUTES = new Set([
   "POST /api/auth/clinician-mfa/start",
   "POST /api/auth/clinician-mfa/complete",
   "POST /api/auth/clinician-mfa/cancel",
+  // Pre-session, local-only operator authenticator challenge endpoints.
+  "POST /api/auth/operator-mfa/start",
+  "POST /api/auth/operator-mfa/complete",
+  "POST /api/auth/operator-mfa/cancel",
   "POST /api/auth/password-reset-requests",
   "POST /api/auth/password-resets"
 ]);

@@ -1,0 +1,2 @@
+DROP TABLE nelyo_foundation.synthetic_operator_exception_history;
+DROP TABLE nelyo_foundation.synthetic_operator_exception;

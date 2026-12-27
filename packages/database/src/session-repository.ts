@@ -150,6 +150,8 @@ export async function getSessionById(
   client: ClientBase,
   sessionId: string
 ): Promise<Session | null> {
+  // Challenge tokens and malformed session IDs must never reach PostgreSQL UUID casts.
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(sessionId)) return null;
   const result = await client.query<SessionRow>(
     `SELECT ${SESSION_COLUMNS} FROM nelyo_identity.session WHERE id = $1`,
     [sessionId]
