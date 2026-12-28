@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./tailwind.css";
+import "./pharmacy-patient.css";
 import "@nelyohealth/ui-foundation/styles.css";
 import {
   ContentProvider,

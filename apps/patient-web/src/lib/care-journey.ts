@@ -37,7 +37,7 @@ export type CareAppointment = z.infer<typeof appointmentList>["data"][number];
 
 type CareRead<T> =
   | { status: "ok"; data: T }
-  | { status: "unauthenticated" | "restricted" | "unavailable" };
+  | { status: "unauthenticated" | "restricted" | "intake-required" | "unavailable" };
 
 async function readCareJourney<T>(
   path: "slots" | "appointments",
@@ -51,7 +51,10 @@ async function readCareJourney<T>(
       signal: AbortSignal.timeout(8000)
     });
     if (response.status === 401) return { status: "unauthenticated" };
-    if (response.status === 403) return { status: "restricted" };
+    if (response.status === 403) {
+      const body=await response.json().catch(()=>null);
+      return {status:body?.errors?.[0]?.message==="intake-review-required"?"intake-required":"restricted"};
+    }
     if (!response.ok) return { status: "unavailable" };
 
     const parsed = schema.safeParse(await response.json());

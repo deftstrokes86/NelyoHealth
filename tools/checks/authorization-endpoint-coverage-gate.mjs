@@ -62,6 +62,15 @@ const SANCTIONED_PUBLIC_ROUTES = new Set([
   "POST /api/auth/operator-mfa/start",
   "POST /api/auth/operator-mfa/complete",
   "POST /api/auth/operator-mfa/cancel",
+  "POST /api/auth/pharmacist-mfa/start",
+  "POST /api/auth/pharmacist-mfa/complete",
+  "POST /api/auth/pharmacist-mfa/cancel",
+  "POST /api/auth/pharmacy-admin-mfa/start",
+  "POST /api/auth/pharmacy-admin-mfa/complete",
+  "POST /api/auth/pharmacy-admin-mfa/cancel",
+  "POST /api/auth/pharmacy-operations-mfa/start",
+  "POST /api/auth/pharmacy-operations-mfa/complete",
+  "POST /api/auth/pharmacy-operations-mfa/cancel",
   "POST /api/auth/password-reset-requests",
   "POST /api/auth/password-resets"
 ]);

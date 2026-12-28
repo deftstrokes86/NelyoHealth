@@ -1,3 +1,4 @@
+import { localIntakeScope, intakeAllowsBooking } from "./local-synthetic/patient-intake-rules.js";
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import {
@@ -101,11 +102,24 @@ export function createPortalVisitService(pool: Pool) {
     async slots(context: ActingContext) {
       const scope = patient(context);
       if (!scope) return null;
-      return read(async (client) =>
-        (await requiresPatientIdentityReview(client, context.identity.accountId))
-          ? ("restricted" as const)
-          : listPortalSlots(client, scope.organizationRef)
-      );
+      return read(async (client) => {
+        if (await requiresPatientIdentityReview(client, context.identity.accountId))
+          return "restricted" as const;
+        if (process.env.NELYO_LOCAL_PATIENT_INTAKE === "1") {
+          const intakeScope = localIntakeScope(process.env, pool.options);
+          if (
+            !intakeScope ||
+            !(await intakeAllowsBooking(
+              client,
+              context.identity.accountId,
+              context.identity.personId,
+              intakeScope.tenant
+            ))
+          )
+            return "intake-required" as const;
+        }
+        return listPortalSlots(client, scope.organizationRef);
+      });
     },
     async book(context: ActingContext, slotId: string, safeContext: ConsultationSafeContext) {
       const scope = patient(context);

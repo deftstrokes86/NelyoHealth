@@ -1,3 +1,9 @@
+import {
+  lockLocalPrescriptionEncounter,
+  syntheticSku,
+  type LocalPrescriptionEncounter
+} from "./local-synthetic/pharmacy-prescription-rules.js";
+import { localReviewScope } from "./local-synthetic/synthetic-identity-rules.js";
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import {
@@ -101,12 +107,13 @@ export interface PrescribeMedicationInput {
   actor: CommandActor;
   safeContext: PrescriptionSafeContext;
   now?: () => Date;
+  localEncounter?: LocalPrescriptionEncounter;
 }
 
 export type PrescribeMedicationOutcome =
   | { status: "issued"; prescriptionId: string }
   | { status: "denied"; decision: AuthorizationPolicyDecisionDraft }
-  | { status: "rejected"; reasonCode: "invalid-refills" };
+  | { status: "rejected"; reasonCode: "invalid-refills" | "local-encounter-invalid" };
 
 /**
  * Issue a prescription for a patient. Authorization is decided BEFORE any write —
@@ -144,7 +151,37 @@ export async function prescribeMedication(
       actor: input.actor,
       safeContext: input.safeContext
     },
-    work: async (ctx) => {
+    work: async (
+      ctx
+    ): Promise<{ result: PrescribeMedicationOutcome; audit: CommandAuditOutcome }> => {
+      if (input.codeSystem === "SYN-CATALOG") {
+        const local =
+          process.env.NELYO_LOCAL_PHARMACY === "1"
+            ? localReviewScope(process.env, deps.pool.options)
+            : null;
+        if (
+          !local ||
+          !input.localEncounter ||
+          !input.consultationRef ||
+          !input.medicationCode ||
+          !syntheticSku.test(input.medicationCode) ||
+          input.controlledSchedule ||
+          input.access.organizationId !== local.tenant ||
+          !(await lockLocalPrescriptionEncounter(ctx.client, {
+            ...input.localEncounter,
+            accountId: input.access.actorId,
+            tenantId: local.tenant,
+            patientId: input.access.patientId!,
+            consultationId: input.consultationRef,
+            sku: input.medicationCode
+          }))
+        ) {
+          return {
+            result: { status: "rejected", reasonCode: "local-encounter-invalid" },
+            audit: { outcome: "noop", safeDetails: { reasonCode: "local-encounter-invalid" } }
+          };
+        }
+      }
       await insertPrescription(ctx.client, {
         prescriptionId,
         patientRef: input.access.patientId,
@@ -250,6 +287,9 @@ export async function dispensePrescription(
   if (decision.status !== "allowed") {
     return { status: "denied", decision };
   }
+  // Synthetic pharmacy dispensing must be performed with the exact paid order,
+  // inventory hold and authorized pharmacist in a single marketplace transaction.
+  if (existing.codeSystem === "SYN-CATALOG") return { status: "not-dispensable" };
   const dispenseId = randomUUID();
 
   const { result } = await runTransactionalCommand({

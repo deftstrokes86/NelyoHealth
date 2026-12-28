@@ -34,6 +34,7 @@ export class PortalVisitController {
   async slots(@Req() req: AuthenticatedRequest) {
     const data = await this.visit.slots(req.actingContext!);
     if (data === null) throw new ResourceUnavailableException();
+    if (data === "intake-required") throw new ForbiddenException("intake-review-required");
     if (data === "restricted") throw new ForbiddenException("identity-review-required");
     return { data };
   }
@@ -94,6 +95,8 @@ export class PortalVisitController {
     );
     if (result?.status === "booked")
       return { data: { appointmentId: result.appointmentId, status: "booked" } };
+    if (result?.status === "intake-review-required")
+      throw new ForbiddenException("intake-review-required");
     if (result?.status === "identity-review-required")
       throw new ForbiddenException("identity-review-required");
     if (result?.status === "slot-unavailable") throw new StateConflictException("slot-unavailable");

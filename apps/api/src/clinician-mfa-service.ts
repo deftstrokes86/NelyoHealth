@@ -53,7 +53,7 @@ async function hasStaffRole(
   client: PoolClient,
   personId: string,
   tenantId: string,
-  role: "clinician" | "platform-admin"
+  role: "clinician" | "platform-admin" | "pharmacist" | "organization-admin" | "pharmacy-operations"
 ) {
   const org = await getOrganizationById(client, tenantId);
   if (org?.status !== "active") return false;
@@ -61,6 +61,14 @@ async function hasStaffRole(
     (m) => m.status === "active" && m.organizationId === tenantId
   );
   if (!membership) return false;
+  if (role === "pharmacist" || role === "pharmacy-operations") {
+    const credential = await client.query(
+      "SELECT c.account_id FROM nelyo_marketplace.synthetic_pharmacy_staff_credential c JOIN nelyo_identity.user_account a ON a.id=c.account_id WHERE a.person_id=$1 AND c.pharmacy_org_id=$2 AND c.status='verified-fixture' AND c.staff_kind=$3",
+      [personId, tenantId, role]
+    );
+    if (credential.rowCount !== 1) return false;
+  }
+
   return (await listRoleAssignmentsForMembership(client, membership.id)).some(
     (a) => a.status === "active" && personaIdForRoleCode(a.roleCode) === role
   );
@@ -99,10 +107,45 @@ export function createLocalOperatorMfaService(pool: Pool) {
   return createStaffMfaService(pool, localOperatorMfaConfig(pool), "platform-admin");
 }
 
+function pharmacyMfaConfig(pool: Pool) {
+  const env = process.env,
+    tenantId = env.NELYO_LOCAL_PHARMACY_TENANT,
+    raw = env.NELYO_LOCAL_PHARMACY_MFA_KEY;
+  const enabled =
+    env.NELYO_LOCAL_PHARMACY === "1" &&
+    env.NELYO_DEPLOYMENT_ENV === "local" &&
+    !env.RENDER &&
+    pool.options.host === "127.0.0.1" &&
+    !pool.options.ssl &&
+    /^nelyohealth_synthetic_[a-z0-9_]+$/.test(pool.options.database ?? "") &&
+    [undefined, "127.0.0.1", "::1"].includes(env.HOST) &&
+    tenantId &&
+    tenantPattern.test(tenantId) &&
+    tenantId !== env.NELYO_CLINICIAN_MFA_TENANT_ID &&
+    tenantId !== env.NELYO_LOCAL_OPERATOR_TENANT &&
+    raw &&
+    /^[0-9a-f]{64}$/i.test(raw) &&
+    ![
+      env.NELYO_CLINICIAN_MFA_KEY,
+      env.NELYO_PATIENT_MFA_KEY,
+      env.NELYO_LOCAL_OPERATOR_MFA_KEY
+    ].some((v) => v?.toLowerCase() === raw.toLowerCase());
+  return enabled ? { tenantId, key: Buffer.from(raw, "hex") } : null;
+}
+export function createLocalPharmacistMfaService(pool: Pool) {
+  return createStaffMfaService(pool, pharmacyMfaConfig(pool), "pharmacist");
+}
+export function createLocalPharmacyOperationsMfaService(pool: Pool) {
+  return createStaffMfaService(pool, pharmacyMfaConfig(pool), "pharmacy-operations");
+}
+export function createLocalPharmacyAdminMfaService(pool: Pool) {
+  return createStaffMfaService(pool, pharmacyMfaConfig(pool), "organization-admin");
+}
+
 function createStaffMfaService(
   pool: Pool,
   config: ReturnType<typeof clinicianMfaConfig>,
-  role: "clinician" | "platform-admin"
+  role: "clinician" | "platform-admin" | "pharmacist" | "organization-admin" | "pharmacy-operations"
 ) {
   const deps = {
     transaction: new PgTransactionAdapter(pool),
@@ -121,7 +164,7 @@ function createStaffMfaService(
   function command(action: string, accountId: string, tenantId: string) {
     const id = randomUUID();
     return {
-      name: `identity.${role === "clinician" ? "clinician" : "operator"}-mfa.${action}`,
+      name: `identity.${role === "clinician" ? "clinician" : role === "pharmacist" ? "pharmacist" : role === "organization-admin" ? "pharmacy-admin" : role === "pharmacy-operations" ? "pharmacy-operations" : "operator"}-mfa.${action}`,
       action,
       aggregateId: accountId,
       actor: {
@@ -140,7 +183,17 @@ function createStaffMfaService(
   return {
     enabled: config !== null,
     async start(email: string, password: string): Promise<string | null> {
-      if (!config || !email || email.length > 254 || !password || password.length > 128)
+      if (
+        !config ||
+        !email ||
+        email.length > 254 ||
+        !password ||
+        password.length > 128 ||
+        ((role === "pharmacist" ||
+          role === "organization-admin" ||
+          role === "pharmacy-operations") &&
+          !email.toLowerCase().endsWith("@example.invalid"))
+      )
         return null;
       const { tenantId, key } = config;
       const loaded = await withClient(async (db) => {

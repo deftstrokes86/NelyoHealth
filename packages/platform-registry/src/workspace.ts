@@ -142,7 +142,7 @@ export const WORKSPACES: readonly Workspace[] = [
     scopeType: "organization",
     label: "Pharmacy",
     description: "A dispensing organization workspace.",
-    personas: ["pharmacist", "organization-admin"],
+    personas: ["pharmacist", "pharmacy-operations", "organization-admin"],
     capabilities: [],
     features: ["pharmacy", "messaging"],
     lifecycle: {

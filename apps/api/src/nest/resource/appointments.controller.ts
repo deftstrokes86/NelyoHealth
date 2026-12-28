@@ -152,6 +152,8 @@ export class AppointmentsController {
         status: "booked"
       });
     }
+    if (outcome.status === "intake-review-required")
+      throw new ForbiddenException("intake-review-required");
     if (outcome.status === "identity-review-required")
       throw new ForbiddenException("identity-review-required");
     if (outcome.status === "slot-unavailable") {

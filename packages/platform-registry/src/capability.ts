@@ -225,6 +225,24 @@ export const CAPABILITIES: readonly Capability[] = [
     "organization",
     "Amend a clinical record entry."
   ),
+  capability(
+    "pharmacy-inventory",
+    "manage",
+    "administrative",
+    "administrative",
+    "organization",
+    "Maintain branch-scoped inventory and prices; never grants clinical authority.",
+    ["pharmacy"]
+  ),
+  capability(
+    "pharmacy-fulfilment",
+    "coordinate",
+    "administrative",
+    "administrative",
+    "organization",
+    "Coordinate an explicitly pharmacist-authorized order handoff; no prescribing or clinical approval.",
+    ["pharmacy"]
+  ),
   capability("prescription", "read", "clinical", "clinical", "care-circle", "View prescriptions."),
   capability(
     "prescription",

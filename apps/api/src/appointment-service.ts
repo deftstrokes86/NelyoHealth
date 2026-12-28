@@ -1,3 +1,4 @@
+import { localIntakeScope, intakeAllowsBooking } from "./local-synthetic/patient-intake-rules.js";
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import {
@@ -236,7 +237,8 @@ export type BookAppointmentOutcome =
   | { status: "denied"; decision: AuthorizationPolicyDecisionDraft }
   | { status: "slot-not-found" }
   | { status: "slot-unavailable" }
-  | { status: "identity-review-required" };
+  | { status: "identity-review-required" }
+  | { status: "intake-review-required" };
 
 /**
  * Book an appointment against an open slot. Authorization is decided BEFORE any
@@ -306,6 +308,26 @@ export async function bookAppointment(
       safeContext: input.safeContext
     },
     work: async (ctx): Promise<{ result: BookAppointmentOutcome; audit: CommandAuditOutcome }> => {
+      if (process.env.NELYO_LOCAL_PATIENT_INTAKE === "1" && input.actor.actorRole === "patient") {
+        const intakeScope = localIntakeScope(process.env, deps.pool.options);
+        if (
+          !intakeScope ||
+          !input.subjectPersonRef ||
+          input.subjectPersonRef !== input.access.patientId ||
+          slot.organizationRef !== intakeScope.tenant ||
+          !(await intakeAllowsBooking(
+            ctx.client,
+            input.actor.accountRef,
+            input.subjectPersonRef,
+            intakeScope.tenant,
+            true
+          ))
+        )
+          return {
+            result: { status: "intake-review-required" },
+            audit: { outcome: "noop", safeDetails: { reasonCode: "intake-review-required" } }
+          };
+      }
       if (
         (await localCareMembershipRequired(deps, ctx.client, slot.organizationRef)) &&
         !(await activeLocalClinician(ctx.client, slot.organizationRef, slot.clinicianRef))

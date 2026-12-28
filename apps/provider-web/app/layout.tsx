@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "@nelyohealth/ui-foundation/styles.css";
 import "./portal.css";
+import "./pharmacy-dashboard.css";
 
 export const metadata: Metadata = {
   title: "NelyoHealth Provider Web",

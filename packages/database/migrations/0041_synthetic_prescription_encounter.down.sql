@@ -1,0 +1,1 @@
+DROP INDEX nelyo_prescription.synthetic_prescription_encounter_sku_unique;

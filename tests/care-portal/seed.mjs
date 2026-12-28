@@ -77,6 +77,7 @@ try {
   const client = await pool.connect();
   let organization;
   let accounts;
+  let pharmacyFixture;
   try {
     await client.query("BEGIN");
     if (render) {
@@ -165,6 +166,155 @@ try {
       }
       accounts[name] = { email, personId: person.id, accountId: account.id, trustedDeviceId };
     }
+    if (local && process.env.NELYO_LOCAL_PHARMACY === "1") {
+      const raw = process.env.NELYO_LOCAL_PHARMACY_MFA_KEY ?? "";
+      if (!/^[0-9a-f]{64}$/i.test(raw)) throw new Error("Supply local isolated pharmacy MFA key");
+      const pharmacy = await createOrganization(client, {
+        legalName: "SYN-Pharmacy",
+        displayName: "SYN-Pharmacy",
+        organizationType: "pharmacy",
+        status: "active"
+      });
+      pharmacyFixture = { tenantId: pharmacy.id, lanes: {} };
+      for (const lane of process.env.NELYO_TEST_SINGLE_STORE === "1" ? ["desktop"] : lanes) {
+        const person = await createPerson(client, { displayName: "SYN-Pharmacist " + lane });
+        const email = "pharmacy-" + lane + "-" + runId + "@example.invalid";
+        const account = await createUserAccount(client, {
+          personId: person.id,
+          loginEmail: email,
+          status: "active"
+        });
+        await createPasswordCredential(client, {
+          userAccountId: account.id,
+          passwordHash: credential.hash,
+          algorithm: credential.algorithm
+        });
+        const membership = await createMembership(client, {
+          organizationId: pharmacy.id,
+          personId: person.id,
+          status: "active"
+        });
+        const branch = randomUUID();
+        await client.query(
+          "INSERT INTO nelyo_tenancy.facility(id,organization_id,display_name) VALUES($1,$2,'SYN-Private-Branch')",
+          [branch, pharmacy.id]
+        );
+        await assignRole(client, {
+          organizationId: pharmacy.id,
+          membershipId: membership.id,
+          roleCode: "pharmacist",
+          facilityId: branch
+        });
+        await client.query(
+          "INSERT INTO nelyo_marketplace.synthetic_pharmacy_branch(branch_id,pharmacy_org_id,care_tenant_id,provider_display_name,position,verified,pickup_enabled,delivery_enabled) VALUES($1,$2,$3,'SYN-Verified Pharmacy',ST_SetSRID(ST_MakePoint(0.02,0),4326)::geography,true,true,true)",
+          [branch, pharmacy.id, organization.id]
+        );
+        const seed = randomBytes(20);
+        await client.query(
+          "INSERT INTO nelyo_identity.clinician_totp(user_account_id,tenant_id,secret_box) VALUES($1,$2,$3)",
+          [
+            account.id,
+            pharmacy.id,
+            sealClinicianTotp(seed, Buffer.from(raw, "hex"), account.id, pharmacy.id)
+          ]
+        );
+        await client.query(
+          "INSERT INTO nelyo_marketplace.synthetic_pharmacy_staff_credential(pharmacy_org_id,account_id,status) VALUES($1,$2,'verified-fixture')",
+          [pharmacy.id, account.id]
+        );
+        pharmacyFixture.lanes[lane] = {
+          email,
+          seed: seed.toString("hex"),
+          branch,
+          accountId: account.id
+        };
+        const opsPerson = await createPerson(client, { displayName: "SYN-Operations " + lane });
+        const opsEmail = "pharmacy-operations-" + lane + "-" + runId + "@example.invalid";
+        const opsAccount = await createUserAccount(client, {
+          personId: opsPerson.id,
+          loginEmail: opsEmail,
+          status: "active"
+        });
+        await createPasswordCredential(client, {
+          userAccountId: opsAccount.id,
+          passwordHash: credential.hash,
+          algorithm: credential.algorithm
+        });
+        const opsMembership = await createMembership(client, {
+          organizationId: pharmacy.id,
+          personId: opsPerson.id,
+          status: "active"
+        });
+        await assignRole(client, {
+          organizationId: pharmacy.id,
+          membershipId: opsMembership.id,
+          roleCode: "pharmacy-operations",
+          facilityId: branch
+        });
+        await client.query(
+          "INSERT INTO nelyo_marketplace.synthetic_pharmacy_staff_credential(pharmacy_org_id,account_id,status,staff_kind) VALUES($1,$2,'verified-fixture','pharmacy-operations')",
+          [pharmacy.id, opsAccount.id]
+        );
+        const opsSeed = randomBytes(20);
+        await client.query(
+          "INSERT INTO nelyo_identity.clinician_totp(user_account_id,tenant_id,secret_box) VALUES($1,$2,$3)",
+          [
+            opsAccount.id,
+            pharmacy.id,
+            sealClinicianTotp(opsSeed, Buffer.from(raw, "hex"), opsAccount.id, pharmacy.id)
+          ]
+        );
+        pharmacyFixture.lanes[lane].operations = {
+          email: opsEmail,
+          seed: opsSeed.toString("hex"),
+          accountId: opsAccount.id
+        };
+        opsSeed.fill(0);
+        seed.fill(0);
+      }
+      for (const kind of ["owner", "replacement"]) {
+        const person = await createPerson(client, { displayName: "SYN-" + kind }),
+          email = "pharmacy-" + kind + "-" + runId + "@example.invalid";
+        const account = await createUserAccount(client, {
+          personId: person.id,
+          loginEmail: email,
+          status: "active"
+        });
+        await createPasswordCredential(client, {
+          userAccountId: account.id,
+          passwordHash: credential.hash,
+          algorithm: credential.algorithm
+        });
+        const seed = randomBytes(20);
+        await client.query(
+          "INSERT INTO nelyo_identity.clinician_totp(user_account_id,tenant_id,secret_box) VALUES($1,$2,$3)",
+          [
+            account.id,
+            pharmacy.id,
+            sealClinicianTotp(seed, Buffer.from(raw, "hex"), account.id, pharmacy.id)
+          ]
+        );
+        if (kind === "owner") {
+          const membership = await createMembership(client, {
+            organizationId: pharmacy.id,
+            personId: person.id,
+            status: "active"
+          });
+          await assignRole(client, {
+            organizationId: pharmacy.id,
+            membershipId: membership.id,
+            roleCode: "organization-admin"
+          });
+        } else {
+          await client.query(
+            "INSERT INTO nelyo_marketplace.synthetic_pharmacy_staff_credential(pharmacy_org_id,account_id,status) VALUES($1,$2,'verified-fixture')",
+            [pharmacy.id, account.id]
+          );
+        }
+        pharmacyFixture[kind] = { email, seed: seed.toString("hex"), accountId: account.id };
+        seed.fill(0);
+      }
+    }
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -243,6 +393,7 @@ try {
       ),
       password,
       totpSeeds,
+      ...(pharmacyFixture ? { pharmacyFixture } : {}),
       slots
     }),
     { flag: "wx", mode: 0o600 }

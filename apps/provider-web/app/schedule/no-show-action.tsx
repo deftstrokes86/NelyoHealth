@@ -1,8 +1,14 @@
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+// Server-rendered controls must not accept clicks before React attaches handlers.
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
 export function NoShowAction({ appointmentId }: { appointmentId: string }) {
   const router = useRouter();
+  const ready = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const [confirm, setConfirm] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -44,12 +50,12 @@ export function NoShowAction({ appointmentId }: { appointmentId: string }) {
           <button
             className="nh-button nh-button--secondary"
             type="button"
-            disabled={busy}
+            disabled={!ready || busy}
             onClick={() => void submit()}
           >
             Confirm no-show
           </button>
-          <button type="button" disabled={busy} onClick={() => setConfirm(false)}>
+          <button type="button" disabled={!ready || busy} onClick={() => setConfirm(false)}>
             Keep booking
           </button>
         </>
@@ -57,7 +63,7 @@ export function NoShowAction({ appointmentId }: { appointmentId: string }) {
         <button
           className="nh-button nh-button--secondary"
           type="button"
-          disabled={busy}
+          disabled={!ready || busy}
           onClick={() => setConfirm(true)}
         >
           Mark no-show

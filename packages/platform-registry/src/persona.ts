@@ -278,6 +278,22 @@ export const PERSONAS: readonly Persona[] = [
     behavior: { communicationStyle: "clinical", notificationStrategy: "balanced" }
   }),
   personaSchema.parse({
+    id: "pharmacy-operations",
+    label: "Pharmacy operations staff",
+    description:
+      "Branch-scoped commercial inventory and order coordination; no clinical prescribing or dispensing authority.",
+    appliesToWorkspaceKinds: ["organization"],
+    capabilities: ["pharmacy-inventory.manage", "pharmacy-fulfilment.coordinate"],
+    defaultDashboards: ["pharmacy-operations-home"],
+    navigation: ["org-home"],
+    onboardingFlows: ["pharmacy-onboarding"],
+    homepageComposition: [],
+    searchScopes: [],
+    reports: [],
+    interactionPatterns: { density: "compact", primaryActions: [] },
+    behavior: { communicationStyle: "concise", notificationStrategy: "balanced" }
+  }),
+  personaSchema.parse({
     id: "lab-technician",
     label: "Laboratory technician",
     description: "A diagnostics provider within a laboratory organization.",

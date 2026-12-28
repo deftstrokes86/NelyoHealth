@@ -137,6 +137,17 @@ export default async function AppointmentsPage(): Promise<React.JSX.Element> {
               }))}
             />
           </>
+        ) : slots.status === "intake-required" ? (
+          <div>
+            <p>
+              Complete your local profile and intake, then await assigned clinician review before
+              routine booking.
+            </p>
+            <Link href="/care-intake">Open profile and intake</Link>
+            <p>
+              <Link href="/emergency">Emergency guidance is always available</Link>.
+            </p>
+          </div>
         ) : slots.status === "restricted" ? (
           process.env.NELYO_DEPLOYMENT_ENV === "local" &&
           process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" &&

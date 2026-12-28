@@ -25,7 +25,13 @@ export NELYO_LOCAL_CARE_FIXTURE_FILE="$fixture_dir/fixture.json"
 # Disable real mail, including on machines with inherited env configuration.
 unset NELYO_AUTH_MAIL_ENDPOINT NELYO_AUTH_MAIL_BEARER NELYO_PATIENT_EMAIL_ORIGIN
 pnpm db:migrate
+if [[ "${NELYO_LOCAL_PHARMACY:-0}" == 1 ]]; then
+  export NELYO_LOCAL_PHARMACY_MFA_KEY="$(openssl rand -hex 32)"
+fi
 NELYO_LOCAL_CARE_JOURNEY_TENANT="$(node tests/care-portal/seed.mjs)"
+if [[ "${NELYO_LOCAL_PHARMACY:-0}" == 1 ]]; then
+  export NELYO_LOCAL_PHARMACY_TENANT="$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(process.env.NELYO_LOCAL_CARE_FIXTURE_FILE,"utf8")).pharmacyFixture.tenantId)')"
+fi
 export NELYO_LOCAL_CARE_JOURNEY_TENANT
 if [[ "${NELYO_CLINICIAN_MFA_ENABLED:-}" == 1 ]]; then
   export NELYO_CLINICIAN_MFA_TENANT_ID="$NELYO_LOCAL_CARE_JOURNEY_TENANT"

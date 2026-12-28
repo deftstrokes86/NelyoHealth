@@ -1,3 +1,6 @@
+import { PharmacyOperationsMfaController } from "./pharmacy-operations-mfa.controller.js";
+import { PharmacyAdminMfaController } from "./pharmacy-admin-mfa.controller.js";
+import { PharmacistMfaController } from "./pharmacist-mfa.controller.js";
 import { Inject, Module, type OnModuleDestroy } from "@nestjs/common";
 import type { Pool } from "pg";
 import { createDatabasePool } from "@nelyohealth/database";
@@ -40,7 +43,10 @@ import {
     AccountOnboardingController,
     ClinicianMfaController,
     PatientMfaController,
-    OperatorMfaController
+    OperatorMfaController,
+    PharmacistMfaController,
+    PharmacyAdminMfaController,
+    PharmacyOperationsMfaController
   ],
   providers: [
     { provide: DATABASE_POOL, useFactory: (): Pool => createDatabasePool() },

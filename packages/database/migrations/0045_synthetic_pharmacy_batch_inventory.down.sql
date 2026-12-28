@@ -1,0 +1,7 @@
+DROP TABLE nelyo_marketplace.synthetic_stocktake;
+DROP TABLE nelyo_marketplace.synthetic_stock_transfer;
+DROP TABLE nelyo_marketplace.synthetic_batch_movement;
+DROP TABLE nelyo_marketplace.synthetic_hold_batch;
+DROP TABLE nelyo_marketplace.synthetic_inventory_batch;
+DROP TABLE nelyo_marketplace.synthetic_supplier;
+ALTER TABLE nelyo_marketplace.synthetic_inventory DROP COLUMN reorder_point;

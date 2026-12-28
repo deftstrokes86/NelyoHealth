@@ -315,6 +315,35 @@ export const DASHBOARDS: readonly Dashboard[] = [
     ]
   }),
   dashboardSchema.parse({
+    id: "pharmacy-operations-home",
+    label: "Pharmacy operations",
+    description: "Non-clinical branch stock and approved fulfilment.",
+    appliesToWorkspaceKinds: ["organization"],
+    layout: "columns",
+    widgets: [
+      {
+        id: "branch-stock",
+        kind: "list",
+        title: "Branch inventory",
+        description: "Stock and price management.",
+        requiresCapability: "pharmacy-inventory.manage",
+        requiresFeature: "pharmacy",
+        size: "large",
+        order: 10
+      },
+      {
+        id: "approved-fulfilment",
+        kind: "list",
+        title: "Authorized fulfilment",
+        description: "Pharmacist-authorized preparation and handoff only.",
+        requiresCapability: "pharmacy-fulfilment.coordinate",
+        requiresFeature: "pharmacy",
+        size: "large",
+        order: 20
+      }
+    ]
+  }),
+  dashboardSchema.parse({
     id: "laboratory-home",
     label: "Laboratory",
     description: "The laboratory working dashboard.",

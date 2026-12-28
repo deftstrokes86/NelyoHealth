@@ -1,0 +1,3 @@
+DROP TABLE nelyo_marketplace.synthetic_pharmacy_staff_event;
+ALTER TABLE nelyo_marketplace.synthetic_pharmacy_order DROP COLUMN assigned_pharmacist_id;
+DROP TABLE nelyo_marketplace.synthetic_pharmacy_staff_credential;

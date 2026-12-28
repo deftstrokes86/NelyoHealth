@@ -1,3 +1,4 @@
+import { PrescriptionAction } from "./prescription-action";
 import { LocalVideoPanel } from "@nelyohealth/ui-foundation";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -61,6 +62,9 @@ export default async function ClinicianSchedulePage() {
           <p className="provider-eyebrow">NelyoHealth · Clinician portal</p>
           <h1>Clinician schedule</h1>
           <p>Only appointments assigned to you appear here. All times are WAT.</p>
+          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+            process.env.NELYO_LOCAL_PATIENT_INTAKE === "1" &&
+            !process.env.RENDER && <Link href="/intake-review">Synthetic intake review</Link>}
           {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
             process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" &&
             !process.env.RENDER && <Link href="/identity-review">Synthetic identity review</Link>}
@@ -129,6 +133,10 @@ export default async function ClinicianSchedulePage() {
                       canComplete && (
                         <LocalVideoPanel appointmentId={row.appointmentId} side="clinician" />
                       )}
+                    {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+                      process.env.NELYO_LOCAL_PHARMACY === "1" &&
+                      !process.env.RENDER &&
+                      canComplete && <PrescriptionAction appointmentId={row.appointmentId} />}
                     <VisitActions
                       appointmentId={row.appointmentId}
                       canStart={canStart}

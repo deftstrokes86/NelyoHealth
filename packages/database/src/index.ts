@@ -460,3 +460,5 @@ export {
   runLocalSyntheticNotificationSweep,
   type LocalNotificationSweepResult
 } from "./local-synthetic-notifications.js";
+
+export * from "./pharmacy-batch-repository.js";

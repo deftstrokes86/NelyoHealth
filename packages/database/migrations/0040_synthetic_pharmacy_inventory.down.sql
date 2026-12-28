@@ -1,0 +1,5 @@
+DROP TABLE nelyo_marketplace.synthetic_stock_event;
+DROP TABLE nelyo_marketplace.synthetic_stock_hold;
+DROP TABLE nelyo_marketplace.synthetic_pharmacy_quote;
+DROP TABLE nelyo_marketplace.synthetic_inventory;
+DROP TABLE nelyo_marketplace.synthetic_pharmacy_branch;

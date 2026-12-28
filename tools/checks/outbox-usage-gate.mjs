@@ -19,6 +19,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 
 const root = process.cwd();
 const enforce = process.argv.includes("--enforce");
@@ -37,6 +38,42 @@ const EXEMPT_PATH_FRAGMENTS = [
 ];
 
 const OUTBOX_MARKERS = ["runTransactionalWorkWithOutbox", "TransactionalOutboxPort"];
+// The canonical M3.1 command wrapper delegates to runTransactionalWorkWithOutbox.
+// Recognize an actual imported call, including explicit generic arguments,
+// rather than a comment or bare import.
+function usesCanonicalCommand(file, source) {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  const imported = new Set();
+  for (const node of tree.statements) {
+    if (
+      !ts.isImportDeclaration(node) ||
+      !ts.isStringLiteral(node.moduleSpecifier) ||
+      node.moduleSpecifier.text !== "@nelyohealth/database"
+    )
+      continue;
+    const bindings = node.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const element of bindings.elements) {
+      if (
+        (element.propertyName ?? element.name).text === "runTransactionalCommand" &&
+        !element.isTypeOnly
+      )
+        imported.add(element.name.text);
+    }
+  }
+  let found = false;
+  function visit(node) {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      imported.has(node.expression.text)
+    )
+      found = true;
+    if (!found) ts.forEachChild(node, visit);
+  }
+  visit(tree);
+  return found;
+}
 
 const SQL_WRITE_PATTERN =
   /\b(INSERT\s+INTO|UPDATE\s+[A-Za-z_."][\w."]*\s+SET|DELETE\s+FROM|TRUNCATE\s+TABLE)\b/i;
@@ -71,7 +108,9 @@ for (const scanRoot of SCAN_ROOTS) {
     scanned += 1;
     const source = fs.readFileSync(file, "utf8");
     if (!SQL_WRITE_PATTERN.test(source)) continue;
-    const usesOutbox = OUTBOX_MARKERS.some((marker) => source.includes(marker));
+    const usesOutbox =
+      OUTBOX_MARKERS.some((marker) => source.includes(marker)) ||
+      usesCanonicalCommand(file, source);
     if (!usesOutbox) {
       const lines = source.split("\n");
       const hits = [];
