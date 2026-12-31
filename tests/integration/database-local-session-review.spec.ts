@@ -9,7 +9,10 @@ import {
   createSession,
   registerDevice,
   getSessionById,
-  getDeviceById
+  getDeviceById,
+  createOrganization,
+  createMembership,
+  assignRole
 } from "../../packages/database/src/index.js";
 import { createLocalSessionReviewService } from "../../apps/api/src/local-synthetic/session-review-service.js";
 const enabled =
@@ -21,6 +24,109 @@ const enabled =
 describe.skipIf(!enabled)("synthetic self-service session and device review", () => {
   const pool = createDatabasePool();
   afterAll(() => pool.end());
+  it("lists and revokes another owned session or device for an elevated current staff membership only", async () => {
+    const person = await createPerson(pool, { displayName: "Synthetic professional session" });
+    const account = await createUserAccount(pool, {
+      personId: person.id,
+      loginEmail: randomUUID() + "@example.invalid",
+      status: "active"
+    });
+    const org = await createOrganization(pool, {
+      legalName: "Synthetic session org",
+      displayName: "Synthetic session org",
+      status: "active",
+      organizationType: "hospital"
+    });
+    const membership = await createMembership(pool, {
+      organizationId: org.id,
+      personId: person.id,
+      status: "active"
+    });
+    const role = await assignRole(pool, {
+      organizationId: org.id,
+      membershipId: membership.id,
+      roleCode: "clinician"
+    });
+    const expiresAtIso = new Date(Date.now() + 3600000).toISOString();
+    const current = await createSession(pool, {
+      userAccountId: account.id,
+      activeTenantId: org.id,
+      authLevel: "elevated",
+      expiresAtIso
+    });
+    const other = await createSession(pool, {
+      userAccountId: account.id,
+      activeTenantId: org.id,
+      authLevel: "elevated",
+      expiresAtIso
+    });
+    const device = await registerDevice(pool, {
+      userAccountId: account.id,
+      displayName: "Synthetic staff device",
+      trusted: true
+    });
+    const linked = await createSession(pool, {
+      userAccountId: account.id,
+      activeTenantId: org.id,
+      authLevel: "elevated",
+      expiresAtIso,
+      trustedDeviceId: device.id
+    });
+    const scope = {
+      accountId: account.id,
+      sessionId: current.id,
+      staff: { tenantId: org.id, role: "clinician" }
+    };
+    const key = randomBytes(32).toString("hex");
+    const env = {
+      NELYO_DEPLOYMENT_ENV: "local",
+      NELYO_LOCAL_SESSION_REVIEW: "1",
+      NELYO_SESSION_REVIEW_KEY: key
+    };
+    const svc = createLocalSessionReviewService(pool, env);
+    expect(
+      await createLocalSessionReviewService(pool, {
+        ...env,
+        NELYO_LOCAL_OPERATOR_MFA_KEY: key
+      }).list(scope)
+    ).toBeNull();
+    expect(await svc.list({ accountId: account.id, sessionId: current.id })).toBeNull();
+    expect(
+      await svc.list({ ...scope, staff: { tenantId: randomUUID(), role: "clinician" } })
+    ).toBeNull();
+    const review = await svc.list(scope);
+    expect(review?.canRemove).toBe(true);
+    expect(review?.sessions).toHaveLength(3);
+    expect(review?.devices).toHaveLength(1);
+    for (const secret of [current.id, other.id, linked.id, device.id])
+      expect(JSON.stringify(review)).not.toContain(secret);
+    const currentRef = review!.sessions.find((s) => s.current)!.ref;
+    const otherRef = review!.sessions.find((s) => !s.current && !s.deviceLabel)!.ref;
+    expect(
+      await svc.remove(scope, { kind: "session", ref: currentRef, idempotencyKey: randomUUID() })
+    ).toEqual({ status: "denied" });
+    expect(
+      await svc.remove(scope, { kind: "session", ref: otherRef, idempotencyKey: randomUUID() })
+    ).toEqual({ status: "removed" });
+    expect((await getSessionById(pool, other.id))?.status).toBe("revoked");
+    expect(
+      await svc.remove(scope, {
+        kind: "device",
+        ref: review!.devices[0].ref,
+        idempotencyKey: randomUUID()
+      })
+    ).toEqual({ status: "removed" });
+    expect((await getDeviceById(pool, device.id))?.trusted).toBe(false);
+    expect((await getSessionById(pool, linked.id))?.status).toBe("revoked");
+    expect((await getSessionById(pool, current.id))?.status).toBe("active");
+    await pool.query("UPDATE nelyo_tenancy.role_assignment SET status='revoked' WHERE id=$1", [
+      role.id
+    ]);
+    expect(await svc.list(scope)).toBeNull();
+    expect(
+      await svc.remove(scope, { kind: "session", ref: currentRef, idempotencyKey: randomUUID() })
+    ).toEqual({ status: "denied" });
+  });
   it("uses opaque references, protects elevated actions and safely removes only another owned session or linked trusted device", async () => {
     const c = await pool.connect();
     try {

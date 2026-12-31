@@ -2,10 +2,16 @@ import { NextResponse, type NextRequest } from "next/server";
 const response = (status: number, body: unknown) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 async function relay(req: NextRequest, method: "GET" | "POST") {
+  const view = req.nextUrl.searchParams.get("view") ?? "preferences";
+  if (!["preferences", "security"].includes(view)) return response(400, { data: null });
+  const security = view === "security";
+  const path = security
+    ? "/api/session/review" + (method === "POST" ? "/remove" : "")
+    : "/api/session/local-account-settings";
   if (
     process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
     process.env.RENDER ||
-    process.env.NELYO_LOCAL_ACCOUNT_SETTINGS !== "1" ||
+    process.env[security ? "NELYO_LOCAL_SESSION_REVIEW" : "NELYO_LOCAL_ACCOUNT_SETTINGS"] !== "1" ||
     process.env.NELYO_LOCAL_OPERATOR_MFA !== "1"
   )
     return response(404, { data: null });
@@ -29,7 +35,7 @@ async function relay(req: NextRequest, method: "GET" | "POST") {
       return response(503, { data: null });
     const body = method === "POST" ? await req.json().catch(() => null) : undefined;
     if (method === "POST" && !body) return response(400, { data: null });
-    const result = await fetch(new URL("/api/session/local-account-settings", base), {
+    const result = await fetch(new URL(path, base), {
       method,
       headers: {
         "x-nelyo-session": token,

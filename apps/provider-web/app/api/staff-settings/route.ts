@@ -14,10 +14,16 @@ const sessions: Record<string, string> = {
   labManagement: "__Host-nelyo_diagnostic_management_session"
 };
 async function relay(req: NextRequest, method: "GET" | "POST") {
+  const view = req.nextUrl.searchParams.get("view") ?? "preferences";
+  if (!["preferences", "security"].includes(view)) return portalResponse(400, { data: null });
+  const security = view === "security";
+  const path = security
+    ? "/api/session/review" + (method === "POST" ? "/remove" : "")
+    : "/api/session/local-account-settings";
   if (
     process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
     process.env.RENDER ||
-    process.env.NELYO_LOCAL_ACCOUNT_SETTINGS !== "1"
+    process.env[security ? "NELYO_LOCAL_SESSION_REVIEW" : "NELYO_LOCAL_ACCOUNT_SETTINGS"] !== "1"
   )
     return portalResponse(404, { data: null });
   const role = req.nextUrl.searchParams.get("workspace") ?? "";
@@ -28,7 +34,7 @@ async function relay(req: NextRequest, method: "GET" | "POST") {
   try {
     const body = method === "POST" ? await req.json().catch(() => null) : undefined;
     if (method === "POST" && !body) return portalResponse(400, { data: null });
-    const result = await providerApi("/api/session/local-account-settings", token, {
+    const result = await providerApi(path, token, {
       method,
       body
     });

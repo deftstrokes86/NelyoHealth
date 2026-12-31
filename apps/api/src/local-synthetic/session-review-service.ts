@@ -8,9 +8,10 @@ import {
   runTransactionalCommand,
   revokeOwnedSession
 } from "@nelyohealth/database";
+import { currentAccountSettings } from "./account-settings-service.js";
 import { localUuid } from "./synthetic-identity-rules.js";
 
-type Scope = { accountId: string; sessionId: string };
+type Scope = { accountId: string; sessionId: string; staff?: { tenantId: string; role: string } };
 type Command = { kind: "session" | "device"; ref: string; idempotencyKey: string };
 type SessionRow = {
   id: string;
@@ -25,6 +26,14 @@ type DeviceRow = { id: string; display_name: string; trusted: boolean; last_seen
 type DB = Pick<Pool | PoolClient, "query">;
 const opaque = /^[0-9a-f]{64}$/;
 async function current(db: DB, scope: Scope, lock = false) {
+  if (scope.staff) {
+    if (!(await currentAccountSettings(db, scope, lock))) return null;
+    const state = await db.query<Current>(
+      "SELECT auth_level,trusted_device_id FROM nelyo_identity.session WHERE id=$1 AND user_account_id=$2 AND active_tenant_id=$3 AND auth_level='elevated' AND status='active' AND expires_at>NOW()",
+      [scope.sessionId, scope.accountId, scope.staff.tenantId]
+    );
+    return state.rows[0] ?? null;
+  }
   const result = await db.query<Current>(
     `SELECT s.auth_level,s.trusted_device_id FROM nelyo_identity.session s JOIN nelyo_identity.user_account a ON a.id=s.user_account_id
    WHERE s.id=$1 AND s.user_account_id=$2 AND s.status='active' AND s.expires_at>NOW()
@@ -62,7 +71,12 @@ export function createLocalSessionReviewService(
     /^nelyohealth_synthetic_[a-z0-9_]+$/.test(pool.options.database ?? "") &&
     /^[0-9a-fA-F]{64}$/.test(env.NELYO_SESSION_REVIEW_KEY ?? "") &&
     env.NELYO_SESSION_REVIEW_KEY?.toLowerCase() !== env.NELYO_PATIENT_MFA_KEY?.toLowerCase() &&
-    env.NELYO_SESSION_REVIEW_KEY?.toLowerCase() !== env.NELYO_CLINICIAN_MFA_KEY?.toLowerCase();
+    ![
+      "NELYO_CLINICIAN_MFA_KEY",
+      "NELYO_LOCAL_OPERATOR_MFA_KEY",
+      "NELYO_LOCAL_PHARMACY_MFA_KEY",
+      "NELYO_LOCAL_LABORATORY_MFA_KEY"
+    ].some((k) => env.NELYO_SESSION_REVIEW_KEY?.toLowerCase() === env[k]?.toLowerCase());
   const valid = (s: Scope) => localUuid.test(s.accountId) && localUuid.test(s.sessionId);
   const ref = (kind: "session" | "device", accountId: string, id: string) =>
     createHmac("sha256", Buffer.from(env.NELYO_SESSION_REVIEW_KEY!, "hex"))
@@ -122,9 +136,9 @@ export function createLocalSessionReviewService(
           action: "remove",
           actor: {
             accountRef: scope.accountId,
-            personaKind: "personal",
-            actorRole: "patient",
-            tenantRef: null
+            personaKind: scope.staff ? "staff" : "personal",
+            actorRole: scope.staff?.role ?? "patient",
+            tenantRef: scope.staff?.tenantId ?? null
           },
           safeContext: {
             requestId,
@@ -140,8 +154,8 @@ export function createLocalSessionReviewService(
           });
           // Account lock serializes with authentication/session data changes before session/device locks.
           const owned = await client.query(
-            "SELECT id FROM nelyo_identity.user_account WHERE id=$1 AND status='active' AND patient_self_service=TRUE FOR UPDATE",
-            [scope.accountId]
+            "SELECT id FROM nelyo_identity.user_account WHERE id=$1 AND status='active' AND ($2::boolean OR patient_self_service=TRUE) FOR UPDATE",
+            [scope.accountId, !!scope.staff]
           );
           if (!owned.rowCount) return deny("account-unavailable");
           const state = await current(client, scope, true);

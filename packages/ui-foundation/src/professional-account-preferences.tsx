@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalSessionReview } from "./professional-session-review.js";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Preferences = {
@@ -177,6 +178,13 @@ export function ProfessionalAccountPreferences({ endpoint }: { endpoint: string 
             </div>
           </fieldset>
         </form>
+        <ProfessionalSessionReview
+          endpoint={
+            endpoint === "/api/local-account-settings"
+              ? "/api/session-review"
+              : endpoint + (endpoint.includes("?") ? "&" : "?") + "view=security"
+          }
+        />
         <p role="status">
           {notice || (changed ? "Unsaved changes" : "All preferences are up to date.")}
         </p>

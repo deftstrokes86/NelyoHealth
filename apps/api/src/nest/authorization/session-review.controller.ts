@@ -21,7 +21,16 @@ import type { AuthenticatedRequest } from "./authorization.guard.js";
 import { DATABASE_POOL } from "./authorization-tokens.js";
 function scope(request: AuthenticatedRequest) {
   const c = request.actingContext!;
-  return { accountId: c.identity.accountId, sessionId: c.sessionId };
+  const own = { accountId: c.identity.accountId, sessionId: c.sessionId };
+  if (
+    c.workspace === "organization" &&
+    c.activeTenantValid &&
+    c.activeTenantId &&
+    c.authLevel === "elevated"
+  ) {
+    return { ...own, staff: { tenantId: c.activeTenantId, role: c.persona.actorRole } };
+  }
+  return own;
 }
 function envelope(request: AuthenticatedRequest, data: unknown, action: string) {
   return {

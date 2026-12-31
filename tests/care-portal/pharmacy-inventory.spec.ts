@@ -2,7 +2,13 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { createDatabasePool } from "../../packages/database/src/index.js";
+import {
+  createDatabasePool,
+  createSession,
+  registerDevice,
+  getSessionById,
+  getDeviceById
+} from "../../packages/database/src/index.js";
 test("patient pharmacy search and reservation through actual portal, pharmacist inventory through authenticated API", async ({
   page
 }, { project }) => {
@@ -150,6 +156,77 @@ test("patient pharmacy search and reservation through actual portal, pharmacist 
           .include(".nh-staff-preferences")
           .analyze();
         expect(audit.violations.map((v) => v.id)).toEqual([]);
+      }
+      if (process.env.NELYO_LOCAL_SESSION_REVIEW === "1") {
+        const account = (
+          await pool.query("SELECT id FROM nelyo_identity.user_account WHERE login_email=$1", [
+            login.email
+          ])
+        ).rows[0].id;
+        const actualSession = ownCookie!.value;
+        const device = await registerDevice(pool, {
+          userAccountId: account,
+          displayName: "Synthetic staff review device",
+          trusted: true
+        });
+        const other = await createSession(pool, {
+          userAccountId: account,
+          activeTenantId: fixture.pharmacyFixture.tenantId,
+          expiresAtIso: new Date(Date.now() + 3600000).toISOString(),
+          authLevel: "elevated"
+        });
+        const linked = await createSession(pool, {
+          userAccountId: account,
+          activeTenantId: fixture.pharmacyFixture.tenantId,
+          expiresAtIso: new Date(Date.now() + 3600000).toISOString(),
+          authLevel: "elevated",
+          trustedDeviceId: device.id
+        });
+        await settings.getByText("Sessions and devices", { exact: true }).click();
+        const security = settings.locator(".nh-staff-security");
+        await security.getByRole("button", { name: "Refresh security review" }).click();
+        await expect(
+          security
+            .getByRole("region", { name: "Active sessions" })
+            .getByText("Other session", { exact: false })
+        ).toHaveCount(2);
+        await security
+          .getByRole("region", { name: "Active sessions" })
+          .getByRole("listitem")
+          .filter({ hasText: "Sign-in without a registered device" })
+          .filter({ hasText: "Other session" })
+          .getByRole("button", { name: "Sign out session", exact: true })
+          .click();
+        await expect(security.getByRole("dialog")).toBeVisible();
+        const securityAudit = await new AxeBuilder({ page: pharmacist })
+          .include(".nh-staff-security__dialog")
+          .analyze();
+        expect(securityAudit.violations.map((v) => v.id)).toEqual([]);
+        await security.getByRole("button", { name: "Keep it", exact: true }).click();
+        expect((await getSessionById(pool, other.id))?.status).toBe("active");
+        expect((await getSessionById(pool, linked.id))?.status).toBe("active");
+        await security
+          .getByRole("region", { name: "Active sessions" })
+          .getByRole("listitem")
+          .filter({ hasText: "Sign-in without a registered device" })
+          .filter({ hasText: "Other session" })
+          .getByRole("button", { name: "Sign out session", exact: true })
+          .click();
+        await security.getByRole("button", { name: "Confirm sign out", exact: true }).click();
+        await expect(security.getByText("The other session has been signed out.")).toBeVisible();
+        await security
+          .getByRole("region", { name: "Registered devices" })
+          .getByRole("button", { name: "Remove trust" })
+          .click();
+        await security.getByRole("button", { name: "Confirm removal", exact: true }).click();
+        await expect(
+          security.getByText("Device trust removed and linked sessions signed out.")
+        ).toBeVisible();
+        expect((await getDeviceById(pool, device.id))?.trusted).toBe(false);
+        expect((await getSessionById(pool, linked.id))?.status).toBe("revoked");
+        expect((await getSessionById(pool, actualSession))?.status).toBe("active");
+        await expect(security.getByText("This session", { exact: false })).toBeVisible();
+        await settings.getByText("Sessions and devices", { exact: true }).click();
       }
       await settings.getByLabel("Preferred display name").fill("Discard me");
       await settings.getByRole("button", { name: "Discard changes" }).click();

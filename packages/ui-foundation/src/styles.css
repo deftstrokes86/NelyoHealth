@@ -4024,3 +4024,42 @@ html[data-nh-staff-motion="true"] body *::after {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+.nh-staff-security {
+  margin-block: 1rem;
+  min-width: 0;
+  border-top: 1px solid var(--nh-color-border);
+  padding-block: 0.75rem;
+}
+.nh-staff-security ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.nh-staff-security li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border: 1px solid var(--nh-color-border);
+  border-radius: var(--nh-radius-md);
+  padding: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.nh-staff-security li div {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.nh-staff-security li p {
+  margin-block: 0.25rem;
+}
+.nh-staff-security__dialog {
+  max-width: min(34rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--nh-color-border);
+  border-radius: var(--nh-radius-md);
+  background: var(--nh-color-surface-raised);
+  color: var(--nh-color-text);
+}

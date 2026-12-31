@@ -424,6 +424,14 @@ try {
       await settings.getByLabel("Preferred communication language").inputValue(),
       "Hausa"
     );
+    if (process.env.NELYO_LOCAL_SESSION_REVIEW === "1") {
+      await settings.getByText("Sessions and devices", { exact: true }).click();
+      await settings
+        .locator(".nh-staff-security")
+        .getByText("This session", { exact: false })
+        .waitFor();
+      await settings.getByText("Sessions and devices", { exact: true }).click();
+    }
     await page.getByText("Account preferences", { exact: true }).click();
   }
 
