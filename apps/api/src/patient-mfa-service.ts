@@ -1,6 +1,11 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import type { ClientBase, Pool } from "pg";
 import {
+  ExternalCallPolicy,
+  PgAuditSink,
+  PgOutboxStore,
+  PgTransactionAdapter,
+  runTransactionalCommand,
   countRecentAuthenticationFailures,
   getPasswordCredentialByUserAccountId,
   lockAccountForPasswordSession,
@@ -116,14 +121,21 @@ export function createPatientMfaService(pool: Pool) {
     !pool.options.ssl &&
     /^nelyohealth_synthetic_[a-z0-9_]+$/.test(pool.options.database ?? "");
 
+  const transaction = new PgTransactionAdapter(pool);
+  const outbox = new PgOutboxStore<Record<string, unknown>>(pool);
+  const auditSink = new PgAuditSink();
+  const externalCallPolicy = new ExternalCallPolicy();
+
   async function withAccount<T>(
     context: ActingContext,
     password: string,
+    action: "start" | "confirm" | "disable",
     work: (client: ClientBase, key: Buffer, id: string, hash: string) => Promise<T>
   ): Promise<T | null> {
     const key = localScope ? configKey() : null;
     if (
       !key ||
+      context.sessionStatus !== "active" ||
       context.workspace !== "personal" ||
       context.persona.actorRole !== "patient" ||
       !password ||
@@ -131,20 +143,41 @@ export function createPatientMfaService(pool: Pool) {
     )
       return null;
     const id = context.identity.accountId;
-    const client = await pool.connect();
-    try {
-      const credential = await getPasswordCredentialByUserAccountId(client, id);
-      if (!credential) return null;
-      const valid = await verifyPassword(password, {
-        hash: credential.passwordHash,
-        algorithm: credential.algorithm
-      });
-      await client.query("BEGIN");
+    const credential = await pool.connect().then(async (client) => {
       try {
-        if (!(await lockAccountForPasswordSession(client, id, credential.passwordHash))) {
-          await client.query("ROLLBACK");
-          return null;
+        return await getPasswordCredentialByUserAccountId(client, id);
+      } finally {
+        client.release();
+      }
+    });
+    if (!credential) return null;
+    // Slow password hashing occurs before the transaction. The current hash is rechecked under the account lock.
+    const valid = await verifyPassword(password, {
+      hash: credential.passwordHash,
+      algorithm: credential.algorithm
+    });
+    const requestId = randomUUID();
+    const { result } = await runTransactionalCommand({
+      transaction,
+      outbox,
+      auditSink,
+      externalCallPolicy,
+      command: {
+        name: "identity.patient-mfa." + action,
+        action,
+        aggregateId: id,
+        actor: { accountRef: id, personaKind: "personal", actorRole: "patient", tenantRef: null },
+        safeContext: {
+          requestId,
+          correlationId: requestId,
+          idempotencyKey: requestId,
+          operationTag: "identity.patient-mfa." + action
         }
+      },
+      work: async ({ client }) => {
+        const denied = { result: null, audit: { outcome: "denied" } };
+        if (!(await lockAccountForPasswordSession(client, id, credential.passwordHash)))
+          return denied;
         const owned = await client.query(
           `SELECT s.id FROM nelyo_identity.session s JOIN nelyo_identity.user_account a ON a.id=s.user_account_id
            WHERE s.id=$1 AND s.user_account_id=$2 AND s.active_tenant_id IS NULL AND s.status='active'
@@ -158,31 +191,25 @@ export function createPatientMfaService(pool: Pool) {
             id,
             new Date(Date.now() - windowMs).toISOString()
           )) >= maxFailures
-        ) {
-          await client.query("ROLLBACK");
-          return null;
-        }
+        )
+          return denied;
         if (!valid) {
           await event(client, id, "failure", "patient-mfa-reauthentication-failed");
-          await client.query("COMMIT");
-          return null;
+          return denied;
         }
         const outcome = await work(client, key, id, credential.passwordHash);
-        await client.query("COMMIT");
-        return outcome;
-      } catch (e) {
-        await client.query("ROLLBACK");
-        throw e;
+        // Never place passwords, TOTP seeds, enrollment payloads or recovery data in audit details.
+        return { result: outcome, audit: { outcome: outcome === null ? "denied" : "committed" } };
       }
-    } finally {
-      client.release();
-    }
+    });
+    return result;
   }
   return {
     async status(context: ActingContext) {
       if (
         !localScope ||
         !configKey() ||
+        context.sessionStatus !== "active" ||
         context.workspace !== "personal" ||
         context.persona.actorRole !== "patient"
       )
@@ -194,7 +221,7 @@ export function createPatientMfaService(pool: Pool) {
       return { enabled: rows[0]?.active ?? false };
     },
     start(context: ActingContext, password: string) {
-      return withAccount(context, password, async (client, key, id, hash) => {
+      return withAccount(context, password, "start", async (client, key, id, hash) => {
         if (await factor(client, id)) return null;
         const seed = createPatientTotpSeed();
         await client.query(
@@ -213,7 +240,7 @@ export function createPatientMfaService(pool: Pool) {
       });
     },
     confirm(context: ActingContext, password: string, code: string) {
-      return withAccount(context, password, async (client, key, id, hash) => {
+      return withAccount(context, password, "confirm", async (client, key, id, hash) => {
         if (await factor(client, id)) return null;
         const pending = (
           await client.query<Pending>(
@@ -258,7 +285,7 @@ export function createPatientMfaService(pool: Pool) {
       });
     },
     disable(context: ActingContext, password: string, code: string) {
-      return withAccount(context, password, async (client, _key, id) => {
+      return withAccount(context, password, "disable", async (client, _key, id) => {
         if ((await verifyPatientFactorForLogin(client, id, code)) !== "verified") return null;
         await client.query(
           "UPDATE nelyo_identity.patient_totp SET revoked_at=NOW() WHERE user_account_id=$1",
