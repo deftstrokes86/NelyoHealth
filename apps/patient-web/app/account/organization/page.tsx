@@ -20,11 +20,8 @@ export default async function Page() {
   const ctx = await createPatientApiClient({ baseUrl: nestApiBaseUrl(), sessionToken: id })
     .getSessionContext()
     .catch(() => null);
-  if (ctx?.status === 401 || ctx?.status === 403) redirect("/sign-in");
-  if (
-    ctx?.data &&
-    (ctx.data.workspace !== "organization" || !ctx.data.activeTenantId)
-  )
+  if (ctx?.status === 401 || ctx?.status === 403) redirect("/sign-in?reason=session-ended");
+  if (ctx?.data && (ctx.data.workspace !== "organization" || !ctx.data.activeTenantId))
     redirect(process.env.NELYO_LOCAL_WORKSPACE_SWITCH === "1" ? "/account/workspaces" : "/account");
   return <OrganizationOverview switchEnabled={process.env.NELYO_LOCAL_WORKSPACE_SWITCH === "1"} />;
 }

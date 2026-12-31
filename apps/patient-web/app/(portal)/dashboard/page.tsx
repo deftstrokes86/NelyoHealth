@@ -56,7 +56,7 @@ export default async function DashboardPage() {
   if (!sessionId) redirect("/sign-in");
   const client = createPatientApiClient({ baseUrl: nestApiBaseUrl(), sessionToken: sessionId });
   const context = await safe(client.getSessionContext());
-  if (context.status === 401 || context.status === 403) redirect("/sign-in");
+  if (context.status === 401 || context.status === 403) redirect("/sign-in?reason=session-ended");
   if (!context.data)
     return (
       <section className={styles.page}>

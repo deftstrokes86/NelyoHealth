@@ -312,6 +312,36 @@ try {
       "PASS authenticator: actual cancellation, enrollment, code-required sign-in, fresh code accepted, disable, password-only sign-in restored."
     );
   }
+  const sessionCookie = (await context.cookies()).find((c) => c.name === "nelyo_session_id");
+  assert.ok(sessionCookie);
+  const expiryPool = createDatabasePool(cfg);
+  try {
+    assert.equal(
+      (
+        await expiryPool.query(
+          "UPDATE nelyo_identity.session SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1",
+          [sessionCookie.value]
+        )
+      ).rowCount,
+      1
+    );
+  } finally {
+    await expiryPool.end();
+  }
+  await page.goto(web + "/dashboard");
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Your session ended or your access changed." })
+    .waitFor({ timeout: 3000 });
+  await signIn(changed);
+  await page.waitForURL(/\/(dashboard|account)$/);
+  const missing = await page.goto(web + "/account/does-not-exist");
+  assert.equal(missing.status(), 404);
+  assert.equal(await page.locator(".nh-site-header").count(), 0);
+  assert.equal(await page.locator("main").count(), 1);
+  await page.getByRole("heading", { name: /This page couldn.t be found/ }).waitFor();
+  await page.getByRole("link", { name: "Open your workspace" }).click();
+  await page.waitForURL("**/dashboard");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.waitForURL("**/sign-in");
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -321,6 +351,33 @@ try {
       path: join(process.env.NELYO_AUTH_UI_SCREENSHOT_DIR, "sign-in-desktop.png"),
       fullPage: true
     });
+  await page.goto(web + "/sign-in");
+  const signInResponse = page.waitForResponse((r) => r.url().endsWith("/api/auth/sign-in") && r.request().method() === "POST");
+  await signIn(changed);
+  assert.equal((await signInResponse).status(), 200);
+  await page.waitForURL(/\/(dashboard|account)$/);
+  await page.goto(web + "/dashboard");
+  await page.getByRole("heading", { name: "Your health dashboard" }).waitFor();
+  assert.ok((await context.cookies()).some((c) => c.name === "nelyo_session_id"), "outage rehearsal requires a genuine signed-in session");
+  children[0].kill("SIGTERM");
+  if (children[0].exitCode === null)
+    await new Promise((resolve) => children[0].once("exit", resolve));
+  await assert.rejects(fetch(api + "/api/health", { signal: AbortSignal.timeout(3000) }));
+  const outageResponse = await page.goto(web + "/dashboard");
+  try {
+    await page.getByRole("heading", { name: /We couldn.t verify your workspace/ }).waitFor({ timeout: 10000 });
+  } catch (error) {
+    console.error("Outage diagnostic", { url: page.url(), status: outageResponse?.status(), headings: await page.getByRole("heading").allTextContents() });
+    throw error;
+  }
+  assert.equal(await page.getByRole("heading", { name: "Your health dashboard" }).count(), 0);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("heading", { name: /We couldn.t verify your workspace/ }).waitFor();
+  await page.getByRole("link", { name: "Return to sign in" }).click();
+  await page.waitForURL("**/sign-in");
+  console.log(
+    "Expired session, legitimate missing route and real local dependency outage recovery passed."
+  );
   await context.close();
   console.log(
     "PASS: actual synthetic account sign-up, local email activation, password mismatch, invalid and valid sign-in, protected workspace/logout, real local reset and changed-password sign-in, mobile-first form and no dormant OAuth buttons."

@@ -301,6 +301,22 @@ test("patient reschedules and cancels, assigned clinician records an elapsed no-
         .filter({ hasText: missedId })
         .getByText("Not attended", { exact: true })
     ).toBeVisible();
+    const providerCookie = (await providerPage.context().cookies()).find(
+      (c) => c.name === "nelyo_provider_session_id"
+    );
+    expect(providerCookie).toBeTruthy();
+    const expiry = await pool.query(
+      "UPDATE nelyo_identity.session SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1",
+      [providerCookie!.value]
+    );
+    expect(expiry.rowCount).toBe(1);
+    await providerPage.goto(co + "/schedule");
+    await expect(
+      providerPage
+        .getByRole("status")
+        .filter({ hasText: "Your session ended or your access changed." })
+    ).toBeVisible();
+    await expect(providerPage.getByRole("heading", { name: "Clinician schedule" })).toHaveCount(0);
     const verify = await pool.connect();
     try {
       expect((await loadAppointment(verify, appointmentId))?.status).toBe("cancelled");

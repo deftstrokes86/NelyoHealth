@@ -47,7 +47,7 @@ export default async function ConsentCentre() {
   const result = await createPatientApiClient({ baseUrl: nestApiBaseUrl(), sessionToken: id })
     .getSessionContext()
     .catch(() => null);
-  if (result?.status === 401 || result?.status === 403) redirect("/sign-in");
+  if (result?.status === 401 || result?.status === 403) redirect("/sign-in?reason=session-ended");
   if (
     !result?.data ||
     result.data.workspace !== "personal" ||

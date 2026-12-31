@@ -23,7 +23,8 @@ export default async function AccountSupportPage() {
   const response = await createPatientApiClient({ baseUrl: nestApiBaseUrl(), sessionToken: id })
     .getSessionContext()
     .catch(() => null);
-  if (response?.status === 401 || response?.status === 403) redirect("/sign-in");
+  if (response?.status === 401 || response?.status === 403)
+    redirect("/sign-in?reason=session-ended");
   if (
     !response?.data ||
     response.data.workspace !== "personal" ||

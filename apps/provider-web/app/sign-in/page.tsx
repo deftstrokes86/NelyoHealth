@@ -14,7 +14,12 @@ export const metadata: Metadata = {
   title: "Clinician sign-in | NelyoHealth",
   robots: { index: false, follow: false }
 };
-export default async function ClinicianSignInPage() {
+export default async function ClinicianSignInPage({
+  searchParams
+}: {
+  searchParams?: Promise<{ reason?: string }>;
+}) {
+  const query = await searchParams;
   const mode = clinicianMfaEnabled() ? "mfa" : localClinicianSignInEnabled() ? "synthetic" : null;
   const awaitingAuthenticator =
     mode === "mfa" &&
@@ -30,6 +35,11 @@ export default async function ClinicianSignInPage() {
           <h1 id="sign-in-title">Clinician sign in</h1>
           <p>Use your assigned clinician account to view your schedule and document visits.</p>
         </header>
+        {query?.reason === "session-ended" && (
+          <p role="status">
+            Your session ended or your access changed. Sign in again to verify your assigned role.
+          </p>
+        )}
         {mode ? (
           <ClinicianSignInForm mode={mode} awaitingAuthenticator={awaitingAuthenticator} />
         ) : (

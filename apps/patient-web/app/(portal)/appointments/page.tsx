@@ -108,7 +108,7 @@ export default async function AppointmentsPage(): Promise<React.JSX.Element> {
     readCareAppointments(sessionId)
   ]);
   if (slots.status === "unauthenticated" || appointments.status === "unauthenticated") {
-    redirect("/sign-in");
+    redirect("/sign-in?reason=session-ended");
   }
 
   const grouped = appointments.status === "ok" ? groupAppointments(appointments.data) : null;

@@ -137,6 +137,10 @@ const privatePaths = new Set([
 export function isAuthenticatedPortalPath(path: string): boolean {
   return privatePaths.has(path.replace(/\/+$/, "") || "/");
 }
+/** Keep legitimate missing private descendants out of marketing chrome; no authorization here. */
+export function isPrivatePathDescendant(path:string):boolean {
+ return Array.from(privatePaths).some(parent=>path.startsWith(parent+"/"));
+}
 /** Presentation availability only; never substitutes for API or BFF access checks. */
 export function portalNavigation(env: Env, context: PortalContext): PortalNavItem[] {
   const workspaceItems =

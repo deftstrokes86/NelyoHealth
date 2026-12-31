@@ -3954,3 +3954,9 @@ body:has([data-care-thread-home]) .nh-help-widget__panel {
   max-height: min(70vh, 640px);
 }
 body:has([data-care-thread-home]) .nh-help-widget__close { width: 44px; height: 44px; }
+
+/* A genuine missing destination, never a fake success or misleading redirect. */
+.nh-missing-destination{max-width:42rem;margin:var(--nh-spacing-space-6) auto;padding:var(--nh-spacing-space-6);box-sizing:border-box;display:grid;gap:var(--nh-spacing-space-4);border:1px solid var(--nh-color-border);border-radius:var(--nh-radius-lg);background:var(--nh-color-surface-raised);color:var(--nh-color-text)}
+.nh-missing-destination__icon{display:grid;place-items:center;width:64px;height:64px;border-radius:var(--nh-radius-md);background:var(--nh-color-teal-100);color:var(--nh-color-teal-900)}.nh-missing-destination__kicker{font-weight:650;font-size:.9375rem;color:var(--nh-color-text-muted)}.nh-missing-destination h1{font-size:clamp(2rem,4vw,3rem);line-height:1.15;font-weight:650;margin:0}.nh-missing-destination p{line-height:1.6;color:var(--nh-color-text-muted);margin:0}
+.nh-missing-destination__actions{display:flex;flex-wrap:wrap;gap:var(--nh-spacing-space-3)}.nh-missing-destination__actions a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:var(--nh-spacing-space-3) var(--nh-spacing-space-4);border:1px solid var(--nh-color-border-strong);border-radius:var(--nh-radius-md);color:var(--nh-color-text);font-weight:650;text-decoration:none}.nh-missing-destination__actions .nh-missing-destination__primary{background:var(--nh-color-teal-900);color:var(--nh-color-on-brand)}.nh-missing-destination__actions a:focus-visible{outline:3px solid var(--nh-color-focus-ring);outline-offset:3px}
+@media(max-width:640px){.nh-missing-destination{margin:var(--nh-spacing-space-4);padding:var(--nh-spacing-space-4)}.nh-missing-destination__actions a{width:100%}}

@@ -31,10 +31,16 @@ export default async function AccountPage() {
 
   // Reads go through the typed client, never a raw fetch (ADR-0014).
   const client = createPatientApiClient({ baseUrl: nestApiBaseUrl(), sessionToken: sessionId });
-  const result = await client.getSessionContext();
-  if (result.status === 401 || !result.data) {
-    redirect("/sign-in");
-  }
+  const result = await client.getSessionContext().catch(() => null);
+  if (result?.status === 401 || result?.status === 403) redirect("/sign-in?reason=session-ended");
+  if (!result?.data)
+    return (
+      <section>
+        <h1>Account access unavailable</h1>
+        <p role="status">We couldn’t verify your account. No private information is shown.</p>
+        <a href="/account">Refresh account</a>
+      </section>
+    );
   const context = result.data;
 
   const welcomeHeadline = content("account.welcome.headline");

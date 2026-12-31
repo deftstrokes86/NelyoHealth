@@ -12,9 +12,9 @@ export async function AuthenticatedPortal({ children }: { children: ReactNode })
   if (!session) redirect("/sign-in");
   const client = createPatientApiClient({ baseUrl: nestApiBaseUrl(), sessionToken: session });
   const result = await client.getSessionContext().catch(() => null);
-  if (result?.status === 401 || result?.status === 403) redirect("/sign-in");
+  if (result?.status === 401 || result?.status === 403) redirect("/sign-in?reason=session-ended");
   if (!result?.data || result.status !== 200) return <PortalUnavailable />;
-  if (result.data.sessionStatus !== "active") redirect("/sign-in");
+  if (result.data.sessionStatus !== "active") redirect("/sign-in?reason=session-ended");
   const context = { workspace: result.data.workspace, actorRole: result.data.persona.actorRole };
   return (
     <PortalFrame

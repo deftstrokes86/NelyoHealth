@@ -353,8 +353,26 @@ try {
     }
   );
   assert.ok(denied === 401 || denied === 403 || denied === 404);
-  await readonly.page.getByRole("button", { name: "Sign out", exact: true }).click();
+  const operatorCookie = (await readonly.context.cookies()).find(
+    (c) => c.name === "nelyo_operator_session_id" || c.name.includes("operator_session")
+  );
+  assert.ok(operatorCookie);
+  assert.equal(
+    (
+      await pool.query(
+        "UPDATE nelyo_identity.session SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1",
+        [operatorCookie.value]
+      )
+    ).rowCount,
+    1
+  );
+  await readonly.page.getByRole("button", { name: "Refresh workspace" }).click();
+  await readonly.page
+    .getByRole("status")
+    .filter({ hasText: "Your session ended or your access changed." })
+    .waitFor();
   await readonly.page.getByRole("heading", { name: "Operator sign-in" }).waitFor();
+  assert.equal(await readonly.page.getByRole("heading", { name: "Partner clinics" }).count(), 0);
   await readonly.context.close();
   console.log(
     "Clinic admin browser: MFA, registration, activation, facilities, admin status, WAT times under Tokyo browser zone, close and suspend slots, read-only BFF denial, sign-out passed."

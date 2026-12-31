@@ -48,7 +48,7 @@ export default async function ClinicianSchedulePage() {
   if (!session) redirect("/sign-in");
 
   const access = clinicianMfaEnabled() ? await clinicianSessionAccess(session, true) : "allowed";
-  if (access === "expired" || access === "denied") redirect("/sign-in");
+  if (access === "expired" || access === "denied") redirect("/sign-in?reason=session-ended");
   const local = process.env.NELYO_DEPLOYMENT_ENV === "local" && !process.env.RENDER;
   const allowed = (flag: string, path: string) =>
     access === "allowed" && local && process.env[flag] === "1"
@@ -63,7 +63,7 @@ export default async function ClinicianSchedulePage() {
     allowed("NELYO_LOCAL_CLINICAL_RECORDS", "/api/local-clinical-records/clinician"),
     allowed("NELYO_LOCAL_REFERRALS", "/api/local-referrals")
   ]);
-  if (response?.status === 401) redirect("/sign-in");
+  if (response?.status === 401) redirect("/sign-in?reason=session-ended");
   const accessDenied = response?.status === 403 || response?.status === 404;
   const rows = response?.ok ? readAppointments(await response.json().catch(() => null)) : null;
   const terminal = (r: NonNullable<typeof rows>[number]) =>

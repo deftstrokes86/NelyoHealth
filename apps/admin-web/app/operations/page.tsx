@@ -38,6 +38,7 @@ export default function OperationsPage() {
     [busy, setBusy] = useState(false);
   const [capabilities, setCapabilities] = useState<string[]>([]);
   const [accountId, setAccountId] = useState("");
+  const [sessionEnded, setSessionEnded] = useState(false);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [staff, setStaff] = useState<Access[] | null>(null);
   const [grant, setGrant] = useState<Record<string, string>>({});
@@ -48,6 +49,7 @@ export default function OperationsPage() {
         const access = (await r.json()).data;
         const caps = access.capabilities as string[];
         setAccountId(access.accountId);
+        setSessionEnded(false);
         setCapabilities(caps);
         async function read(view: string, cap: string) {
           if (!caps.includes(cap)) return null;
@@ -64,6 +66,8 @@ export default function OperationsPage() {
         setStaff(operators);
         setStage("queue");
       } else if (r.status === 401 || r.status === 403 || r.status === 404) {
+        if (accountId) setSessionEnded(true);
+        setAccountId("");
         setRows(null);
         setCapabilities([]);
         setDashboard(null);
@@ -107,6 +111,8 @@ export default function OperationsPage() {
         setCode("");
         setStage("password");
       } else if (body.action === "sign-out") {
+        setSessionEnded(false);
+        setAccountId("");
         setRows(null);
         setCapabilities([]);
         setDashboard(null);
@@ -155,10 +161,23 @@ export default function OperationsPage() {
         )}
       </header>
       {stage === "loading" && <p role="status">Loading…</p>}
-      {stage === "unavailable" && <p role="status">The local operator service is unavailable.</p>}
+      {stage === "unavailable" && (
+        <section>
+          <p role="status">The local operator service is unavailable.</p>
+          <button type="button" onClick={() => void refresh()}>
+            Try again
+          </button>
+        </section>
+      )}
       {(stage === "password" || stage === "code") && (
         <section aria-labelledby="operator-login" className={styles.signIn}>
           <h2 id="operator-login">Operator sign-in</h2>
+          {sessionEnded && (
+            <p role="status">
+              Your session ended or your access changed. Sign in again to verify your operator
+              permissions.
+            </p>
+          )}
           <p>
             {stage === "password"
               ? "Use your assigned operator credentials."
