@@ -10,6 +10,7 @@ import {
 } from "../../../src/lib/account-settings";
 import styles from "../consents/consents.module.css";
 import local from "./settings.module.css";
+import { ContactVerification } from "./contact-verification";
 export function SettingsClient() {
   const router = useRouter();
   const [data, setData] = useState<AccountSettings | null>(null),
@@ -37,6 +38,30 @@ export function SettingsClient() {
   useEffect(() => {
     void load();
   }, [load]);
+  const [resetBusy, setResetBusy] = useState(false),
+    [resetNotice, setResetNotice] = useState("");
+  async function requestOwnReset() {
+    if (resetBusy) return;
+    setResetBusy(true);
+    setResetNotice("");
+    try {
+      const r = await fetch("/api/local-account-settings/password-reset", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      if (!r.ok) throw Error();
+      setResetNotice(
+        "Recovery request accepted. Check your activated email for the link; delivery may take a moment."
+      );
+    } catch {
+      setResetNotice(
+        "Recovery request could not be confirmed. Use password recovery to try again."
+      );
+    } finally {
+      setResetBusy(false);
+    }
+  }
   const changed = !!draft && !!data && JSON.stringify(draft) !== JSON.stringify(data.preferences);
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -134,12 +159,26 @@ export function SettingsClient() {
             ) : (
               <p>No separately recorded contact methods.</p>
             )}
+            <ContactVerification onVerified={load} />
             <p>
-              Contact identity changes require a separate verification process. Password recovery
+              Changes to sign-in identity require a separate verification process. Password recovery
               uses the verified sign-in account.
             </p>
+            {data.canRequestPasswordReset && (
+              <>
+                <button
+                  type="button"
+                  disabled={resetBusy}
+                  className="nh-button nh-button--secondary"
+                  onClick={() => void requestOwnReset()}
+                >
+                  {resetBusy ? "Requesting recovery…" : "Send password reset link to my email"}
+                </button>
+                {resetNotice && <p role="status">{resetNotice}</p>}
+              </>
+            )}
             <Link className={styles.link} href="/forgot-password">
-              Change or recover your password
+              Open password recovery
             </Link>
           </section>
           <form

@@ -28,8 +28,8 @@ const mailFile = join(temp, "mail.jsonl");
 const children = [];
 let browser;
 const email = "synthetic-auth-" + randomUUID() + "@example.test";
-const password = "Synthetic-Original-" + randomUUID() + "!",
-  changed = "Synthetic-Recovery-" + randomUUID() + "!";
+const password = "Synthetic-Original-" + randomUUID() + "!";
+let changed = "Synthetic-Recovery-" + randomUUID() + "!";
 const env = {
   ...process.env,
   HOST: "127.0.0.1",
@@ -64,14 +64,16 @@ async function ready(url) {
   }
   throw Error("Readiness timeout");
 }
-async function mailLink(template) {
+async function mailLink(template, previous = "", recipient = email) {
   for (let i = 0; i < 60; i++) {
     try {
       const entries = (await readFile(mailFile, "utf8"))
         .trim()
         .split("\n")
         .map((s) => JSON.parse(s));
-      const entry = entries.findLast((m) => m.to === email && m.template === template);
+      const entry = entries.findLast(
+        (m) => m.to === recipient && m.template === template && m.actionUrl !== previous
+      );
       if (entry) {
         const url = new URL(entry.actionUrl);
         assert.equal(url.origin, web);
@@ -241,8 +243,31 @@ try {
   await page.waitForURL("**/forgot-password");
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send email link" }).click();
-  const reset = await mailLink("password-reset");
+  const expiredReset = await mailLink("password-reset");
   console.log("Local account recovery email accepted.");
+  const challengePool = createDatabasePool(cfg);
+  try {
+    assert.equal(
+      (
+        await challengePool.query(
+          "UPDATE nelyo_identity.account_email_challenge SET expires_at=NOW()-INTERVAL '1 second',issued_at=NOW()-INTERVAL '3 minutes' WHERE email=$1 AND purpose='password-reset'",
+          [email]
+        )
+      ).rowCount,
+      1
+    );
+  } finally {
+    await challengePool.end();
+  }
+  await page.goto(expiredReset);
+  await page.getByLabel("New password").fill(changed);
+  await page.getByLabel("Confirm password").fill(changed);
+  await page.getByRole("button", { name: "Set new password" }).click();
+  await page.getByText(/This link is invalid or expired/).waitFor();
+  await page.getByRole("link", { name: "Request a new link" }).click();
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Send email link" }).click();
+  const reset = await mailLink("password-reset", expiredReset);
   await page.goto(reset);
   await page.getByLabel("New password").fill(changed);
   await page.getByLabel("Confirm password").fill(changed);
@@ -388,10 +413,103 @@ try {
       data: {}
     });
     assert.equal(csrf.status(), 403);
+    const secondary = "synthetic-secondary-" + randomUUID() + "@example.test";
+    await settings.getByLabel("Secondary email address").fill(secondary);
+    await settings.getByLabel("Current password").fill("wrong-" + changed);
+    await settings.getByRole("button", { name: "Send verification link" }).click();
+    await settings.getByText(/Verification not accepted/).waitFor();
+    await settings.getByLabel("Secondary email address").fill(secondary);
+    await settings.getByLabel("Current password").fill(changed);
+    await settings.getByRole("button", { name: "Send verification link" }).click();
+    await settings.getByText("Pending verification: " + secondary, { exact: true }).waitFor();
+    const contactLink = await mailLink("verify-secondary-contact", "", secondary);
+    const proof = new URLSearchParams(new URL(contactLink).hash.slice(1)).get("contactToken");
+    assert.ok(proof);
+    await page.goto(contactLink);
+    await settings.getByLabel("Private verification code").waitFor();
+    await page.waitForFunction(
+      (expected) =>
+        Array.from(document.querySelectorAll("input")).some((input) => input.value === expected),
+      proof
+    );
+    assert.equal(await settings.getByLabel("Private verification code").inputValue(), proof);
+    assert.equal(new URL(page.url()).hash, "");
+    await settings.getByRole("button", { name: "Verify secondary email" }).click();
+    await settings.getByText("Secondary email verified.", { exact: true }).waitFor();
+    await settings.getByText("Email: " + secondary, { exact: true }).waitFor();
+    await page.reload();
+    await settings.getByText("Email: " + secondary, { exact: true }).waitFor();
+    const replay = await page.evaluate(
+      async (token) =>
+        (
+          await fetch("/api/local-account-settings/contact", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "verify", token })
+          })
+        ).status,
+      proof
+    );
+    assert.equal(replay, 403);
+    assert.ok(
+      await settings.getByText(email, { exact: true }).first().isVisible(),
+      "sign-in identity unchanged"
+    );
+
+    const resetPool = createDatabasePool(cfg);
+    try {
+      await resetPool.query(
+        "UPDATE nelyo_identity.account_email_challenge SET issued_at=NOW()-INTERVAL '3 minutes' WHERE email=$1 AND purpose='password-reset'",
+        [email]
+      );
+    } finally {
+      await resetPool.end();
+    }
+    await settings.getByRole("button", { name: "Send password reset link to my email" }).click();
+    await settings.getByText(/Recovery request accepted/).waitFor();
+    const ownReset = await mailLink("password-reset", reset);
+    const oldSession = (await context.cookies()).find((c) => c.name === "nelyo_session_id");
+    assert.ok(oldSession);
+    const recovery = await context.newPage();
+    await recovery.goto(ownReset);
+    const nextPassword = "Synthetic-Changed-" + randomUUID() + "!";
+    await recovery.getByLabel("New password").fill(nextPassword);
+    await recovery.getByLabel("Confirm password").fill(nextPassword);
+    await recovery.getByRole("button", { name: "Set new password" }).click();
+    await recovery
+      .getByText("Password changed. Sign in with your new password.", { exact: true })
+      .waitFor();
+    await recovery.goto(ownReset);
+    await recovery.getByLabel("New password").fill(changed);
+    await recovery.getByLabel("Confirm password").fill(changed);
+    await recovery.getByRole("button", { name: "Set new password" }).click();
+    await recovery.getByText(/This link is invalid or expired/).waitFor();
+    await recovery.close();
+    const revokedPool = createDatabasePool(cfg);
+    try {
+      assert.equal(
+        (
+          await revokedPool.query("SELECT status FROM nelyo_identity.session WHERE id=$1", [
+            oldSession.value
+          ])
+        ).rows[0].status,
+        "revoked"
+      );
+    } finally {
+      await revokedPool.end();
+    }
+    await page.goto(web + "/dashboard");
+    await page
+      .getByRole("status")
+      .filter({ hasText: "Your session ended or your access changed." })
+      .waitFor();
+    changed = nextPassword;
+    await signIn(changed);
+    await page.waitForURL(/\/(dashboard|account)$/);
     await page.goto(web + "/dashboard");
     await page.getByText("· Synthetic Care Name", { exact: false }).waitFor();
     console.log(
-      "Account settings: own email-activated identity, discard/save, persisted preferences, text scaling, reduced motion, CSRF and three responsive accessibility checks passed."
+      "Account settings: own email-activated identity, discard/save, persisted preferences, text scaling, reduced motion, CSRF, own-account password reset, token replay and session revocation passed; three responsive accessibility checks passed."
     );
   }
   const sessionCookie = (await context.cookies()).find((c) => c.name === "nelyo_session_id");

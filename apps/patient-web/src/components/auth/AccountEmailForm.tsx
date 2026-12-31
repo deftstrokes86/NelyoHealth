@@ -16,11 +16,17 @@ export function AccountEmailForm({ mode }: { mode: Mode }) {
 
   useEffect(() => {
     if (requestLink) return;
-    const value = new URLSearchParams(window.location.hash.slice(1)).get("token");
-    if (value) {
-      setToken(value);
-      window.history.replaceState(null, "", window.location.pathname);
-    }
+    const readToken = () => {
+      const value = new URLSearchParams(window.location.hash.slice(1)).get("token");
+      if (value) {
+        setToken(value);
+        setStatus("idle");
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+    };
+    readToken();
+    window.addEventListener("hashchange", readToken);
+    return () => window.removeEventListener("hashchange", readToken);
   }, [requestLink]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {

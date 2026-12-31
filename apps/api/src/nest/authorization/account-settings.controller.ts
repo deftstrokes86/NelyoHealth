@@ -14,6 +14,8 @@ import {
 } from "@nestjs/common";
 import { ApiExcludeController } from "@nestjs/swagger";
 import type { Pool } from "pg";
+import { createLocalContactVerificationService } from "../../local-synthetic/contact-verification-service.js";
+import { createPgAccountOnboarding } from "../../account-onboarding-service.js";
 import {
   createLocalAccountSettingsService,
   validAccountPreferences
@@ -42,8 +44,10 @@ function envelope(req: AuthenticatedRequest, data: unknown, tag: string) {
 @ApiExcludeController()
 export class AccountSettingsController {
   private readonly service;
-  constructor(@Inject(DATABASE_POOL) pool: Pool) {
+  private readonly contact;
+  constructor(@Inject(DATABASE_POOL) private readonly pool: Pool) {
     this.service = createLocalAccountSettingsService(pool);
+    this.contact = createLocalContactVerificationService(pool);
   }
   @Get()
   @Authorize()
@@ -66,5 +70,56 @@ export class AccountSettingsController {
     if (result.status === "conflict")
       throw new ConflictException("Preferences changed; refresh first");
     return envelope(req, result, "api.session.local-account-settings.save");
+  }
+  @Post("password-reset")
+  @Authorize()
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async requestOwnReset(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
+    // No caller-supplied account or destination. Local synthetic email only.
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 0)
+      throw new BadRequestException("Invalid request");
+    if (
+      !process.env.NELYO_SYNTHETIC_AUTH_MAIL_FILE ||
+      process.env.RENDER ||
+      process.env.NELYO_DEPLOYMENT_ENV !== "local"
+    )
+      throw new NotFoundException();
+    const account = await this.service.read(scope(req));
+    if (!account) throw new NotFoundException();
+    await createPgAccountOnboarding(this.pool).request(account.loginEmail, "password-reset");
+    return envelope(
+      req,
+      { status: "accepted" },
+      "api.session.local-account-settings.password-reset"
+    );
+  }
+  @Get("contact")
+  @Authorize()
+  @Header("Cache-Control", "no-store")
+  async contactStatus(@Req() req: AuthenticatedRequest) {
+    const data = await this.contact.status(scope(req));
+    if (!data) throw new NotFoundException();
+    return envelope(req, data, "api.session.local-account-settings.contact");
+  }
+  @Post("contact")
+  @Authorize()
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async contactAction(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
+    if (!body || typeof body !== "object" || Array.isArray(body))
+      throw new BadRequestException("Invalid contact request");
+    const v = body as Record<string, unknown>;
+    const result =
+      v.action === "start" && Object.keys(v).length === 3
+        ? await this.contact.start(scope(req), v.email, v.password)
+        : v.action === "verify" && Object.keys(v).length === 2
+          ? await this.contact.verify(scope(req), v.token)
+          : undefined;
+    if (result === undefined) throw new BadRequestException("Invalid contact request");
+    if (!result) throw new NotFoundException();
+    if (result.status === "denied")
+      throw new ForbiddenException("Contact verification not accepted");
+    return envelope(req, result, "api.session.local-account-settings.contact.action");
   }
 }

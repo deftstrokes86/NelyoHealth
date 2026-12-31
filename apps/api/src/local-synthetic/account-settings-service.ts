@@ -43,7 +43,7 @@ export function validAccountPreferences(value: unknown): value is Preferences {
     typeof v.reducedMotion === "boolean"
   );
 }
-async function current(db: DB, s: Scope, lock = false) {
+export async function currentAccountSettings(db: DB, s: Scope, lock = false) {
   const q = await db.query<Current>(
     `SELECT a.person_id,a.login_email,p.display_name FROM nelyo_identity.user_account a
  JOIN nelyo_identity.person p ON p.id=a.person_id JOIN nelyo_identity.session s ON s.user_account_id=a.id
@@ -82,7 +82,7 @@ export function createLocalAccountSettingsService(
   return {
     async read(s: Scope) {
       if (!enabled() || !valid(s)) return null;
-      const account = await current(pool, s);
+      const account = await currentAccountSettings(pool, s);
       if (!account) return null;
       const [contacts, q] = await Promise.all([
         pool.query<Contact>(
@@ -99,6 +99,8 @@ export function createLocalAccountSettingsService(
         identityName: account.display_name,
         loginEmail: account.login_email,
         contacts: contacts.rows,
+        canRequestPasswordReset:
+          !!env.NELYO_SYNTHETIC_AUTH_MAIL_FILE && !!env.NELYO_PATIENT_EMAIL_ORIGIN,
         preferences: row
           ? {
               version: row.version,
@@ -146,7 +148,7 @@ export function createLocalAccountSettingsService(
             audit: { outcome: "denied" as const, safeDetails: { reasonCode } }
           });
           // Serialize with sign-in/revocation and optimistic preference changes.
-          const account = await current(client, s, true);
+          const account = await currentAccountSettings(client, s, true);
           if (!account) return deny("account-unavailable");
           const v = await client.query<{ version: number }>(
             "SELECT version FROM nelyo_identity.local_account_preferences WHERE account_id=$1 FOR UPDATE",
