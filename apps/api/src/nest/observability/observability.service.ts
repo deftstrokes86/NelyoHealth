@@ -14,8 +14,6 @@ interface CorrelationProbeInput {
 
 @Injectable()
 export class ObservabilityService {
-  private readonly recorder = new InMemoryObservabilityRecorder();
-
   async runCorrelationProbe(input: CorrelationProbeInput): Promise<{
     traceId: string;
     statuses: string[];
@@ -23,19 +21,19 @@ export class ObservabilityService {
     logs: ReturnType<InMemoryObservabilityRecorder["snapshot"]>["logs"];
     spans: ReturnType<InMemoryObservabilityRecorder["snapshot"]>["spans"];
   }> {
-    this.recorder.reset();
+    const recorder = new InMemoryObservabilityRecorder();
 
-    const context = this.recorder.createContext({
+    const context = recorder.createContext({
       requestId: input.requestId,
       correlationId: input.correlationId,
       operationTag: "api.observability.probe"
     });
 
-    const apiSpanId = this.recorder.startSpan("api.observability.probe", context);
-    this.recorder.log("info", "api request received for observability probe", context, {
+    const apiSpanId = recorder.startSpan("api.observability.probe", context);
+    recorder.log("info", "api request received for observability probe", context, {
       syntheticTaskId: input.syntheticTaskId
     });
-    this.recorder.metric("api_request_total", 1, context);
+    recorder.metric("api_request_total", 1, context);
 
     const queue = new SyntheticQueueAdapter<DeterministicSyntheticJobPayload>();
     const runtime = new WorkerQueueRuntime<DeterministicSyntheticJobPayload>(queue);
@@ -59,12 +57,12 @@ export class ObservabilityService {
 
     const statuses: string[] = [];
     const results = await runtime.runUntilIdle(async (envelope) => {
-      const workerSpanId = this.recorder.startSpan("worker.job.process", context, apiSpanId);
-      this.recorder.log("info", "worker processing synthetic job", context, {
+      const workerSpanId = recorder.startSpan("worker.job.process", context, apiSpanId);
+      recorder.log("info", "worker processing synthetic job", context, {
         jobType: envelope.jobType,
         attempt: envelope.attempt
       });
-      this.recorder.metric("worker_job_attempt_total", 1, context, {
+      recorder.metric("worker_job_attempt_total", 1, context, {
         attempt: envelope.attempt
       });
 
@@ -73,28 +71,28 @@ export class ObservabilityService {
           throw new Error(`synthetic failure at attempt ${envelope.attempt}`);
         }
 
-        this.recorder.metric("worker_job_success_total", 1, context);
+        recorder.metric("worker_job_success_total", 1, context);
       } catch (error) {
-        this.recorder.metric("worker_job_failure_total", 1, context);
-        this.recorder.log("warn", "worker synthetic job failed", context, {
+        recorder.metric("worker_job_failure_total", 1, context);
+        recorder.log("warn", "worker synthetic job failed", context, {
           reason: error instanceof Error ? error.message : String(error)
         });
         throw error;
       } finally {
-        this.recorder.endSpan("worker.job.process", context, workerSpanId, apiSpanId);
+        recorder.endSpan("worker.job.process", context, workerSpanId, apiSpanId);
       }
     });
 
     for (const result of results) {
       statuses.push(result.status);
       if (result.status === "dead-lettered") {
-        this.recorder.metric("worker_job_dead_letter_total", 1, context);
+        recorder.metric("worker_job_dead_letter_total", 1, context);
       }
     }
 
-    this.recorder.endSpan("api.observability.probe", context, apiSpanId);
+    recorder.endSpan("api.observability.probe", context, apiSpanId);
 
-    const snapshot = this.recorder.snapshot();
+    const snapshot = recorder.snapshot();
     return {
       traceId: context.traceId,
       statuses,
