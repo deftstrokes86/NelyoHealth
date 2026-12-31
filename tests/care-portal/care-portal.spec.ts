@@ -335,12 +335,21 @@ test("books in the patient portal, signs in the clinician portal and reads only 
       expect(attempts.sort()).toEqual([201, 409]);
       await patient.reload();
     } else {
+      await expect(
+        patient.getByRole("button", { name: "Book appointment", exact: true })
+      ).toBeDisabled();
       await slotInput.check();
+      await expect(patient.getByRole("heading", { name: "Your selected time" })).toBeVisible();
+      await expect(
+        patient.getByText("Consultation · Final availability is checked when you book.")
+      ).toBeVisible();
       await patient.getByRole("button", { name: "Book appointment", exact: true }).click();
       await expect(patient.getByText("Appointment booked", { exact: false }).first()).toBeVisible();
     }
     const booked = patient.getByRole("listitem").filter({ hasText: "Reference:" });
     await expect(booked).toHaveCount(1);
+    await expect(patient.getByRole("region", { name: "Current appointments" })).toBeVisible();
+    await expect(patient.getByRole("region", { name: "Appointment history" })).toBeVisible();
     const reference = (await booked.innerText()).match(/Reference:\s*([0-9a-f-]{36})/i)?.[1];
     expect(reference).toBeTruthy();
     await expect(booked).toContainText("WAT");

@@ -1,0 +1,7 @@
+# P04 appointment workspace — verified local slice
+
+- Rebuilt the actual appointment route around a purposeful booking flow, interactive available-time selection and summary, genuine reference-backed receipt, working refresh, current appointment grouping and terminal history. Unknown/unresolved states are not silently hidden. Date ordering uses actual instants. The booking form stays disabled until hydrated, submits only the selected real slot, and requires deliberate review after uncertain results.
+- Existing identity, care intake and consultation consent gates remain authoritative. No invented fee, modality, provider detail or clinical document. Only released follow-up is shown.
+- Two focused appointment-group tests passed. The exact patient-web build and TypeScript checks passed. Unslop reported two minor straight-apostrophe copy findings to fix alongside the next appointment-change styling.
+- Real synthetic browser suite: four passed (desktop appointment reschedule/cancel/clinician no-show and combined care at desktop/tablet/mobile); the same opt-in desktop-only appointment-operations fixture was intentionally skipped for tablet/mobile (two skips). New checks cover selected-time summary, disabled booking until selection, appointment grouping and actual booking, and the earlier identity/consent safeguards remained intact.
+- No real care, payment or communication. P04 remains open for complete eligibility and modality/location search, checkout, expiry/recovery, mobile action-sheet acceptance and availability administration.

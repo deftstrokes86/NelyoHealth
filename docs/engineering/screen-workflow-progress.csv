@@ -42,3 +42,17 @@ NUI-P03-06-01,PARTIAL,Real closed-category support request and actual next actio
 NUI-P03-06-02,PARTIAL,Actual account case creation and duplicate category control,Resource-linked case request remains
 NUI-P03-06-03,PARTIAL,Actual case status revision timestamp and verified close history,Full event timeline receipts remain
 NUI-P03-06-04,PARTIAL,Actual closure and confirmed cancellation with durable audit verified,Real resolution and reopening remain unsupported
+NUI-P04-03-02,PARTIAL,Actual available time radio selection and summary with verified real booking,Service and location selection remain
+NUI-P04-03-03,PARTIAL,Confirmed empty and unavailable slot states separate,Full no-slot/availability exception browser matrix remains
+NUI-P04-03-04,PARTIAL,Retains narrow authoritative slot projection; no provider detail invented,Full provider payment/authorization boundary browser matrix remains
+NUI-P04-04-01,TESTED_LOCAL,Actual selected-time summary and disabled submit until selection,Checkout and broader service details remain
+NUI-P04-04-02,TESTED_LOCAL,Existing explicit consent and identity gates rerun; denied clinician start and regrant verified,Real consent policy and other domains remain
+NUI-P04-04-04,TESTED_LOCAL,Server-confirmed appointment reference and booked state in real browser,Real care activation remains separately gated
+NUI-P04-04-05,PARTIAL,Real duplicate booking rejection and stale state handling retained,All expiry/slot-conflict UI recovery remains
+NUI-P04-04-06,PARTIAL,Uncertain request requires explicit refresh before reattempt,Network-loss browser rehearsal remains
+NUI-P04-05-01,TESTED_LOCAL,Current and terminal-history groups and actual booking/visit/cancellation verified,All role histories remain
+NUI-P04-05-02,PARTIAL,Actual time reference status and released-only follow-up,Full appointment detail and modality remain
+NUI-P04-05-03,TESTED_LOCAL,Real cancellation and server state verified,Mobile change-action styling remains
+NUI-P04-05-04,TESTED_LOCAL,Real replacement selection and persisted reschedule verified,Mobile change-action styling remains
+NUI-P04-05-05,TESTED_LOCAL,Actual assigned clinician no-show scenario verified,Staff schedule workspace redesign remains
+NUI-P04-05-06,PARTIAL,Existing confirmation and backend cancellation verified,New dialog and keep-current browser acceptance next
