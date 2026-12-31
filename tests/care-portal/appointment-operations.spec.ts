@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID, createHmac } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
 import {
   createDatabasePool,
   localDatabaseConfigFromEnv,
@@ -194,12 +195,46 @@ test("patient reschedules and cancels, assigned clinician records an elapsed no-
     await expect(patientPage).toHaveURL(po + "/dashboard");
     await patientPage.goto(po + "/appointments");
     const patientBooking = patientPage.locator("li").filter({ hasText: appointmentId });
+    await expect(
+      patientBooking.getByRole("heading", { name: "Manage this appointment" })
+    ).toBeVisible();
     await patientBooking.getByRole("button", { name: "Choose another time", exact: true }).click();
+    await patientBooking.getByLabel("Replacement time (WAT)").selectOption(replacementId);
+    await expect(patientBooking.getByText(/Your current time stays reserved/)).toBeVisible();
+    for (const width of [1440, 768, 390]) {
+      await patientPage.setViewportSize({ width, height: 900 });
+      expect(
+        await patientPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+      ).toBe(true);
+      const audit = await new AxeBuilder({ page: patientPage }).include("main").analyze();
+      expect(audit.violations.map((v) => v.id)).toEqual([]);
+    }
+    await patientBooking.getByRole("button", { name: "Keep current time" }).click();
+    await expect(patientBooking.locator(`time[datetime="${start}"]`)).toBeVisible();
+    await patientBooking.getByRole("button", { name: "Choose another time" }).click();
+    await patientBooking.getByLabel("Replacement time (WAT)").selectOption(replacementId);
+    await patientPage.route("**/api/appointment-operations/*/reschedule", (r) => r.abort(), {
+      times: 1
+    });
+    await patientBooking.getByRole("button", { name: "Confirm new time" }).click();
+    await expect(
+      patientBooking.getByRole("link", { name: "Refresh and check appointments" })
+    ).toBeVisible();
+    await expect(
+      patientBooking.getByRole("button", { name: "Choose another time" })
+    ).toBeDisabled();
+    await patientBooking.getByRole("link", { name: "Refresh and check appointments" }).click();
+    await expect(patientBooking.locator(`time[datetime="${start}"]`)).toBeVisible();
+    await patientBooking.getByRole("button", { name: "Choose another time" }).click();
     await patientBooking.getByLabel("Replacement time (WAT)").selectOption(replacementId);
     await patientBooking.getByRole("button", { name: "Confirm new time", exact: true }).click();
     await expect(patientBooking.locator(`time[datetime="${replacement}"]`)).toBeVisible();
     await patientBooking.getByRole("button", { name: "Cancel booking", exact: true }).click();
-    await patientBooking.getByRole("button", { name: "Confirm cancellation", exact: true }).click();
+    const dialog = patientPage.getByRole("dialog", { name: "Confirm appointment cancellation" });
+    await dialog.getByRole("button", { name: "Keep appointment" }).click();
+    await expect(patientBooking.locator(`time[datetime="${replacement}"]`)).toBeVisible();
+    await patientBooking.getByRole("button", { name: "Cancel booking", exact: true }).click();
+    await dialog.getByRole("button", { name: "Confirm cancellation", exact: true }).click();
     await expect(patientBooking.getByText("Cancelled", { exact: true })).toBeVisible();
     await expect(
       patientBooking.getByRole("button", { name: "Choose another time", exact: true })

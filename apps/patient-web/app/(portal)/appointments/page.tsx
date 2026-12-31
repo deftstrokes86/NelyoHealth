@@ -217,9 +217,9 @@ export default async function AppointmentsPage(): Promise<React.JSX.Element> {
             <p>No appointments booked yet.</p>
           )
         ) : appointments.status === "restricted" ? (
-          <p>Appointments aren't available for this account.</p>
+          <p>Appointments aren’t available for this account.</p>
         ) : (
-          <p role="status">We couldn't load your appointments. Refresh this page to try again.</p>
+          <p role="status">We couldn’t load your appointments. Refresh this page to try again.</p>
         )}
       </section>
     </div>

@@ -248,3 +248,76 @@
     gap: var(--care-space-sm);
   }
 }
+
+.change {
+  display: grid;
+  gap: var(--care-space-md);
+  border-top: 1px solid var(--care-border);
+  padding-top: var(--care-space-md);
+}
+.change h4 {
+  font-weight: 650;
+  font-size: 1rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--care-space-sm);
+}
+.actions button svg {
+  flex-shrink: 0;
+}
+.actions button {
+  gap: var(--care-space-sm);
+}
+.secondary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.changePanel {
+  display: grid;
+  gap: var(--care-space-md);
+  padding: var(--care-space);
+  border: 1px solid var(--care-border);
+  border-radius: var(--care-radius-sm);
+  background: var(--care-surface);
+}
+.changePanel label {
+  font-weight: 650;
+}
+.changePanel select {
+  min-height: 48px;
+  width: 100%;
+  border: 1px solid var(--care-border);
+  border-radius: var(--care-radius-sm);
+  background: var(--care-surface);
+  color: var(--care-ink);
+  padding: var(--care-space-md);
+  font: inherit;
+}
+.changePanel p {
+  line-height: 1.5;
+}
+.changeDialog {
+  width: calc(100% - 2rem);
+  max-width: 32rem;
+  margin: auto;
+  padding: var(--care-space-lg);
+  border: 1px solid var(--care-border);
+  border-radius: var(--care-radius);
+  background: var(--care-surface);
+  color: var(--care-ink);
+}
+.changeDialog::backdrop {
+  background: var(--care-ink);
+  opacity: 0.6;
+}
+.changeDialog h4 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  margin-bottom: var(--care-space);
+}
+.changeDialog p {
+  line-height: 1.55;
+  margin-bottom: var(--care-space-lg);
+}
