@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  PgOutboxStore,
   createDatabaseClient,
   createDatabasePool,
   createPerson,
@@ -22,6 +21,8 @@ import {
   createPgIdentitySessionPorts,
   executeAccountSessionRevocation
 } from "../../apps/api/src/identity-session-service.js";
+
+import { FixtureScopedPgOutboxStore } from "./fixture-scoped-pg-outbox.js";
 
 const shouldRun = process.env.NELYO_RUN_DB_INTEGRATION === "1";
 
@@ -121,7 +122,7 @@ describe.skipIf(!shouldRun)("session & auth wiring integration (nelyo_identity)"
 
   it("revokes all sessions transactionally and emits SessionsRevoked via the pg outbox", async () => {
     const ports = createPgIdentitySessionPorts(pool);
-    const outbox = new PgOutboxStore<Record<string, unknown>>(pool);
+    const outbox = new FixtureScopedPgOutboxStore(pool, accountId);
 
     await createSession(client, {
       userAccountId: accountId,
@@ -192,7 +193,7 @@ describe.skipIf(!shouldRun)("session & auth wiring integration (nelyo_identity)"
       externalCallPolicy: new ExternalCallPolicy(),
       maxAttempts: 3
     });
-    expect(stats.dispatched).toBeGreaterThanOrEqual(1);
+    expect(stats.dispatched).toBe(1);
     expect(delivered.some((event) => event.eventId === ours[0].eventId)).toBe(true);
 
     const dispatchedRecord = await outbox.readByEventId(ours[0].eventId);
