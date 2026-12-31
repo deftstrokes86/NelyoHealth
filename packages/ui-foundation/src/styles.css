@@ -3890,3 +3890,67 @@ a.nh-site-header__serve-card:focus-visible .nh-site-header__serve-card-cta {
     scroll-behavior: auto !important;
   }
 }
+
+/* P02 public entry: retain functional controls without overflowing the shared header. */
+.nh-site-header {
+  background: color-mix(in srgb, var(--nh-color-paper-000) 82%, transparent);
+}
+.nh-site-header__inner {
+  max-width: 1440px;
+}
+.nh-site-header__search-trigger,
+.nh-site-header__theme-toggle .nh-theme-toggle,
+.nh-site-header__cta,
+.nh-emergency-ribbon__action,
+.nh-site-footer__support-link {
+  min-height: 44px;
+}
+.nh-emergency-ribbon__action {
+  display: inline-flex;
+  align-items: center;
+}
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .nh-site-header__inner { padding-inline: 1.25rem; gap: .75rem; }
+  .nh-site-header__nav { min-width: 0; gap: .25rem; }
+  .nh-site-header__nav-trigger { padding-inline: .5rem; }
+  .nh-site-header__search-trigger-label,
+  .nh-site-header__kbd,
+  .nh-site-header__theme-toggle .nh-theme-toggle__text { display: none; }
+  .nh-site-header__search-trigger,
+  .nh-site-header__theme-toggle .nh-theme-toggle { width: 44px; justify-content: center; padding-inline: 0; }
+}
+@media (max-width: 640px) {
+  .nh-emergency-ribbon__inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .25rem .5rem;
+    padding-block: .5rem;
+  }
+  .nh-emergency-ribbon__badge { align-self: start; padding-top: .25rem; }
+  .nh-emergency-ribbon__text, .nh-emergency-ribbon__action { grid-column: 2; }
+  .nh-emergency-ribbon__action { justify-self: start; }
+}
+/* Keep the complete help tool available on the new homepage without masking
+   the care pathway or mobile reading surface when the panel is closed. */
+body:has([data-care-thread-home]) .nh-help-widget {
+  position: relative;
+  inset: auto;
+  padding: 1rem max(1rem, env(safe-area-inset-right));
+  display: flex;
+  justify-content: center;
+  background: var(--nh-color-paper-000);
+}
+body:has([data-care-thread-home]) .nh-help-widget__trigger {
+  width: auto;
+  height: 48px;
+  padding-inline: 1.25rem;
+}
+body:has([data-care-thread-home]) .nh-help-widget__trigger-label { display: inline; }
+body:has([data-care-thread-home]) .nh-help-widget__trigger-pulse { display: none; }
+body:has([data-care-thread-home]) .nh-help-widget__panel {
+  position: fixed;
+  right: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  max-height: min(70vh, 640px);
+}
+body:has([data-care-thread-home]) .nh-help-widget__close { width: 44px; height: 44px; }

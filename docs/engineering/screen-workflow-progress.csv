@@ -16,3 +16,7 @@ NUI-P01-04-05,PARTIAL,Database/API reject unauthorized and suspended memberships
 NUI-P01-02-04,PARTIAL,Actual responsive synthetic registered device review and distrust with linked session denial,Other persona and physical device trust and recovery flows remain
 NUI-P01-03-05,PARTIAL,Confirmed separate session revocation and preserved current session in actual browser,Recovery-driven revoke-all journey and other roles remain
 NUI-P01-05-05,PARTIAL,Actual account session and device listing and revocation tested,Other persona-specific sessions and physical devices remain
+NUI-P02-01-01,TESTED_LOCAL,Actual independent new homepage visible in browser across five sizes,Further public journeys and global shared chrome refinement remain
+NUI-P02-01-02,TESTED_LOCAL,Real keyboard and click patient/supporter selector with verified hrefs,Complete subsequent patient and sponsor pathways remain
+NUI-P02-01-03,TESTED_LOCAL,Interactive step explanation and actual public service links tested,Full service discovery and real availability remain open
+NUI-P02-01-04,TESTED_LOCAL,Development scope explicitly displayed; no live availability claimed,Approved production scope and availability evidence remain
