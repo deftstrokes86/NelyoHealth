@@ -180,7 +180,10 @@ try {
       if (r.url().includes("/api/clinical-records") && r.request().method() === "GET")
         network.push(r);
     });
-    await page.goto(web + "/clinical-records");
+    if (web === providerWeb) {
+      await page.goto(providerWeb + "/schedule");
+      await page.getByRole("link", { name: "Fictional clinical release and messaging" }).click();
+    } else await page.goto(web + "/clinical-records");
     await page
       .getByRole("heading", {
         name: web === patientWeb ? "Fictional care history" : "Fictional clinical release queue"

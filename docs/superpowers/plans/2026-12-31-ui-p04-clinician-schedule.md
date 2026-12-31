@@ -1,0 +1,6 @@
+# P04/P06 clinician schedule — next vertical slice
+
+- A focused clinician workspace using only actual assigned appointment rows. Show a clear current schedule and prior/terminal history; preserve unresolved elapsed visits and explicitly distinguish empty from denied/unavailable. No invented caseload, patient identities, or clinical urgency.
+- Read configured adjoining clinical records, referrals and reviewer scopes through actual authoritative endpoints before displaying their real links. Run independent permitted reads together; never infer reviewer permission from clinician status. Keep sign-out and refresh real.
+- Preserve existing start, no-show, clinical documentation, prescription/diagnostics/referral and signed follow-up logic. Improve visual grouping and action clarity without changing clinical policy. Prevent premature protected form submission before hydration and do not automatically resubmit on uncertain action.
+- Negative-first schedule grouping assertion, actual care and appointment-operation tests, authorized/denied adjoining links, responsive accessibility checks. All actions use current role, assigned appointment and existing backend. Staff availability management remains a separate slice.

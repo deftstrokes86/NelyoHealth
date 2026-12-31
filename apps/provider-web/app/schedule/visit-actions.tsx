@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
 
 export function VisitActions({
   appointmentId,
@@ -19,11 +19,14 @@ export function VisitActions({
   const [refreshing, startRefresh] = useTransition();
   const [status, setStatus] = useState<"idle" | "signed" | "started" | "expired" | "error">("idle");
   const [error, setError] = useState("");
+  const [hydrated, setHydrated] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const pending = busy || refreshing;
 
   async function submit(event: FormEvent<HTMLFormElement>, action: "start" | "complete") {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !hydrated || blocked) return;
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setStatus("idle");
@@ -50,6 +53,7 @@ export function VisitActions({
       } else if (response.status === 401) {
         setStatus("expired");
       } else {
+        if (response.status !== 422 && response.status !== 429) setBlocked(true);
         setStatus("error");
         setError(
           response.status === 422
@@ -60,6 +64,7 @@ export function VisitActions({
         );
       }
     } catch {
+      setBlocked(true);
       setStatus("error");
       setError("We couldn’t confirm the update. Refresh the schedule before trying again.");
     } finally {
@@ -79,13 +84,9 @@ export function VisitActions({
       {status === "error" && (
         <p className="provider-error" role="alert">
           {error}{" "}
-          <button
-            className="provider-link-button"
-            type="button"
-            onClick={() => startRefresh(() => router.refresh())}
-          >
+          <a className="provider-link-button" href="/schedule">
             Refresh schedule
-          </button>
+          </a>
         </p>
       )}
       {canStart && status !== "started" && (
@@ -97,7 +98,7 @@ export function VisitActions({
           <button
             className="nh-button nh-button--primary"
             type="submit"
-            disabled={pending || status === "expired"}
+            disabled={!hydrated || pending || blocked || status === "expired"}
           >
             {pending ? "Please wait…" : "Start visit"}
           </button>
@@ -110,56 +111,59 @@ export function VisitActions({
           action={`/api/appointments/${appointmentId}/complete`}
           onSubmit={(event) => void submit(event, "complete")}
         >
-          <label className="nh-field">
-            <span className="nh-field__label">Private clinical note</span>
-            <textarea
-              name="privateNote"
-              className="nh-field__input"
-              rows={4}
-              maxLength={4000}
-              required
-              autoComplete="off"
-              aria-describedby={helpId}
-            />
-            <span className="nh-field__hint" id={helpId}>
-              Not shared with the patient.
-            </span>
-          </label>
-          <label className="nh-field">
-            <span className="nh-field__label">Patient summary</span>
-            <textarea
-              name="patientSummary"
-              className="nh-field__input"
-              rows={3}
-              maxLength={4000}
-              required
-              autoComplete="off"
-            />
-          </label>
-          <label className="nh-field">
-            <span className="nh-field__label">Next steps</span>
-            <textarea
-              name="nextSteps"
-              className="nh-field__input"
-              rows={3}
-              maxLength={4000}
-              required
-              autoComplete="off"
-            />
-          </label>
-          <label className="provider-consent">
-            <input type="checkbox" name="reviewed" required />
-            <span>I’ve reviewed the follow-up and approve sharing it with this patient.</span>
-          </label>
-          <div>
-            <button
-              className="nh-button nh-button--primary"
-              type="submit"
-              disabled={pending || status === "expired"}
-            >
-              {pending ? "Please wait…" : "Sign and complete visit"}
-            </button>
-          </div>
+          <fieldset disabled={!hydrated || pending || blocked} className="provider-form">
+            <legend>Document the visit</legend>
+            <label className="nh-field">
+              <span className="nh-field__label">Private clinical note</span>
+              <textarea
+                name="privateNote"
+                className="nh-field__input"
+                rows={4}
+                maxLength={4000}
+                required
+                autoComplete="off"
+                aria-describedby={helpId}
+              />
+              <span className="nh-field__hint" id={helpId}>
+                Not shared with the patient.
+              </span>
+            </label>
+            <label className="nh-field">
+              <span className="nh-field__label">Patient summary</span>
+              <textarea
+                name="patientSummary"
+                className="nh-field__input"
+                rows={3}
+                maxLength={4000}
+                required
+                autoComplete="off"
+              />
+            </label>
+            <label className="nh-field">
+              <span className="nh-field__label">Next steps</span>
+              <textarea
+                name="nextSteps"
+                className="nh-field__input"
+                rows={3}
+                maxLength={4000}
+                required
+                autoComplete="off"
+              />
+            </label>
+            <label className="provider-consent">
+              <input type="checkbox" name="reviewed" required />
+              <span>I’ve reviewed the follow-up and approve sharing it with this patient.</span>
+            </label>
+            <div>
+              <button
+                className="nh-button nh-button--primary"
+                type="submit"
+                disabled={!hydrated || pending || blocked || status === "expired"}
+              >
+                {pending ? "Please wait…" : "Sign and complete visit"}
+              </button>
+            </div>
+          </fieldset>
         </form>
       )}
     </div>

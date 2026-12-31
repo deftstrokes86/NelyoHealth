@@ -255,6 +255,40 @@ test("patient reschedules and cancels, assigned clinician records an elapsed no-
     await codeInput.fill(code);
     await providerPage.getByRole("button", { name: "Verify and sign in", exact: true }).click();
     await expect(providerPage).toHaveURL(co + "/schedule");
+    await expect(
+      providerPage.getByRole("heading", { name: "Current assigned appointments" })
+    ).toBeVisible();
+    await expect(providerPage.getByRole("heading", { name: "Visit history" })).toBeVisible();
+    for (const width of [1440, 768, 390]) {
+      await providerPage.setViewportSize({ width, height: 900 });
+      const layout = await providerPage.evaluate(() => ({
+        viewport: innerWidth,
+        scroll: document.documentElement.scrollWidth,
+        overflow: [...document.querySelectorAll("main,main *")]
+          .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+          .slice(0, 6)
+          .map((e) => ({ tag: e.tagName, className: e.className }))
+      }));
+      expect(layout.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.viewport + 1);
+      const audit = await new AxeBuilder({ page: providerPage }).include("main").analyze();
+      expect(audit.violations.map((v) => v.id)).toEqual([]);
+    }
+    const noJs = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 }
+    });
+    try {
+      await noJs.route("**/*", (r) =>
+        new URL(r.request().url()).origin === co ? r.continue() : r.abort()
+      );
+      await noJs.addCookies(await providerPage.context().cookies());
+      const inert = await noJs.newPage();
+      await inert.goto(co + "/schedule");
+      await expect(inert.getByRole("button", { name: "Start visit" })).toBeDisabled();
+    } finally {
+      await noJs.close();
+    }
+    await providerPage.setViewportSize({ width: 1440, height: 900 });
     const missed = providerPage.locator("li").filter({ hasText: missedId });
     await missed.getByRole("button", { name: "Mark no-show", exact: true }).click();
     await missed.getByRole("button", { name: "Confirm no-show", exact: true }).click();

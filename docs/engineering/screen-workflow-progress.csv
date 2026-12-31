@@ -57,3 +57,4 @@ NUI-P04-05-04,TESTED_LOCAL,Real replacement selection keep-current and confirmed
 NUI-P04-05-05,TESTED_LOCAL,Actual assigned clinician no-show scenario verified,Staff schedule workspace redesign remains
 NUI-P04-05-06,TESTED_LOCAL,Keep-cancellation confirmation leaves appointment unchanged; confirm cancels via actual API,Other cancellation contexts remain
 NUI-P04-01-04,PARTIAL,Actual reviewer decision confirmation/cancel and patient withdrawal/resubmission with audit,Broader patient edit and real care decision policies remain
+NUI-P04-06-02,PARTIAL,"Actual clinician assigned current and prior schedule groups, scope and responsive checks",Clinic staff schedule administration and other roles remain

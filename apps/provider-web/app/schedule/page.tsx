@@ -14,6 +14,7 @@ import {
 } from "../../src/lib/portal";
 import { VisitActions } from "./visit-actions";
 import { NoShowAction } from "./no-show-action";
+import styles from "./schedule.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -48,61 +49,93 @@ export default async function ClinicianSchedulePage() {
 
   const access = clinicianMfaEnabled() ? await clinicianSessionAccess(session, true) : "allowed";
   if (access === "expired" || access === "denied") redirect("/sign-in");
-  const response =
+  const local = process.env.NELYO_DEPLOYMENT_ENV === "local" && !process.env.RENDER;
+  const allowed = (flag: string, path: string) =>
+    access === "allowed" && local && process.env[flag] === "1"
+      ? providerApi(path, session)
+      : Promise.resolve(null);
+  const [response, reviewAccess, intakeAccess, recordsAccess, referralsAccess] = await Promise.all([
     access === "allowed"
-      ? await providerApi("/api/care-journey/clinician/appointments", session)
-      : null;
+      ? providerApi("/api/care-journey/clinician/appointments", session)
+      : Promise.resolve(null),
+    allowed("NELYO_LOCAL_SYNTHETIC_ID_REVIEW", "/api/local-identity-review/reviewer"),
+    allowed("NELYO_LOCAL_PATIENT_INTAKE", "/api/local-patient-intake/reviewer"),
+    allowed("NELYO_LOCAL_CLINICAL_RECORDS", "/api/local-clinical-records/clinician"),
+    allowed("NELYO_LOCAL_REFERRALS", "/api/local-referrals")
+  ]);
   if (response?.status === 401) redirect("/sign-in");
   const accessDenied = response?.status === 403 || response?.status === 404;
   const rows = response?.ok ? readAppointments(await response.json().catch(() => null)) : null;
-  const reviewAccess =
-    access === "allowed" &&
-    process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-    process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" &&
-    !process.env.RENDER
-      ? await providerApi("/api/local-identity-review/reviewer", session)
-      : null;
-  const intakeAccess =
-    access === "allowed" &&
-    process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-    process.env.NELYO_LOCAL_PATIENT_INTAKE === "1" &&
-    !process.env.RENDER
-      ? await providerApi("/api/local-patient-intake/reviewer", session)
-      : null;
+  const terminal = (r: NonNullable<typeof rows>[number]) =>
+    ["completed", "cancelled", "no-show"].includes(r.status) || r.visitStatus === "completed";
+  const current =
+    rows
+      ?.filter((r) => !terminal(r))
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)) ?? [];
+  const history =
+    rows?.filter(terminal).sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt)) ?? [];
+  const groups = [
+    {
+      name: "Current assigned appointments",
+      items: current,
+      empty: "No current assigned appointments."
+    },
+    { name: "Visit history", items: history, empty: "No completed or closed appointments." }
+  ];
+  const links = [
+    ...(recordsAccess?.ok
+      ? [{ href: "/clinical-records", label: "Fictional clinical release and messaging" }]
+      : []),
+    ...(referralsAccess?.ok
+      ? [{ href: "/referrals", label: "Synthetic referral and acute follow-up" }]
+      : []),
+    ...(intakeAccess?.ok ? [{ href: "/intake-review", label: "Synthetic intake review" }] : []),
+    ...(reviewAccess?.ok ? [{ href: "/identity-review", label: "Synthetic identity review" }] : [])
+  ];
 
   return (
-    <main className="nh-shell provider-schedule">
-      <header className="nh-surface nh-surface--raised provider-panel provider-header">
+    <main className={styles.page}>
+      <header className={styles.hero}>
         <div>
-          <p className="provider-eyebrow">NelyoHealth · Clinician portal</p>
+          <p className={styles.kicker}>NELYOHEALTH · CLINICIAN WORKSPACE</p>
           <h1>Clinician schedule</h1>
-          <p>Only appointments assigned to you appear here. All times are WAT.</p>
-          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-            process.env.NELYO_LOCAL_CLINICAL_RECORDS === "1" &&
-            !process.env.RENDER && (
-              <Link href="/clinical-records">Fictional clinical release and messaging</Link>
-            )}
-          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-            process.env.NELYO_LOCAL_REFERRALS === "1" &&
-            !process.env.RENDER && (
-              <Link href="/referrals">Synthetic referral and acute follow-up</Link>
-            )}
-          {intakeAccess?.ok && <Link href="/intake-review">Synthetic intake review</Link>}
-          {reviewAccess?.ok && <Link href="/identity-review">Synthetic identity review</Link>}
+          <p>
+            Only appointments assigned to you appear here. Prepare for your next visit and review
+            the history of completed care. All times are WAT.
+          </p>
         </div>
         <form action="/api/auth/sign-out" method="post">
-          <button type="submit" className="nh-button nh-button--secondary">
-            Sign out
-          </button>
+          <button type="submit">Sign out</button>
         </form>
+        {links.length > 0 && (
+          <nav aria-label="Available clinical workspaces" className={styles.links}>
+            {links.map((item) => (
+              <Link href={item.href} key={item.href}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
       </header>
-      <section aria-labelledby="appointment-list-title">
-        <h2 id="appointment-list-title">Your appointments</h2>
-        <p>
-          <a className="nh-button nh-button--secondary" href="/schedule">
+      {rows && (
+        <ul className={styles.summary} aria-label="Actual assigned appointment totals">
+          <li>
+            <strong>{current.length}</strong>
+            <span>Current assigned appointments</span>
+          </li>
+          <li>
+            <strong>{history.length}</strong>
+            <span>Completed or closed appointments</span>
+          </li>
+        </ul>
+      )}
+      <section className={styles.schedule} aria-labelledby="appointment-list-title">
+        <header className={styles.sectionHeader}>
+          <h2 id="appointment-list-title">Your appointments</h2>
+          <a className={styles.refresh} href="/schedule">
             Refresh schedule
           </a>
-        </p>
+        </header>
         <noscript>Enable JavaScript to document a visit.</noscript>
         {accessDenied ? (
           <p role="alert" className="nh-alert nh-alert--warning">
@@ -118,82 +151,94 @@ export default async function ClinicianSchedulePage() {
         ) : rows.length === 0 ? (
           <p className="nh-surface nh-surface--plain">No appointments are assigned to you yet.</p>
         ) : (
-          <ul className="provider-appointments">
-            {rows.map((row) => {
-              const visitStatus = row.visitStatus ?? row.status;
-              const canStart =
-                (row.visitStatus === undefined || row.visitStatus === "scheduled") &&
-                ["confirmed", "scheduled", "checked-in"].includes(row.status);
-              const isComplete = visitStatus === "completed";
-              const canComplete = visitStatus === "in-progress" && row.status !== "cancelled";
-              return (
-                <li key={row.appointmentId}>
-                  <article className="nh-surface nh-surface--raised provider-panel">
-                    <header className="provider-header">
-                      <div>
-                        <h3>Appointment</h3>
-                        <p>
-                          <time dateTime={row.startsAt}>
-                            {dayAndTime.format(new Date(row.startsAt))}
-                          </time>
-                          {" – "}
-                          <time dateTime={row.endsAt}>{endTime.format(new Date(row.endsAt))}</time>
-                          {" WAT"}
-                        </p>
-                      </div>
-                      <p className="provider-status">
-                        {labels[visitStatus] ?? "Status unavailable"}
-                      </p>
-                    </header>
-                    <p className="provider-reference">
-                      Reference: <code>{row.appointmentId}</code>
-                    </p>
-                    {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-                      process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1" &&
-                      !process.env.RENDER &&
-                      canComplete && (
-                        <LocalVideoPanel appointmentId={row.appointmentId} side="clinician" />
-                      )}
-                    {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-                      process.env.NELYO_LOCAL_PHARMACY === "1" &&
-                      !process.env.RENDER &&
-                      canComplete && <PrescriptionAction appointmentId={row.appointmentId} />}
-                    {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-                      process.env.NELYO_LOCAL_DIAGNOSTICS === "1" &&
-                      !process.env.RENDER &&
-                      canComplete && <DiagnosticAction appointmentId={row.appointmentId} />}
-                    {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-                      process.env.NELYO_LOCAL_REFERRALS === "1" &&
-                      !process.env.RENDER &&
-                      canComplete && (
-                        <Link href={"/referrals?appointment=" + row.appointmentId}>
-                          Issue a fictional referral
-                        </Link>
-                      )}
-                    <VisitActions
-                      appointmentId={row.appointmentId}
-                      canStart={canStart}
-                      canComplete={canComplete}
-                    />
-                    {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-                      !process.env.RENDER &&
-                      clinicianMfaEnabled() &&
-                      row.status === "confirmed" &&
-                      row.visitStatus === undefined &&
-                      Date.parse(row.endsAt) <= Date.now() && (
-                        <NoShowAction appointmentId={row.appointmentId} />
-                      )}
-                    {isComplete && row.visitStatus === "completed" && (
-                      <p className="provider-completed">
-                        Visit signed. The approved summary and next steps are available in the
-                        patient portal.
-                      </p>
-                    )}
-                  </article>
-                </li>
-              );
-            })}
-          </ul>
+          groups.map((group) => (
+            <section key={group.name} className={styles.group} aria-label={group.name}>
+              <h3>{group.name}</h3>
+              {group.items.length === 0 ? (
+                <p className={styles.empty}>{group.empty}</p>
+              ) : (
+                <ul>
+                  {group.items.map((row) => {
+                    const visitStatus = row.visitStatus ?? row.status;
+                    const canStart =
+                      (row.visitStatus === undefined || row.visitStatus === "scheduled") &&
+                      ["confirmed", "scheduled", "checked-in"].includes(row.status);
+                    const isComplete = visitStatus === "completed";
+                    const canComplete = visitStatus === "in-progress" && row.status !== "cancelled";
+                    return (
+                      <li key={row.appointmentId}>
+                        <article className={styles.visit}>
+                          <header className={styles.visitHeader}>
+                            <div>
+                              <h4>Appointment</h4>
+                              <p>
+                                <time dateTime={row.startsAt}>
+                                  {dayAndTime.format(new Date(row.startsAt))}
+                                </time>
+                                {" – "}
+                                <time dateTime={row.endsAt}>
+                                  {endTime.format(new Date(row.endsAt))}
+                                </time>
+                                {" WAT"}
+                              </p>
+                            </div>
+                            <p className={styles.status}>
+                              {labels[visitStatus] ?? "Status unavailable"}
+                            </p>
+                          </header>
+                          <p className={styles.ref}>
+                            Reference: <code>{row.appointmentId}</code>
+                          </p>
+                          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+                            process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1" &&
+                            !process.env.RENDER &&
+                            canComplete && (
+                              <LocalVideoPanel appointmentId={row.appointmentId} side="clinician" />
+                            )}
+                          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+                            process.env.NELYO_LOCAL_PHARMACY === "1" &&
+                            !process.env.RENDER &&
+                            canComplete && <PrescriptionAction appointmentId={row.appointmentId} />}
+                          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+                            process.env.NELYO_LOCAL_DIAGNOSTICS === "1" &&
+                            !process.env.RENDER &&
+                            canComplete && <DiagnosticAction appointmentId={row.appointmentId} />}
+                          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+                            process.env.NELYO_LOCAL_REFERRALS === "1" &&
+                            !process.env.RENDER &&
+                            referralsAccess?.ok &&
+                            canComplete && (
+                              <Link href={"/referrals?appointment=" + row.appointmentId}>
+                                Issue a fictional referral
+                              </Link>
+                            )}
+                          <VisitActions
+                            appointmentId={row.appointmentId}
+                            canStart={canStart}
+                            canComplete={canComplete}
+                          />
+                          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+                            !process.env.RENDER &&
+                            clinicianMfaEnabled() &&
+                            row.status === "confirmed" &&
+                            row.visitStatus === undefined &&
+                            Date.parse(row.endsAt) <= Date.now() && (
+                              <NoShowAction appointmentId={row.appointmentId} />
+                            )}
+                          {isComplete && row.visitStatus === "completed" && (
+                            <p className="provider-completed">
+                              Visit signed. The approved summary and next steps are available in the
+                              patient portal.
+                            </p>
+                          )}
+                        </article>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          ))
         )}
       </section>
     </main>

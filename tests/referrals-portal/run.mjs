@@ -157,7 +157,12 @@ try {
       }
     ]);
     const page = await context.newPage();
-    await page.goto(url + path);
+    if (staff && path.startsWith("/referrals?appointment=")) {
+      await page.goto(url + "/schedule");
+      await page.getByRole("link", { name: "Synthetic referral and acute follow-up" }).waitFor();
+      await page.getByRole("link", { name: "Issue a fictional referral" }).click();
+      await page.waitForURL(url + path);
+    } else await page.goto(url + path);
     return { context, page };
   }
   const o = await open(
