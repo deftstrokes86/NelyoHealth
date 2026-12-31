@@ -78,6 +78,11 @@ export default async function DashboardPage(): Promise<React.JSX.Element> {
       </header>
       <LocalWorkspaceLink screen="dashboard" />
       {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        process.env.NELYO_LOCAL_FAMILY_FUNDING === "1" &&
+        !process.env.RENDER && (
+          <Link href="/family-funding">Fictional family funding and invitations</Link>
+        )}
+      {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
         process.env.NELYO_LOCAL_REFERRALS === "1" &&
         !process.env.RENDER && <Link href="/referrals">View fictional referral status</Link>}
       {process.env.NELYO_DEPLOYMENT_ENV === "local" && process.env.NELYO_LOCAL_PHARMACY === "1" && (
