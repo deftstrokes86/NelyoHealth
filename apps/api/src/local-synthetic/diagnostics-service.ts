@@ -320,8 +320,9 @@ export function createLocalDiagnosticsService(pool: Pool, env = process.env) {
           await db.query<{ patient_ref: string; consultation_id: string }>(
             `SELECT a.patient_ref,c.consultation_id FROM nelyo_appointment.appointment a
         JOIN nelyo_consultation.portal_visit pv ON pv.appointment_ref=a.appointment_id JOIN nelyo_consultation.consultation c ON c.consultation_id=pv.consultation_ref
-        JOIN nelyo_identity.user_account p ON p.person_id=a.patient_ref AND p.patient_self_service AND p.status='active' AND p.login_email LIKE '%@example.invalid'
-        WHERE a.appointment_id=$1 AND a.organization_ref=$2 AND a.clinician_ref=$3 AND a.status='checked-in' AND c.status='in-progress' AND c.patient_ref=a.patient_ref AND c.organization_ref=a.organization_ref FOR SHARE OF a,c,p`,
+        JOIN nelyo_identity.user_account p ON p.person_id=a.patient_ref AND p.patient_self_service AND p.status='active' AND p.identity_verified_at IS NOT NULL AND p.login_email LIKE '%@example.invalid'
+        JOIN nelyo_patient.patient_profile pp ON pp.person_ref=a.patient_ref AND pp.organization_ref=a.organization_ref AND pp.status='active'
+        WHERE a.appointment_id=$1 AND a.organization_ref=$2 AND a.clinician_ref=$3 AND a.status='checked-in' AND c.status='in-progress' AND c.patient_ref=a.patient_ref AND c.organization_ref=a.organization_ref AND c.clinician_ref=a.clinician_ref AND c.appointment_ref=a.appointment_id FOR SHARE OF a,c,p,pp`,
             [b.appointmentId, scope!.tenant, ctx.identity.personId]
           )
         ).rows[0];

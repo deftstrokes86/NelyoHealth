@@ -29,3 +29,5 @@ The portal's separate care-circle view reuses the existing authenticated `GET /a
 Start the existing patient portal with the local feature flag, visit `/family-funding` (also linked from the personal dashboard). Use two separate verified adult fixture sessions. Seed a consultation and the existing synthetic operator quote for the beneficiary. Do not enter real identity, clinical, card or banking information.
 
 Tests: `apps/api/src/local-synthetic/family-funding-rules.test.ts`, `tests/integration/database-family-funding.spec.ts`, and the existing care-circle authorization suite. Integration requires the disposable migrated local PostgreSQL configuration and `NELYO_RUN_DB_INTEGRATION=1`.
+
+The `tests/family-funding-portal/run.mjs` browser rehearsal covers actual local Next/BFF/API desktop sponsor and mobile beneficiary, explicit funding-only acceptance, quote approval fixture, consent withdrawal, denial of cross-origin attempts and unchanged quoted balance. The local portal returns 404 when the flag is disabled. This is not verification of a real settlement or international payment.

@@ -330,6 +330,10 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
             enabled: true
           })
         ).toEqual({ saved: true });
+        await db.query(
+          "INSERT INTO nelyo_patient.patient_profile(patient_id,person_ref,organization_ref,status) VALUES($1,$2,$3,'active')",
+          [randomUUID(), p.person, care]
+        );
         const appointmentId = randomUUID(),
           consultationId = randomUUID();
         await db.query(
@@ -392,6 +396,108 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
             approved: true
           })
         ).toBeNull();
+        expect(
+          await management.command(labAdmin.ctx, {
+            action: "staff-request",
+            branchId: extraBranch,
+            accountId: review.accountId
+          })
+        ).toEqual({ saved: true });
+        expect(
+          await management.command(careClinician.ctx, {
+            action: "staff-review",
+            branchId: extraBranch,
+            accountId: review.accountId,
+            verified: true,
+            qualifiedReviewer: true
+          })
+        ).toEqual({ saved: true });
+        const clinicalOffers = await svc.discover(p.ctx, {
+          requestId: issued.requestId,
+          latitude: 0,
+          longitude: 0,
+          locationAuthorized: true
+        });
+        if (
+          !clinicalOffers ||
+          typeof clinicalOffers === "string" ||
+          clinicalOffers.offers.length !== 1
+        )
+          throw new Error("Clinical fixture offer absent");
+        expect(
+          await svc.patientCommand(p.ctx, {
+            requestId: issued.requestId,
+            version: 3,
+            action: "select",
+            token: clinicalOffers.offers[0]!.token
+          })
+        ).toMatchObject({ state: "selected", version: 4 });
+        const clinicalBooked = await svc.patientCommand(p.ctx, {
+          requestId: issued.requestId,
+          version: 4,
+          action: "fixture-pay"
+        });
+        if (!clinicalBooked || typeof clinicalBooked === "string")
+          throw new Error("Clinical booking failed");
+        const clinicalStep = (
+          ctx: typeof p.ctx,
+          action: string,
+          v: number,
+          extra: Record<string, unknown> = {}
+        ) =>
+          svc.staffCommand(ctx, {
+            requestId: issued.requestId,
+            branchId: extraBranch,
+            version: v,
+            action,
+            ...extra
+          });
+        expect(
+          await clinicalStep(tech.ctx, "collect", 5, { specimenRef: clinicalBooked.specimenRef })
+        ).toMatchObject({ state: "collected", version: 6 });
+        expect(
+          await clinicalStep(tech.ctx, "result", 6, { result: "SYN-CLINICAL-RESULT" })
+        ).toMatchObject({ state: "review", version: 7 });
+        expect(await clinicalStep(review.ctx, "review", 7)).toMatchObject({
+          state: "verified",
+          version: 8
+        });
+        expect(await clinicalStep(review.ctx, "release", 8)).toMatchObject({
+          state: "released",
+          version: 9
+        });
+        expect(JSON.stringify(await svc.clinicianStatus(careClinician.ctx))).not.toContain(
+          "SYN-CLINICAL-RESULT"
+        );
+        expect(JSON.stringify(await svc.patientStatus(p.ctx))).toContain("SYN-CLINICAL-RESULT");
+        expect(
+          await svc.patientCommand(p.ctx, {
+            requestId: issued.requestId,
+            version: 9,
+            action: "share",
+            share: true
+          })
+        ).toMatchObject({ shareWithClinician: true, version: 10 });
+        expect(await svc.clinicianStatus(careClinician.ctx)).toMatchObject({
+          requests: [
+            {
+              requestId: issued.requestId,
+              consultationRef: consultationId,
+              result: "SYN-CLINICAL-RESULT"
+            }
+          ]
+        });
+        expect(
+          await svc.patientCommand(p.ctx, {
+            requestId: issued.requestId,
+            version: 10,
+            action: "share",
+            share: false
+          })
+        ).toMatchObject({ shareWithClinician: false, version: 11 });
+        expect(JSON.stringify(await svc.clinicianStatus(careClinician.ctx))).not.toContain(
+          "SYN-CLINICAL-RESULT"
+        );
         const mfaKey = randomBytes(32),
           seed = randomBytes(20),
           password = randomUUID() + "!Aa";
@@ -467,7 +573,9 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
           "UPDATE nelyo_marketplace.synthetic_lab_staff SET verified=false WHERE branch_id=$1 AND account_id=$2",
           [near, review.accountId]
         );
-        expect(await svc.staffStatus(review.ctx)).toBeNull();
+        expect(await svc.staffStatus(review.ctx)).toMatchObject({
+          branches: [{ branchId: extraBranch }]
+        });
         const events = await db.query(
           "SELECT version FROM nelyo_marketplace.synthetic_lab_event WHERE request_id=$1 ORDER BY version",
           [a.requestId]

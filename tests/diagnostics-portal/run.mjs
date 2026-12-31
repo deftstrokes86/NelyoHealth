@@ -119,7 +119,9 @@ try {
     for (let n = 0; n < 120; n++) {
       try {
         if ((await fetch(url)).ok) return;
-      } catch {}
+      } catch {
+        /* local service starting */
+      }
       await new Promise((r) => setTimeout(r, 500));
     }
     throw new Error("Service unavailable: " + url);

@@ -20,3 +20,5 @@ Set NELYO_LOCAL_REFERRALS=1 only with the existing local synthetic identity-revi
 ## Acceptance checks
 
 Run migration 0050 on a disposable local synthetic database; run the database-local-referrals integration test and the referral-rules and patient-intake-rules tests. Verify API and both web app TypeScript checks and authorization/tenant-scope static gates. Browser and real clinical pilot acceptance are distinct further checkpoints.
+
+Local browser rehearsal: `tests/referrals-portal/run.mjs` verifies clinician desktop issuance against an actual fixture appointment, patient mobile authorization and withdrawal, receiving clinician tablet acceptance/attendance/outcome, and independent acute follow-up via the real authenticated BFF/API and PostgreSQL. With local feature flags disabled, both web referral pages return 404. This is local synthetic evidence only; field deployment and actual emergency/clinical policy approval remain gates.
