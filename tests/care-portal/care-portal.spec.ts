@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import { createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
@@ -235,7 +236,21 @@ test("books in the patient portal, signs in the clinician portal and reads only 
         fixture.totpSeeds?.[assignedClinician]
       );
       await clinician.getByRole("link", { name: "Synthetic identity review" }).click();
-      await patient.getByRole("link", { name: "Book an appointment or view follow-up" }).click();
+      await patient.getByRole("link", { name: "Open identity review" }).click();
+      await expect(patient).toHaveURL(patientOrigin + "/account/identity-review");
+      await expect(
+        patient.getByRole("heading", { name: "Your identity and access" })
+      ).toBeVisible();
+      await expect(patient.getByRole("list", { name: "Identity review progress" })).toBeVisible();
+      await expect(
+        patient.getByRole("listitem").filter({ hasText: "Submit reference" })
+      ).toHaveAttribute("aria-current", "step");
+      expect(
+        await patient.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+      ).toBe(true);
+      const identityAudit = await new AxeBuilder({ page: patient }).include("main").analyze();
+      expect(identityAudit.violations.map((v) => v.id)).toEqual([]);
+
       expect(
         await postFromPage(patient, "/api/appointments/book", { slotId: fixture.slots.desktop!.id })
       ).toBe(403);
@@ -257,6 +272,8 @@ test("books in the patient portal, signs in the clinician portal and reads only 
       await revised.getByRole("button", { name: "Approve fixture" }).click();
       await expect(revised).toHaveCount(0);
       await patient.getByRole("button", { name: "Refresh review status" }).click();
+      await expect(patient.getByText("Identity review approved.", { exact: true })).toBeVisible();
+      await patient.getByRole("link", { name: "Open appointments" }).click();
       await expect(
         patient.getByRole("button", { name: "Book appointment", exact: true })
       ).toBeVisible();

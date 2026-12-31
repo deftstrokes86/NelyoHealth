@@ -60,6 +60,10 @@ const orgHome: PortalNavItem = {
 };
 const localRoutes: { flag: string; item: PortalNavItem }[] = [
   {
+    flag: "NELYO_LOCAL_SYNTHETIC_ID_REVIEW",
+    item: { href: "/account/identity-review", label: "Identity review", group: "account", icon: "onboarding" }
+  },
+  {
     flag: "NELYO_LOCAL_PATIENT_INTAKE",
     item: { href: "/care-intake", label: "Care intake", group: "care", icon: "intake" }
   },

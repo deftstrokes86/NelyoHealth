@@ -134,7 +134,20 @@ export default async function DashboardPage() {
                 ? words(next.appointmentType) + " · " + formatWhen(next.scheduledStart)
                 : "Review the care available to your account and open your appointments when you're ready."}
           </p>
-          <Link href="/appointments" className={styles.nextAction} prefetch={false}>
+          {identityRequired &&
+            portalNavigation(process.env, {
+              workspace: context.data.workspace,
+              actorRole: persona.actorRole
+            }).some((i) => i.href === "/account/identity-review") && (
+              <Link href="/account/identity-review" className={styles.nextAction} prefetch={false}>
+                Open identity review <ShieldCheck size={22} aria-hidden />
+              </Link>
+            )}
+          <Link
+            href="/appointments"
+            className={identityRequired ? styles.nextAlternative : styles.nextAction}
+            prefetch={false}
+          >
             Book an appointment or view follow-up <ArrowUpRight size={22} aria-hidden />
           </Link>
         </div>

@@ -1,0 +1,8 @@
+# P03 identity status and booking handoff — verified local slice
+
+- Adds a dedicated private identity review destination linked by role-aware navigation and the dashboard only for the configured local patient workflow. Non-patient/unconfigured access returns to the appropriate account, anonymous access requires sign-in. Existing appointment restriction and canonical identity API remain authoritative.
+- The reusable screen shows genuine review state and version, progress, fictional reference submission, review pending, correction and accepted outcome, accessible feedback, and real refresh. Approval links to the actual appointment journey. Errors do not represent an unknown status as approved or permit retry without refreshing.
+- The added route/feature-availability test failed before the route existed and passed after implementation. Ten focused navigation/dashboard tests passed, repository types and exact patient build passed, and Unslop source scan found no issues. The actual synthetic care-browser journey exercised denied booking before approval, reviewer correction, a replacement reference, approved status, booking, clinician visit and released-only text access. The new identity screen passed scoped accessibility and desktop overflow checks.
+- No real identities, documents, care or external notifications. Duplicate identity matching, rejected identity handling, real verification credentials, and the adjoining redesigned reviewer workspace remain open. P03 is not complete.
+
+Combined care regression: desktop, tablet, and mobile all passed; desktop included the identity decision and actual appointment handoff.

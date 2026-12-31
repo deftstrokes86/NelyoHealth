@@ -153,3 +153,12 @@ it("offers a real organization home only in an enabled organization context", ()
     ).map((i) => i.href)
   ).toEqual(["/account"]);
 });
+
+it("links identity review only to a real configured personal account route",()=>{
+ const flags={NELYO_DEPLOYMENT_ENV:"local",NELYO_LOCAL_SYNTHETIC_ID_REVIEW:"1"};
+ expect(isAuthenticatedPortalPath("/account/identity-review")).toBe(true);
+ expect(existsSync("apps/patient-web/app/account/identity-review/page.tsx")).toBe(true);
+ expect(portalNavigation(flags,patient).some(i=>i.href==="/account/identity-review")).toBe(true);
+ expect(portalNavigation({...flags,RENDER:"1"},patient).some(i=>i.href==="/account/identity-review")).toBe(false);
+ expect(portalNavigation(flags,{workspace:"organization",actorRole:"organization-admin"}).some(i=>i.href==="/account/identity-review")).toBe(false);
+});

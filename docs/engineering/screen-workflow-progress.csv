@@ -28,3 +28,8 @@ NUI-P04-01-05,PARTIAL,Actual emergency guidance link and mobile scenario tested;
 NUI-P03-05-01,TESTED_LOCAL,Actual next appointment and cancellation confirmation with persistent read-back,Other appointment transitions and real operational approval remain
 NUI-P03-05-02,PARTIAL,Real booking and care-route handoffs plus notification read,All care task types and complete workflows remain
 NUI-P03-05-05,PARTIAL,First-use and unavailable read states distinguished in focused tests and real booking browser,Full first-use exception matrix remains
+NUI-P03-02-01,PARTIAL,Actual fictional reference form and authorized submission tested,Real evidence collection and full identity policy remain disabled
+NUI-P03-02-02,TESTED_LOCAL,Actual pending review state shown and booking denied before approval,Real review process remains separately gated
+NUI-P03-02-04,TESTED_LOCAL,Actual reviewer correction decision and replacement reference submission tested,Review staff redesign and real policy remain open
+NUI-P03-02-05,PARTIAL,Actual approved status unlocks the real appointment handoff,Rejected outcome and duplicate-match resolution remain open
+NUI-P03-01-05,PARTIAL,Identity review directs approved patients to available appointment page,"Broader onboarding, contact and recovery remain"

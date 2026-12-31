@@ -91,7 +91,17 @@
   font-weight: 650;
   text-decoration: none;
 }
-.nextAction:focus-visible {
+.nextAlternative {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--care-space-sm);
+  min-height: 44px;
+  width: fit-content;
+  color: var(--dash-mint);
+  text-decoration: underline;
+}
+.nextAction:focus-visible,
+.nextAlternative:focus-visible {
   outline: 3px solid var(--dash-mint);
   outline-offset: 4px;
 }
