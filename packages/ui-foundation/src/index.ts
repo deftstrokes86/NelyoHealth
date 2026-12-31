@@ -131,3 +131,8 @@ export { MissingDestination } from "./missing-destination.js";
 export { ProfessionalAccountPreferences } from "./professional-account-preferences.js";
 
 export { ProfessionalAuthenticatorInput } from "./professional-authenticator-input.js";
+
+export {
+  ProfessionalPasswordRecovery,
+  ProfessionalRecoveryLink
+} from "./professional-password-recovery.js";

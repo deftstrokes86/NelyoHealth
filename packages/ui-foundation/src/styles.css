@@ -4090,3 +4090,42 @@ html[data-nh-staff-motion="true"] body *::after {
 }
 
 .nh-recovery-key { overflow-wrap: anywhere; max-width: 100%; user-select: all; }
+
+.nh-recovery-link {
+ display: inline-flex;
+ min-height: var(--nh-sizing-size-touch);
+ align-items: center;
+ width: fit-content;
+ color: var(--nh-color-action);
+ text-decoration: underline;
+ font-weight: 650;
+}
+.nh-credential-recovery {
+ min-height: 100dvh;
+ display: grid;
+ place-items: center;
+ padding: 1rem;
+ background: var(--nh-color-background);
+ color: var(--nh-color-text);
+}
+.nh-credential-recovery__panel {
+ width: min(100%, 38rem);
+ max-width: 100%;
+ border: 1px solid var(--nh-color-border);
+ border-radius: var(--nh-radius-lg);
+ background: var(--nh-color-surface-raised);
+ padding: clamp(1rem, 4vw, 2rem);
+ display: grid;
+ gap: 1rem;
+ box-sizing: border-box;
+}
+.nh-credential-recovery__panel h1 {
+ font-size: clamp(1.5rem, 5vw, 2.25rem);
+ line-height: 1.15;
+ margin-block: 0.5rem;
+}
+.nh-credential-recovery__kicker {font-weight: 700;}
+.nh-credential-recovery__steps {display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; list-style: none; padding: 0; margin: 0;}
+.nh-credential-recovery__steps [aria-current="step"] {font-weight: 700; border-bottom: 2px solid var(--nh-color-action);}
+.nh-credential-recovery fieldset {display: grid; gap: 0.75rem; border: 0; padding: 0; margin: 0; min-width: 0;}
+.nh-credential-recovery input {width: 100%; box-sizing: border-box;}

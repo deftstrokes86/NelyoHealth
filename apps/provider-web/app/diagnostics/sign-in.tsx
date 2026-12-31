@@ -1,5 +1,8 @@
 "use client";
-import { ProfessionalAuthenticatorInput } from "@nelyohealth/ui-foundation";
+import {
+  ProfessionalRecoveryLink,
+  ProfessionalAuthenticatorInput
+} from "@nelyohealth/ui-foundation";
 import { useEffect, useState, type FormEvent } from "react";
 import { SecureProfessionalForm } from "../../src/components/secure-professional-form";
 export function LaboratorySignIn({
@@ -105,6 +108,9 @@ export function LaboratorySignIn({
               value={code}
               onChange={setCode}
             />
+          )}
+          {step === "credentials" && (
+            <ProfessionalRecoveryLink workspace={view === "staff" ? "labStaff" : "labManagement"} />
           )}
           <button disabled={busy}>{step === "credentials" ? "Continue" : "Verify"}</button>
           {step === "authenticator" && (

@@ -1,5 +1,8 @@
 "use client";
-import { ProfessionalAuthenticatorInput } from "@nelyohealth/ui-foundation";
+import {
+  ProfessionalRecoveryLink,
+  ProfessionalAuthenticatorInput
+} from "@nelyohealth/ui-foundation";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -203,6 +206,7 @@ export function ClinicianSignInForm({
           />
         </label>
       )}
+      {mode === "mfa" && <ProfessionalRecoveryLink workspace="clinician" />}
       {errorNode}
       <button type="submit" className="nh-button nh-button--primary" disabled={busy || !ready}>
         {busy ? "Please wait…" : "Sign in"}

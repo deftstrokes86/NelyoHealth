@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalRecoveryLink } from "./professional-password-recovery.js";
 import { ProfessionalAuthenticatorRecovery } from "./professional-authenticator-recovery.js";
 import { ProfessionalContactVerification } from "./professional-contact-verification.js";
 import { ProfessionalSessionReview } from "./professional-session-review.js";
@@ -187,6 +188,16 @@ export function ProfessionalAccountPreferences({ endpoint }: { endpoint: string 
               : endpoint + (endpoint.includes("?") ? "&" : "?") + "view=contact"
           }
         />
+        {endpoint.startsWith("/api/staff-settings") && (
+          <ProfessionalRecoveryLink
+            workspace={
+              endpoint.includes("workspace=")
+                ? endpoint.split("workspace=")[1]!.split("&")[0]!
+                : "operator"
+            }
+            label="Change or recover your password"
+          />
+        )}
         <ProfessionalAuthenticatorRecovery
           endpoint={
             endpoint === "/api/local-account-settings"

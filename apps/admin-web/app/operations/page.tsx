@@ -1,5 +1,8 @@
 "use client";
-import { ProfessionalAuthenticatorInput } from "@nelyohealth/ui-foundation";
+import {
+  ProfessionalRecoveryLink,
+  ProfessionalAuthenticatorInput
+} from "@nelyohealth/ui-foundation";
 import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import styles from "./operator-entry.module.css";
 import { NotificationsPanel } from "./notifications-panel";
@@ -218,6 +221,7 @@ export default function OperationsPage() {
                 onChange={setCode}
               />
             )}
+            {stage === "password" && <ProfessionalRecoveryLink workspace="operator" />}
             <button className={styles.primary} disabled={busy}>
               {stage === "password" ? "Continue" : "Verify and sign in"}
             </button>

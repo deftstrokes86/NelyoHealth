@@ -1,5 +1,8 @@
 "use client";
-import { ProfessionalAuthenticatorInput } from "@nelyohealth/ui-foundation";
+import {
+  ProfessionalRecoveryLink,
+  ProfessionalAuthenticatorInput
+} from "@nelyohealth/ui-foundation";
 import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { SecureProfessionalForm } from "../../src/components/secure-professional-form";
@@ -262,6 +265,9 @@ export function PharmacyWorkspace({ clinical }: { clinical: boolean }) {
                 (clinical ? "pharmacist" : "pharmacyOperations")
               }
             />
+          )}
+          {step === "sign-in" && (
+            <ProfessionalRecoveryLink workspace={clinical ? "pharmacist" : "pharmacyOperations"} />
           )}
           <button disabled={busy}>{step === "sign-in" ? "Sign in" : "Verify authenticator"}</button>
           {step === "authenticator" && (

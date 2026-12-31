@@ -1,0 +1,1 @@
+DROP TABLE nelyo_identity.staff_password_recovery;
