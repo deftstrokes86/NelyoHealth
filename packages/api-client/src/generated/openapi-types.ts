@@ -261,7 +261,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Enroll, confirm or disable a personal account authenticator */
+        /** Enroll, cancel, confirm or disable a personal account authenticator */
         post: operations["PatientMfaController_manage"];
         delete?: never;
         options?: never;

@@ -233,7 +233,7 @@
             "description": ""
           }
         },
-        "summary": "Enroll, confirm or disable a personal account authenticator",
+        "summary": "Enroll, cancel, confirm or disable a personal account authenticator",
         "tags": [
           "auth"
         ]

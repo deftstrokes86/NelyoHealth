@@ -220,6 +220,58 @@ export function createPatientMfaService(pool: Pool) {
       );
       return { enabled: rows[0]?.active ?? false };
     },
+    async cancel(context: ActingContext) {
+      if (
+        !localScope ||
+        !configKey() ||
+        context.sessionStatus !== "active" ||
+        context.workspace !== "personal" ||
+        context.persona.actorRole !== "patient"
+      )
+        return null;
+      const id = context.identity.accountId;
+      const requestId = randomUUID();
+      const { result } = await runTransactionalCommand({
+        transaction,
+        outbox,
+        auditSink,
+        externalCallPolicy,
+        command: {
+          name: "identity.patient-mfa.cancel",
+          action: "cancel",
+          aggregateId: id,
+          actor: { accountRef: id, personaKind: "personal", actorRole: "patient", tenantRef: null },
+          safeContext: {
+            requestId,
+            correlationId: requestId,
+            idempotencyKey: requestId,
+            operationTag: "identity.patient-mfa.cancel"
+          }
+        },
+        work: async ({ client }) => {
+          const denied = { result: null, audit: { outcome: "denied" } };
+          // Serialize with enrollment confirmation and password-backed session issuance.
+          const account = await client.query(
+            "SELECT id FROM nelyo_identity.user_account WHERE id=$1 AND status='active' AND patient_self_service=TRUE FOR UPDATE",
+            [id]
+          );
+          if (!account.rowCount) return denied;
+          const session = await client.query(
+            "SELECT id FROM nelyo_identity.session WHERE id=$1 AND user_account_id=$2 AND status='active' AND active_tenant_id IS NULL AND expires_at>NOW() FOR UPDATE",
+            [context.sessionId, id]
+          );
+          if (!session.rowCount) return denied;
+          const cancelled = await client.query(
+            "DELETE FROM nelyo_identity.patient_totp_enrollment WHERE user_account_id=$1 AND session_id=$2",
+            [id, context.sessionId]
+          );
+          return cancelled.rowCount
+            ? { result: { cancelled: true }, audit: { outcome: "committed" } }
+            : denied;
+        }
+      });
+      return result;
+    },
     start(context: ActingContext, password: string) {
       return withAccount(context, password, "start", async (client, key, id, hash) => {
         if (await factor(client, id)) return null;

@@ -457,6 +457,19 @@ describe.skipIf(!shouldRun)("auth HTTP endpoints (POST /api/auth/sessions, /regi
       expect(
         (await manage({ action: "start", password, accountId: "someone-else" }, id)).status
       ).toBe(401);
+      // A cancellation may only delete the pending enrollment owned by this session.
+      expect((await manage({ action: "start", password }, id)).status).toBe(200);
+      expect((await manage({ action: "cancel" }, other)).status).toBe(401);
+      expect((await manage({ action: "cancel", accountId: "foreign" }, id)).status).toBe(401);
+      const cancellation = await manage({ action: "cancel" }, id);
+      expect(cancellation.status).toBe(200);
+      expect((await cancellation.json()).data).toEqual({ cancelled: true });
+      const pending = await client.query(
+        "SELECT session_id FROM nelyo_identity.patient_totp_enrollment WHERE session_id=$1",
+        [id]
+      );
+      expect(pending.rowCount).toBe(0);
+      expect((await manage({ action: "confirm", password, code: "000000" }, id)).status).toBe(401);
       const setup = await manage({ action: "start", password }, id);
       expect(setup.status).toBe(200);
       expect(setup.headers.get("cache-control")).toBe("no-store");

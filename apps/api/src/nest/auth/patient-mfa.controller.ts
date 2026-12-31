@@ -38,24 +38,30 @@ export class PatientMfaController {
   @Authorize()
   @Header("Cache-Control", "no-store")
   @HttpCode(200)
-  @ApiOperation({ summary: "Enroll, confirm or disable a personal account authenticator" })
+  @ApiOperation({ summary: "Enroll, cancel, confirm or disable a personal account authenticator" })
   async manage(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     const value = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
     const password = typeof value.password === "string" ? value.password : "";
     const code = typeof value.code === "string" && /^\d{6}$/.test(value.code) ? value.code : "";
     const allowed =
-      value.action === "start" ? ["action", "password"] : ["action", "password", "code"];
+      value.action === "cancel"
+        ? ["action"]
+        : value.action === "start"
+          ? ["action", "password"]
+          : ["action", "password", "code"];
     if (Object.keys(value).some((k) => !allowed.includes(k)))
       throw new UnauthorizedException("patient-authenticator-not-accepted");
     const ctx = req.actingContext!;
     const data =
-      value.action === "start"
-        ? await this.mfa.start(ctx, password)
-        : value.action === "confirm"
-          ? await this.mfa.confirm(ctx, password, code)
-          : value.action === "disable"
-            ? await this.mfa.disable(ctx, password, code)
-            : null;
+      value.action === "cancel"
+        ? await this.mfa.cancel(ctx)
+        : value.action === "start"
+          ? await this.mfa.start(ctx, password)
+          : value.action === "confirm"
+            ? await this.mfa.confirm(ctx, password, code)
+            : value.action === "disable"
+              ? await this.mfa.disable(ctx, password, code)
+              : null;
     if (!data) throw new UnauthorizedException("patient-authenticator-not-accepted");
     return { data };
   }
