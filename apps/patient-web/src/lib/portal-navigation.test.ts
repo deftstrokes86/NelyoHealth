@@ -61,7 +61,7 @@ describe("authenticated workspace navigation", () => {
     for (const i of enabled) {
       expect(isAuthenticatedPortalPath(i.href)).toBe(true);
       const relative =
-        i.href === "/account" || i.href === "/account/support"
+        i.href === "/account" || i.href.startsWith("/account/")
           ? "app" + i.href
           : "app/(portal)" + i.href;
       expect(existsSync("apps/patient-web/" + relative + "/page.tsx")).toBe(true);

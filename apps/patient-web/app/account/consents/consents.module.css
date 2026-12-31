@@ -1,0 +1,123 @@
+.page {
+  display: grid;
+  gap: var(--care-space-lg);
+  max-width: 68rem;
+  margin: 0 auto;
+  width: 100%;
+  color: var(--care-ink);
+}
+.hero {
+  display: grid;
+  gap: var(--care-space);
+  padding: var(--care-space-2xl);
+  border-radius: var(--care-radius);
+  background: var(--care-ink);
+  color: var(--care-surface);
+}
+.hero span {
+  font-weight: 650;
+  font-size: 0.9375rem;
+  letter-spacing: 0.025em;
+}
+.hero h1 {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-weight: 650;
+  line-height: 1.1;
+  margin: 0;
+}
+.hero p {
+  max-width: 58ch;
+  line-height: 1.55;
+  font-size: 1.125rem;
+}
+.refresh {
+  color: var(--care-surface);
+  text-decoration: underline;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+}
+.notice {
+  display: flex;
+  gap: var(--care-space-md);
+  align-items: flex-start;
+  padding: var(--care-space);
+  border: 1px solid var(--care-border);
+  border-radius: var(--care-radius-sm);
+  background: var(--care-soft);
+  line-height: 1.55;
+}
+.notice svg {
+  flex-shrink: 0;
+  color: var(--care-action);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--care-space-lg);
+}
+.card {
+  display: grid;
+  align-content: start;
+  gap: var(--care-space-lg);
+  padding: var(--care-space-lg);
+  border: 1px solid var(--care-border);
+  background: var(--care-surface);
+  border-radius: var(--care-radius);
+  box-shadow: var(--care-shadow);
+}
+.title {
+  display: flex;
+  gap: var(--care-space-md);
+  align-items: flex-start;
+}
+.title svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--care-action);
+}
+.title h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.title p {
+  color: var(--care-muted);
+  line-height: 1.55;
+  margin-top: var(--care-space-sm);
+}
+.state {
+  border-radius: var(--care-radius-sm);
+  padding: var(--care-space);
+  background: var(--care-soft);
+  line-height: 1.55;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 44px;
+  padding: var(--care-space-md) var(--care-space);
+  border: 1px solid var(--care-action);
+  border-radius: var(--care-radius-sm);
+  font-weight: 650;
+  color: var(--care-action);
+  line-height: 1.4;
+}
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .hero,
+  .card {
+    padding: var(--care-space);
+  }
+  .link {
+    width: 100%;
+  }
+}

@@ -33,3 +33,8 @@ NUI-P03-02-02,TESTED_LOCAL,Actual pending review state and assigned inbox; unaut
 NUI-P03-02-04,TESTED_LOCAL,Actual reviewer correction confirm/cancel and replacement reference submission tested across patient and reviewer,Real identity policy and operational review remain
 NUI-P03-02-05,PARTIAL,Actual reviewer confirmation and approved patient booking handoff; unassigned access denied,Rejected outcome and duplicate-match resolution remain open
 NUI-P03-01-05,PARTIAL,Identity review directs approved patients to available appointment page,"Broader onboarding, contact and recovery remain"
+NUI-P03-04-01,PARTIAL,Real consultation and intake status in private consent centre; configured visit and relationship links,Complete domain coverage and cross-role history remain
+NUI-P03-04-02,TESTED_LOCAL,Actual consultation grant and persisted state; initial ungranted state and cancel withdrawal tested,Other consent domains require separate acceptance
+NUI-P03-04-03,PARTIAL,Scope cards distinguish consultation reviewer visit and relationship access,Complete per-role data grants remain
+NUI-P03-04-05,TESTED_LOCAL,Actual confirmed consultation withdrawal and clinician denial plus intake withdrawal state and booking denial,Other permission domains remain
+NUI-P03-04-06,PARTIAL,Server-confirmed mutation and unavailable status plus actual backend denial verified,Full receipt and access history remain

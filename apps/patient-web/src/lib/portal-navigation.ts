@@ -58,6 +58,11 @@ const orgHome: PortalNavItem = {
   group: "care",
   icon: "organization"
 };
+const consents:PortalNavItem={href:"/account/consents",label:"Consent & sharing",group:"account",icon:"onboarding"};
+export function consentCentreEnabled(env:Env) {
+ return env.NELYO_DEPLOYMENT_ENV==="local" && !env.RENDER &&
+ ["NELYO_LOCAL_SYNTHETIC_ID_REVIEW","NELYO_LOCAL_PATIENT_INTAKE","NELYO_LOCAL_CLINICAL_RECORDS","NELYO_LOCAL_CARE_COORDINATION"].some(flag=>env[flag]==="1");
+}
 const localRoutes: { flag: string; item: PortalNavItem }[] = [
   {
     flag: "NELYO_LOCAL_SYNTHETIC_ID_REVIEW",
@@ -125,6 +130,7 @@ const privatePaths = new Set([
   account.href,
   workspaces.href,
   sessions.href,
+  consents.href,
   orgHome.href,
   ...localRoutes.map(({ item }) => item.href)
 ]);
@@ -164,6 +170,7 @@ export function portalNavigation(env: Env, context: PortalContext): PortalNavIte
     env.NELYO_LOCAL_SESSION_REVIEW === "1"
       ? [sessions]
       : []),
+    ...(consentCentreEnabled(env)?[consents]:[]),
     ...allowed.filter((item) => item.group === "account")
   ];
 }

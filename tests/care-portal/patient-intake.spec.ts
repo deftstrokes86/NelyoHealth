@@ -120,6 +120,10 @@ test("verified personal profile, explicit intake sharing, clinician routing and 
       ).status
     ).toBe(400);
     await setup(patient, "SYN-INTAKE-ROUTINE1", "routine");
+    await patient.goto(patientOrigin + "/account/consents");
+    await expect(patient.getByText("Intake sharing authorized", { exact: true })).toBeVisible();
+    await patient.getByRole("link", { name: "Review or withdraw intake sharing" }).click();
+    await expect(patient.getByRole("heading", { name: "Profile and care intake" })).toBeVisible();
     expect(
       await post(patient, "/api/care-intake", {
         action: "profile",
@@ -192,6 +196,10 @@ test("verified personal profile, explicit intake sharing, clinician routing and 
     await patient.getByRole("button", { name: "Refresh review status" }).click();
     await expect(patient.getByRole("link", { name: "Return to routine booking" })).toBeVisible();
     await patient.getByRole("button", { name: "Withdraw intake sharing" }).click();
+    await expect(patient.getByText("Sharing withdrawn; routine booking unavailable")).toBeVisible();
+    await patient.goto(patientOrigin + "/account/consents");
+    await expect(patient.getByText("Intake sharing not authorized", { exact: true })).toBeVisible();
+    await patient.getByRole("link", { name: "Review or withdraw intake sharing" }).click();
     await expect(patient.getByText("Sharing withdrawn; routine booking unavailable")).toBeVisible();
     expect(
       await post(patient, "/api/appointments/book", { slotId: fixture.slots.desktop.id })

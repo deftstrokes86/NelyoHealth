@@ -88,6 +88,7 @@ test("books in the patient portal, signs in the clinician portal and reads only 
 }, { project }) => {
   const identityReview =
     project.name === "desktop" && process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1";
+  if (identityReview) test.setTimeout(90_000);
   const video = project.name === "desktop" && process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1";
   const race = process.env.NELYO_CARE_RACE === "1";
   const file = process.env.NELYO_LOCAL_CARE_FIXTURE_FILE;
@@ -419,14 +420,41 @@ test("books in the patient portal, signs in the clinician portal and reads only 
         })
       ).toBe(422);
       await expect(patient.getByText("Synthetic consultation consent not granted.")).toBeVisible();
-      await patient.getByRole("button", { name: "Grant synthetic consultation consent" }).click();
+      await patient.getByRole("link", { name: "Consent & sharing", exact: true }).click();
+      await expect(patient).toHaveURL(patientOrigin + "/account/consents");
+      await expect(patient.getByRole("heading", { name: "Consent & sharing" })).toBeVisible();
+      await expect(patient.getByText("Synthetic consultation consent not granted.")).toBeVisible();
+      for (const width of [1440, 768, 390]) {
+        await patient.setViewportSize({ width, height: 900 });
+        expect(
+          await patient.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+        ).toBe(true);
+        const audit = await new AxeBuilder({ page: patient }).include("main").analyze();
+        expect(audit.violations.map((v) => v.id)).toEqual([]);
+      }
+      const grant = async () => {
+        await patient.getByRole("button", { name: "Grant synthetic consultation consent" }).click();
+        const grantDialog = patient.getByRole("dialog", { name: "Confirm consultation consent" });
+        await grantDialog.getByRole("button", { name: "Confirm grant" }).click();
+        await expect(patient.getByText("Synthetic consultation consent granted.")).toBeVisible();
+      };
+      await grant();
+      const withdraw = patient.getByRole("button", {
+        name: "Withdraw synthetic consultation consent"
+      });
+      await withdraw.click();
+      const withdrawDialog = patient.getByRole("dialog", { name: "Confirm withdrawal" });
+      await withdrawDialog.getByRole("button", { name: "Keep current permission" }).click();
       await expect(patient.getByText("Synthetic consultation consent granted.")).toBeVisible();
-      await patient
-        .getByRole("button", { name: "Withdraw synthetic consultation consent" })
-        .click();
+      await withdraw.click();
+      await withdrawDialog.getByRole("button", { name: "Confirm withdrawal" }).click();
       await expect(patient.getByText("Synthetic consultation consent not granted.")).toBeVisible();
       expect(await postFromPage(clinician, `/api/appointments/${reference}/start`, {})).toBe(404);
-      await patient.getByRole("button", { name: "Grant synthetic consultation consent" }).click();
+      await grant();
+      await patient.getByRole("link", { name: "Refresh permissions" }).click();
+      await expect(patient.getByText("Synthetic consultation consent granted.")).toBeVisible();
+      await patient.setViewportSize({ width: 1440, height: 900 });
+      await patient.goto(patientOrigin + "/appointments");
       await expect(patient.getByText("Synthetic consultation consent granted.")).toBeVisible();
     }
     if (race) {
