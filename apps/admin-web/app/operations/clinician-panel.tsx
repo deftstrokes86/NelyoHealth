@@ -9,6 +9,7 @@ type Application = {
   credentialRef: string;
   specialty: "general-practice" | "family-medicine";
   updatedAt: string;
+  credentialExpiredAt: string | null;
 };
 const labels: Record<State, string> = {
   submitted: "Awaiting review",
@@ -23,7 +24,10 @@ const choices = {
     ["reject", "fixture-ineligible", "Reject synthetic application"],
     ["approve", "fixture-verified", "Approve synthetic credentials"]
   ],
-  approved: [["suspend", "fixture-compliance-suspension", "Suspend clinical access"]],
+  approved: [
+    ["suspend", "fixture-compliance-suspension", "Suspend clinical access"],
+    ["expire", "fixture-credential-expired", "Record verified fixture expiry"]
+  ],
   suspended: [["reinstate", "fixture-compliance-cleared", "Reinstate clinical access"]],
   rejected: [],
   "needs-information": []
@@ -33,7 +37,11 @@ export function ClinicianPanel({ canManage }: { canManage: boolean }) {
   const [rows, setRows] = useState<Application[] | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirmSuspend, setConfirmSuspend] = useState<string | null>(null);
+  const [confirmSuspend, setConfirmSuspend] = useState<{
+    id: string;
+    action: string;
+    reason: string;
+  } | null>(null);
   const load = useCallback(async () => {
     try {
       const response = await fetch("/api/operator?view=clinicians", { cache: "no-store" });
@@ -118,7 +126,9 @@ export function ClinicianPanel({ canManage }: { canManage: boolean }) {
             >
               <h3>Fixture {row.credentialRef}</h3>
               <p>
-                {row.specialty.replace(/-/g, " ")} · {labels[row.state]} · revision {row.version}
+                {row.specialty.replace(/-/g, " ")} ·{" "}
+                {row.credentialExpiredAt ? "Credential expired" : labels[row.state]} · revision{" "}
+                {row.version}
               </p>
               {canManage && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
@@ -128,15 +138,15 @@ export function ClinicianPanel({ canManage }: { canManage: boolean }) {
                       type="button"
                       disabled={busy}
                       onClick={() =>
-                        action === "suspend"
-                          ? setConfirmSuspend(row.id)
+                        ["suspend", "expire"].includes(action)
+                          ? setConfirmSuspend({ id: row.id, action, reason })
                           : void change(row, action, reason)
                       }
                     >
                       {label}
                     </button>
                   ))}
-                  {confirmSuspend === row.id && (
+                  {confirmSuspend?.id === row.id && (
                     <div role="group" aria-label="Confirm clinician access suspension">
                       <p>
                         Revoke this clinician's access to the target clinic and close unbooked
@@ -145,7 +155,9 @@ export function ClinicianPanel({ canManage }: { canManage: boolean }) {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void change(row, "suspend", "fixture-compliance-suspension")}
+                        onClick={() =>
+                          void change(row, confirmSuspend.action, confirmSuspend.reason)
+                        }
                       >
                         Confirm suspension
                       </button>{" "}

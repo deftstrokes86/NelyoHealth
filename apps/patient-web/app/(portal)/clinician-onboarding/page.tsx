@@ -11,6 +11,7 @@ type Application = {
     | "rejected";
   version: number;
   credentialRef?: string;
+  credentialExpiredAt?: string | null;
   specialty?: "general-practice" | "family-medicine";
 };
 const explanations: Record<Application["state"], string> = {
@@ -124,6 +125,12 @@ export default function ClinicianOnboardingPage() {
             {application.state.replace(/-/g, " ")}
           </h2>
           <p>{explanations[application.state]}</p>
+          {application.credentialExpiredAt && (
+            <p>
+              Your fixture credential is expired; independent review is required before clinical
+              access resumes.
+            </p>
+          )}
           {application.credentialRef && <p>Reference: {application.credentialRef}</p>}
           {(application.state === "not-submitted" || application.state === "needs-information") && (
             <form onSubmit={submit} className="flex flex-col gap-3">

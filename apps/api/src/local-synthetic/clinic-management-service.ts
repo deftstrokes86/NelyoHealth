@@ -37,10 +37,13 @@ type Registry = {
   fixtureCode: string;
   state: "pending" | "active" | "suspended";
   version: number;
+  submittedBy: string | null;
+  reviewedAt: Date | null;
 };
 type Result = Record<string, unknown> | "invalid" | "conflict" | null;
 type Tx = TransactionalCommandContext<PoolClient, Record<string, unknown>>;
-const clinicColumns = 'organization_id AS id,fixture_code AS "fixtureCode",state,version';
+const clinicColumns =
+  'organization_id AS id,fixture_code AS "fixtureCode",state,version,submitted_by_account_id AS "submittedBy",reviewed_at AS "reviewedAt"';
 const exactKeys = (body: Record<string, unknown>, keys: string[]) =>
   Object.keys(body).length === keys.length && Object.keys(body).every((k) => keys.includes(k));
 const asObject = (value: unknown): Record<string, unknown> =>
@@ -242,9 +245,9 @@ export function createClinicManagementService(pool: Pool) {
         });
         const row = (
           await client.query<Registry>(
-            "INSERT INTO nelyo_tenancy.synthetic_clinic_partner(organization_id,operator_tenant_id,fixture_code) VALUES($1,$2,$3) RETURNING " +
+            "INSERT INTO nelyo_tenancy.synthetic_clinic_partner(organization_id,operator_tenant_id,fixture_code,submitted_by_account_id) VALUES($1,$2,$3,$4) RETURNING " +
               clinicColumns,
-            [org.id, tenant, code]
+            [org.id, tenant, code, ctx.identity.accountId]
           )
         ).rows[0];
         return committed(
@@ -306,6 +309,14 @@ export function createClinicManagementService(pool: Pool) {
             (action === "suspend" && clinic.state !== "active")
           )
             return noop("conflict", "state-conflict");
+          if (action === "activate" && clinic.state === "pending") {
+            if (!clinic.submittedBy || clinic.submittedBy === ctx.identity.accountId)
+              return noop("conflict", "independent-review-required");
+            await client.query(
+              "UPDATE nelyo_tenancy.synthetic_clinic_partner SET reviewed_by_account_id=$2,reviewed_at=NOW() WHERE organization_id=$1",
+              [id, ctx.identity.accountId]
+            );
+          }
           if (!(await updateOrganizationStatus(client, id, next)))
             throw new Error("Clinic organization missing.");
           // Closing only still-open slots is race-safe with canonical booking claims.

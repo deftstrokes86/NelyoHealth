@@ -45,7 +45,10 @@ export function reviewState(
 }
 /** A high-concern fixture cannot self-downgrade into routine booking. */
 export function canResubmit(previousUrgency: string | undefined, nextUrgency: string): boolean {
-  return !previousUrgency || previousUrgency === "routine" || nextUrgency !== "routine";
+  if (previousUrgency === "emergency-or-unsure") return nextUrgency === "emergency-or-unsure";
+  if (previousUrgency === "urgent")
+    return nextUrgency === "urgent" || nextUrgency === "emergency-or-unsure";
+  return !previousUrgency || previousUrgency === "routine";
 }
 export async function intakeAllowsBooking(
   client: ClientBase,

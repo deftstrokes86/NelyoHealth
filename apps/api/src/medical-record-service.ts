@@ -12,7 +12,6 @@ import {
   loadMedicalRecordByPatientOrg,
   loadMedicalRecordEntry,
   runTransactionalCommand,
-  setMedicalRecordEntryStatus,
   transitionMedicalRecordEntryStatusIf,
   type AuditSink,
   type CommandActor,
@@ -340,7 +339,11 @@ export async function amendMedicalRecordEntry(
   const record = await withClient(deps.pool, (client) =>
     loadMedicalRecord(client, priorEntry.recordId)
   );
-  if (!record || record.patientRef !== input.access.patientId) {
+  if (
+    !record ||
+    record.patientRef !== input.access.patientId ||
+    record.organizationRef !== input.access.organizationId
+  ) {
     return { status: "not-found" };
   }
   const newEntryId = randomUUID();
@@ -357,7 +360,20 @@ export async function amendMedicalRecordEntry(
       actor: input.actor,
       safeContext: input.safeContext
     },
-    work: async (ctx) => {
+    work: async (
+      ctx
+    ): Promise<{ result: AmendMedicalRecordEntryOutcome; audit: CommandAuditOutcome }> => {
+      const transitioned = await transitionMedicalRecordEntryStatusIf(ctx.client, {
+        entryId: priorEntry.entryId,
+        expected: ["active"],
+        next: "amended",
+        updatedAt: nowIso
+      });
+      if (!transitioned)
+        return {
+          result: { status: "not-found" },
+          audit: { outcome: "denied-stale-artifact-state" }
+        };
       await insertMedicalRecordEntry(ctx.client, {
         entryId: newEntryId,
         recordId: priorEntry.recordId,
@@ -369,11 +385,6 @@ export async function amendMedicalRecordEntry(
         supersedesEntryRef: priorEntry.entryId,
         recordedAt: input.recordedAt ?? nowIso,
         createdAt: nowIso,
-        updatedAt: nowIso
-      });
-      await setMedicalRecordEntryStatus(ctx.client, {
-        entryId: priorEntry.entryId,
-        status: "amended",
         updatedAt: nowIso
       });
       await ctx.enqueueDomainEvent(
