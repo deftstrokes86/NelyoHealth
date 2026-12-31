@@ -1,0 +1,5 @@
+# Stage 29 — approval metadata review rehearsal
+
+A read-only review checks the historical 38-row approval register against optional synthetic evidence metadata. It refuses duplicate or unknown IDs and identifies missing or invalid scope, capacity, independent submitter/reviewer, evidence reference, conditions and date/expiry. It returns approval IDs and review status only, not identity or document contents. Structurally complete metadata is not verified approval; the tool always reports PILOT-NO-GO and cannot enable any capability.
+
+Five tests across the new metadata checks and the existing Stage 12 pilot review passed. The current blank-evidence rehearsal returns 38 missing metadata records, including 37 historically designated pilot-blocking rows. These are historical inventory entries, not a claim of 37 unique current legal obligations. Named domain owners must reconcile and approve current evidence and actual policies; therefore clinical care, real payments and all external operations remain gated.
