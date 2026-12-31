@@ -1,0 +1,4 @@
+DROP TABLE nelyo_foundation.synthetic_family_command;
+DROP TABLE nelyo_foundation.synthetic_family_allocation;
+DROP TABLE nelyo_foundation.synthetic_family_member;
+DROP TABLE nelyo_foundation.synthetic_family_plan;

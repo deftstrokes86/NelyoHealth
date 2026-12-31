@@ -77,10 +77,22 @@ export default async function DashboardPage(): Promise<React.JSX.Element> {
         </form>
       </header>
       <LocalWorkspaceLink screen="dashboard" />
+      {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        process.env.NELYO_LOCAL_FAMILY_FUNDING === "1" &&
+        !process.env.RENDER && (
+          <Link href="/family-funding">Fictional family funding and invitations</Link>
+        )}
+      {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        process.env.NELYO_LOCAL_REFERRALS === "1" &&
+        !process.env.RENDER && <Link href="/referrals">View fictional referral status</Link>}
       {process.env.NELYO_DEPLOYMENT_ENV === "local" && process.env.NELYO_LOCAL_PHARMACY === "1" && (
         <Link href="/pharmacy">Explore fictional pharmacy fulfilment</Link>
       )}
 
+      {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        process.env.NELYO_LOCAL_DIAGNOSTICS === "1" && (
+          <Link href="/diagnostics">Laboratory and diagnostic rehearsal</Link>
+        )}
       {restrictions?.data?.identityReviewRequired === true && (
         <section aria-label="Identity verification required" className="rounded border p-4">
           <h2 className="font-semibold">Verify your identity before booking</h2>
