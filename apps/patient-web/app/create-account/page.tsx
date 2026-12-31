@@ -7,11 +7,13 @@ import { AuthCard } from "../../src/components/auth/AuthCard";
 import { AuthFooter } from "../../src/components/auth/AuthFooter";
 import { AuthInput } from "../../src/components/auth/AuthInput";
 import { AuthLayout } from "../../src/components/auth/AuthLayout";
+import { useAuthReady } from "../../src/components/auth/useAuthReady";
 import { registrationRequestSchema } from "../../src/lib/auth-schemas";
 
 type SubmitState = "idle" | "submitting" | "success";
 
 export default function CreateAccountPage() {
+  const ready = useAuthReady();
   const card = useContent("auth-create-account.card.title");
   const fieldName = useContent("auth-create-account.field.name");
   const fieldEmail = useContent("auth-create-account.field.email");
@@ -39,6 +41,7 @@ export default function CreateAccountPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!ready) return;
     setFormError(null);
 
     const parsed = registrationRequestSchema.safeParse({
@@ -144,66 +147,77 @@ export default function CreateAccountPage() {
       ]}
     >
       <AuthCard title={card.title} subtitle={card.body}>
-        <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
-          <AuthInput
-            label={fieldName.title}
-            icon={<User size={16} strokeWidth={1.9} aria-hidden />}
-            autoComplete="name"
-            required
-            value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
-            error={fieldErrors.fullName}
-          />
-          <AuthInput
-            label={fieldEmail.title}
-            icon={<Mail size={16} strokeWidth={1.9} aria-hidden />}
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            error={fieldErrors.email}
-          />
-          <div className="flex flex-col gap-2 rounded-2xl bg-ds-brand-50 px-4 py-3.5">
-            <p className="text-body-sm font-medium text-ds-brand-800">{notePrivacy.title}</p>
-            <p className="text-caption text-ds-brand-700">{notePrivacy.body}</p>
-          </div>
+        <form method="post" action="/api/auth/sign-up" onSubmit={handleSubmit} noValidate>
+          <fieldset disabled={!ready} className="flex min-w-0 flex-col gap-5 border-0 p-0 m-0">
+            <AuthInput
+              label={fieldName.title}
+              icon={<User size={16} strokeWidth={1.9} aria-hidden />}
+              autoComplete="name"
+              required
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+              error={fieldErrors.fullName}
+            />
+            <AuthInput
+              label={fieldEmail.title}
+              icon={<Mail size={16} strokeWidth={1.9} aria-hidden />}
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              error={fieldErrors.email}
+            />
+            <div className="flex flex-col gap-2 rounded-2xl bg-ds-brand-50 px-4 py-3.5">
+              <p className="text-body-sm font-medium text-ds-brand-800">{notePrivacy.title}</p>
+              <p className="text-caption text-ds-brand-700">{notePrivacy.body}</p>
+            </div>
 
-          <div className="flex flex-col gap-1">
-            <Checkbox
-              checked={termsAccepted}
-              onChange={(event) => setTermsAccepted(event.target.checked)}
-              variant={fieldErrors.termsAccepted ? "error" : "default"}
-              aria-label={`I agree to the ${linkTerms.title} and ${linkPrivacy.title}.`}
-            >
-              <span className="text-body-sm text-foreground">
-                I agree to the{" "}
-                <Link href="/legal-and-regulatory-notices" className="font-semibold">
-                  {linkTerms.title}
-                </Link>{" "}
-                and{" "}
-                <Link href="/privacy-overview" className="font-semibold">
-                  {linkPrivacy.title}
-                </Link>
-                .
-              </span>
-            </Checkbox>
-            {fieldErrors.termsAccepted ? (
-              <p role="alert" className="text-caption font-medium text-red-600">
-                {fieldErrors.termsAccepted}
+            <div className="flex flex-col gap-1">
+              <Checkbox
+                checked={termsAccepted}
+                onChange={(event) => setTermsAccepted(event.target.checked)}
+                variant={fieldErrors.termsAccepted ? "error" : "default"}
+                aria-label={`I agree to the ${linkTerms.title} and ${linkPrivacy.title}.`}
+              >
+                <span className="text-body-sm text-foreground">
+                  I agree to the{" "}
+                  <Link href="/legal-and-regulatory-notices" className="font-semibold">
+                    {linkTerms.title}
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/privacy-overview" className="font-semibold">
+                    {linkPrivacy.title}
+                  </Link>
+                  .
+                </span>
+              </Checkbox>
+              {fieldErrors.termsAccepted ? (
+                <p role="alert" className="text-caption font-medium text-red-600">
+                  {fieldErrors.termsAccepted}
+                </p>
+              ) : null}
+            </div>
+
+            {formError ? (
+              <p role="alert" aria-live="polite" className="text-body-sm font-medium text-red-600">
+                {formError}
               </p>
             ) : null}
-          </div>
 
-          {formError ? (
-            <p role="alert" aria-live="polite" className="text-body-sm font-medium text-red-600">
-              {formError}
-            </p>
-          ) : null}
-
-          <Button type="submit" disabled={isSubmitting} className="w-full justify-center">
-            {isSubmitting ? ctaCreating.title : ctaCreate.title}
-          </Button>
+            <Button
+              type="submit"
+              disabled={!ready || isSubmitting}
+              className="w-full justify-center"
+            >
+              {!ready
+                ? "Preparing secure registration…"
+                : isSubmitting
+                  ? ctaCreating.title
+                  : ctaCreate.title}
+            </Button>
+          </fieldset>
+          <noscript>JavaScript is required to submit this form securely.</noscript>
         </form>
 
         <AuthFooter

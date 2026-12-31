@@ -8,6 +8,7 @@ import { AuthCard } from "../../src/components/auth/AuthCard";
 import { AuthFooter } from "../../src/components/auth/AuthFooter";
 import { AuthInput } from "../../src/components/auth/AuthInput";
 import { AuthLayout } from "../../src/components/auth/AuthLayout";
+import { useAuthReady } from "../../src/components/auth/useAuthReady";
 import styles from "../../src/components/auth/auth-experience.module.css";
 import { PasswordInput } from "../../src/components/auth/PasswordInput";
 import { signInSchema } from "../../src/lib/auth-schemas";
@@ -16,6 +17,7 @@ type SubmitState = "idle" | "submitting" | "success";
 
 export default function SignInPage() {
   const router = useRouter();
+  const ready = useAuthReady();
   const card = useContent("auth-signin.card.title");
   const fieldEmail = useContent("auth-signin.field.email");
   const fieldPassword = useContent("auth-signin.field.password");
@@ -44,6 +46,7 @@ export default function SignInPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!ready) return;
     setFormError(null);
 
     const parsed = signInSchema.safeParse({ email, password });
@@ -110,49 +113,60 @@ export default function SignInPage() {
       ]}
     >
       <AuthCard title={card.title} subtitle={card.body}>
-        <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
-          <AuthInput
-            label={fieldEmail.title}
-            icon={<Mail size={16} strokeWidth={1.9} aria-hidden />}
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            error={fieldErrors.email}
-          />
-          <PasswordInput
-            label={fieldPassword.title}
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            error={fieldErrors.password}
-          />
-          <AuthInput
-            label={fieldAuthenticator.title}
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={patientTotpCode}
-            onChange={handleAuthenticatorChange}
-          />
-          <div className="flex justify-end">
-            <a href="/forgot-password" className={styles.supportLink}>
-              {forgotPassword.title}
-            </a>
-          </div>
+        <form method="post" action="/api/auth/sign-in" onSubmit={handleSubmit} noValidate>
+          <fieldset disabled={!ready} className="flex min-w-0 flex-col gap-5 border-0 p-0 m-0">
+            <AuthInput
+              label={fieldEmail.title}
+              icon={<Mail size={16} strokeWidth={1.9} aria-hidden />}
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              error={fieldErrors.email}
+            />
+            <PasswordInput
+              label={fieldPassword.title}
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              error={fieldErrors.password}
+            />
+            <AuthInput
+              label={fieldAuthenticator.title}
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={patientTotpCode}
+              onChange={handleAuthenticatorChange}
+            />
+            <div className="flex justify-end">
+              <a href="/forgot-password" className={styles.supportLink}>
+                {forgotPassword.title}
+              </a>
+            </div>
 
-          {formError ? (
-            <p role="alert" aria-live="polite" className="text-body-sm font-medium text-red-600">
-              {formError}
-            </p>
-          ) : null}
+            {formError ? (
+              <p role="alert" aria-live="polite" className="text-body-sm font-medium text-red-600">
+                {formError}
+              </p>
+            ) : null}
 
-          <Button type="submit" disabled={isSubmitting} className="w-full justify-center">
-            {isSubmitting ? ctaSigningIn.title : ctaSignIn.title}
-          </Button>
+            <Button
+              type="submit"
+              disabled={!ready || isSubmitting}
+              className="w-full justify-center"
+            >
+              {!ready
+                ? "Preparing secure sign-in…"
+                : isSubmitting
+                  ? ctaSigningIn.title
+                  : ctaSignIn.title}
+            </Button>
+          </fieldset>
+          <noscript>JavaScript is required to submit this form securely.</noscript>
         </form>
 
         <AuthFooter

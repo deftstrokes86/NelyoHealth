@@ -85,6 +85,19 @@ try {
   await ready(api + "/api/health");
   await ready(web + "/sign-in");
   browser = await chromium.launch({ executablePath: process.env.NELYO_TEST_CHROMIUM });
+  // Slow/no JavaScript: form must never submit credentials through a native GET.
+  const noScript = await browser.newContext({ javaScriptEnabled: false });
+  const fallback = await noScript.newPage();
+  for (const path of ["/sign-in", "/create-account", "/forgot-password"]) {
+    await fallback.goto(web + path);
+    const secure = fallback.locator("main form").first();
+    await secure.waitFor();
+    assert.equal(await secure.getAttribute("method"), "post");
+    assert.equal(await secure.locator("fieldset").getAttribute("disabled"), "");
+    assert.equal(await secure.locator("input").first().isDisabled(), true);
+    assert.equal(await secure.getByRole("button", { name: /Preparing secure/ }).isDisabled(), true);
+  }
+  await noScript.close();
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     reducedMotion: "reduce"
