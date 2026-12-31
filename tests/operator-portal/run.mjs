@@ -390,6 +390,12 @@ try {
   );
   const page = await context.newPage();
   await page.goto(adminOrigin + "/operations");
+  await page.getByLabel("Email address").waitFor();
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    if (width <= 800) assert((await page.locator("main form").first().boundingBox()).y < 440);
+  }
   await page.getByLabel("Email address").fill(operator.loginEmail);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -398,6 +404,7 @@ try {
     .fill(totpAtStep(operator.seed, Math.floor(Date.now() / 30000)));
   await page.getByRole("button", { name: "Verify and sign in" }).click();
   await page.getByRole("heading", { name: "Synthetic exceptions" }).waitFor();
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("heading", { name: "Operations overview" }).waitFor();
   await page.getByRole("heading", { name: "Operator permissions" }).waitFor();
   if (allPanels) {

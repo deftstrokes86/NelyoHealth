@@ -37,6 +37,14 @@ async function signIn(
   mfaSeed?: string
 ): Promise<void> {
   await page.goto(`${origin}/sign-in`);
+  await expect(page.locator("main")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true
+  );
+  const form = page.locator("main form").first();
+  await form.waitFor();
+  if ((page.viewportSize()?.width ?? 1280) <= 800)
+    expect((await form.boundingBox())?.y ?? 9999).toBeLessThan(440);
   await page.getByLabel(/email address/i).fill(email);
   await page.locator("input[autocomplete=current-password]").fill(password);
   if (deviceProof && !mfaSeed)

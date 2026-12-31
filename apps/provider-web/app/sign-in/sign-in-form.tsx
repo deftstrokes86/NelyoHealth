@@ -13,19 +13,24 @@ export function ClinicianSignInForm({
     awaitingAuthenticator ? "authenticator" : "credentials"
   );
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+  }, []);
   const [error, setError] = useState("");
   const clinicianCode = useRef<HTMLInputElement>(null);
   const emailField = useRef<HTMLInputElement>(null);
   const returnFocusToEmail = useRef(false);
 
   useEffect(() => {
+    if (!ready) return;
     if (stage === "authenticator") clinicianCode.current?.focus();
     else if (returnFocusToEmail.current) emailField.current?.focus();
-  }, [stage]);
+  }, [stage, ready]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !ready) return;
     const formNode = event.currentTarget;
     const form = new FormData(formNode);
     setBusy(true);
@@ -92,7 +97,7 @@ export function ClinicianSignInForm({
   }
 
   async function restart() {
-    if (busy) return;
+    if (busy || !ready) return;
     setBusy(true);
     setError("");
     try {
@@ -137,18 +142,19 @@ export function ClinicianSignInForm({
             pattern="[0-9]{6}"
             minLength={6}
             maxLength={6}
+            disabled={!ready}
             required
           />
         </label>
         {errorNode}
-        <button type="submit" className="nh-button nh-button--primary" disabled={busy}>
+        <button type="submit" className="nh-button nh-button--primary" disabled={busy || !ready}>
           {busy ? "Please wait…" : "Verify and sign in"}
         </button>
         <button
           type="button"
           className="nh-button nh-button--secondary"
           onClick={() => void restart()}
-          disabled={busy}
+          disabled={busy || !ready}
         >
           Start over
         </button>
@@ -174,6 +180,7 @@ export function ClinicianSignInForm({
           autoComplete="username"
           className="nh-field__input"
           maxLength={254}
+          disabled={!ready}
           required
         />
       </label>
@@ -185,6 +192,7 @@ export function ClinicianSignInForm({
           autoComplete="current-password"
           className="nh-field__input"
           maxLength={128}
+          disabled={!ready}
           required
         />
       </label>
@@ -198,12 +206,13 @@ export function ClinicianSignInForm({
             className="nh-field__input"
             minLength={36}
             maxLength={36}
+            disabled={!ready}
             required
           />
         </label>
       )}
       {errorNode}
-      <button type="submit" className="nh-button nh-button--primary" disabled={busy}>
+      <button type="submit" className="nh-button nh-button--primary" disabled={busy || !ready}>
         {busy ? "Please wait…" : "Sign in"}
       </button>
     </form>

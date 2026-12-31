@@ -1,4 +1,5 @@
 "use client";
+import styles from "./operator-entry.module.css";
 import { NotificationsPanel } from "./notifications-panel";
 import { FinancePanel } from "./finance-panel";
 import { AppointmentPanel } from "./appointment-panel";
@@ -125,17 +126,45 @@ export default function OperationsPage() {
     );
   };
   return (
-    <main className="nh-shell" style={{ maxWidth: 960, margin: "0 auto", padding: "2rem 1rem" }}>
-      <h1>Operations control centre</h1>
-      <p>
-        Restricted local rehearsal. No patient records or clinical decision controls are included.
-      </p>
+    <main
+      className={stage === "queue" ? "nh-shell" : styles.entry}
+      style={
+        stage === "queue" ? { maxWidth: 960, margin: "0 auto", padding: "2rem 1rem" } : undefined
+      }
+    >
+      <header className={stage === "queue" ? undefined : styles.intro}>
+        {stage !== "queue" && (
+          <>
+            <a href="/" className={styles.back}>
+              ← Back to professional entry
+            </a>
+            <span className={styles.kicker}>NelyoHealth · Restricted operations</span>
+          </>
+        )}
+        <h1>Operations control centre</h1>
+        <p>
+          Restricted local rehearsal. No patient records or clinical decision controls are included.
+        </p>
+        {stage !== "queue" && (
+          <div className={styles.thread} aria-hidden>
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+        )}
+      </header>
       {stage === "loading" && <p role="status">Loading…</p>}
       {stage === "unavailable" && <p role="status">The local operator service is unavailable.</p>}
       {(stage === "password" || stage === "code") && (
-        <section aria-labelledby="operator-login" style={{ maxWidth: 420 }}>
+        <section aria-labelledby="operator-login" className={styles.signIn}>
           <h2 id="operator-login">Operator sign-in</h2>
-          <form onSubmit={submit} style={{ display: "grid", gap: "1rem" }}>
+          <p>
+            {stage === "password"
+              ? "Use your assigned operator credentials."
+              : "Enter a fresh code from your enrolled authenticator."}
+          </p>
+          <form onSubmit={submit} className={styles.form}>
             {stage === "password" ? (
               <>
                 <label>
@@ -176,18 +205,27 @@ export default function OperationsPage() {
                 />
               </label>
             )}
-            <button className="nh-button" disabled={busy}>
+            <button className={styles.primary} disabled={busy}>
               {stage === "password" ? "Continue" : "Verify and sign in"}
             </button>
             {stage === "code" && (
-              <button type="button" disabled={busy} onClick={() => void send({ action: "cancel" })}>
+              <button
+                className={styles.secondary}
+                type="button"
+                disabled={busy}
+                onClick={() => void send({ action: "cancel" })}
+              >
                 Cancel
               </button>
             )}
           </form>
         </section>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className={stage === "queue" ? undefined : styles.error}>
+          {error}
+        </p>
+      )}
       {stage === "queue" && (
         <section aria-label="Operator workspace">
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
