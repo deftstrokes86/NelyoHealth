@@ -21,11 +21,15 @@ import {
   recordAuthenticationEvent,
   recordClinicianCodeFailure,
   runTransactionalCommand,
+  revokeSessionsForAccount,
   storeClinicianChallenge
 } from "@nelyohealth/database";
 import { personaIdForRoleCode } from "./acting-context-resolver.js";
-import { matchClinicianCode, openClinicianTotp } from "./clinician-totp.js";
+import { matchClinicianCode, openClinicianTotp, sealClinicianTotp } from "./clinician-totp.js";
+import { patientTotpEnrollmentSecret } from "./patient-totp.js";
 import { verifyPassword } from "./password-hashing.js";
+import { currentAccountSettings } from "./local-synthetic/account-settings-service.js";
+import { localUuid } from "./local-synthetic/synthetic-identity-rules.js";
 
 const tokenPattern = /^[a-zA-Z0-9_-]{43}$/;
 const tenantPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -236,8 +240,325 @@ function createStaffMfaService(
     createHmac("sha256", key)
       .update(JSON.stringify(["password-binding", accountId, tenantId, passwordHash]))
       .digest("hex");
+  const recoveryEnabled = () =>
+    config !== null &&
+    process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+    process.env.NELYO_LOCAL_STAFF_RECOVERY === "1" &&
+    !process.env.RENDER &&
+    [undefined, "127.0.0.1", "::1"].includes(process.env.HOST) &&
+    pool.options.host === "127.0.0.1" &&
+    !pool.options.ssl &&
+    /^nelyohealth_synthetic_[a-z0-9_]+$/.test(pool.options.database ?? "");
+  const recoveryDigest = (key: Buffer, accountId: string, tenantId: string, code: string) =>
+    createHmac("sha256", key)
+      .update(JSON.stringify(["staff-recovery-v1", accountId, tenantId, role, code]))
+      .digest("hex");
+  async function recoveryWork<T>(
+    scope: { accountId: string; sessionId: string },
+    password: string,
+    action: string,
+    fn: (client: PoolClient, tenantId: string, key: Buffer, hash: string) => Promise<T | null>
+  ): Promise<T | null> {
+    if (
+      !config ||
+      !recoveryEnabled() ||
+      !localUuid.test(scope.accountId) ||
+      !localUuid.test(scope.sessionId) ||
+      !password ||
+      password.length > 128
+    )
+      return null;
+    const { tenantId, key } = config,
+      { accountId, sessionId } = scope;
+    const { result } = await runTransactionalCommand({
+      ...deps,
+      command: command(action, accountId, tenantId),
+      work: async ({ client }) => {
+        const fail = { result: null, audit: { outcome: "noop" as const, safeDetails: {} } };
+        const credential = await getPasswordCredentialByUserAccountId(client, accountId);
+        if (
+          !credential ||
+          !(await lockAccountForPasswordSession(client, accountId, credential.passwordHash))
+        )
+          return fail;
+        const account = await currentAccountSettings(
+          client,
+          { ...scope, staff: { tenantId, role } },
+          true
+        );
+        if (
+          !account ||
+          !(await hasStaffRole(client, account.person_id, tenantId, role)) ||
+          !(await loadClinicianFactor(client, accountId, tenantId, true))
+        )
+          return fail;
+        const marker = await client.query(
+          "SELECT 1 FROM nelyo_identity.staff_recovery_session WHERE session_id=$1 AND user_account_id=$2 AND tenant_id=$3 AND role_code=$4 AND expires_at>NOW() AND failures<5 FOR UPDATE",
+          [sessionId, accountId, tenantId, role]
+        );
+        if (marker.rowCount !== 1) return fail;
+        if (
+          !(await verifyPassword(password, {
+            hash: credential.passwordHash,
+            algorithm: credential.algorithm
+          }))
+        ) {
+          await client.query(
+            "UPDATE nelyo_identity.staff_recovery_session SET failures=failures+1 WHERE session_id=$1",
+            [sessionId]
+          );
+          await recordAuthenticationEvent(client, {
+            userAccountId: accountId,
+            tenantId,
+            result: "failure",
+            method: "password",
+            reasonCode: "staff-replacement-proof-invalid"
+          });
+          return fail;
+        }
+        const value = await fn(client, tenantId, key, credential.passwordHash);
+        return value === null
+          ? fail
+          : { result: value, audit: { outcome: "committed" as const, safeDetails: {} } };
+      }
+    });
+    return result;
+  }
   return {
     enabled: config !== null,
+    recoveryEnabled,
+    async recoveryStatus(scope: { accountId: string; sessionId: string }) {
+      if (
+        !config ||
+        !recoveryEnabled() ||
+        !localUuid.test(scope.accountId) ||
+        !localUuid.test(scope.sessionId)
+      )
+        return null;
+      const { tenantId } = config;
+      return withClient(async (client) => {
+        const account = await currentAccountSettings(client, {
+          ...scope,
+          staff: { tenantId, role }
+        });
+        const factor = await loadClinicianFactor(client, scope.accountId, tenantId);
+        if (!account || !factor || !(await hasStaffRole(client, account.person_id, tenantId, role)))
+          return null;
+        const marker = (
+          await client.query(
+            "SELECT EXISTS(SELECT 1 FROM nelyo_identity.staff_totp_replacement p WHERE p.session_id=r.session_id AND p.expires_at>NOW()) AS pending FROM nelyo_identity.staff_recovery_session r WHERE r.session_id=$1 AND r.user_account_id=$2 AND r.tenant_id=$3 AND r.role_code=$4 AND r.expires_at>NOW() AND r.failures<5",
+            [scope.sessionId, scope.accountId, tenantId, role]
+          )
+        ).rows[0];
+        return {
+          canIssue:
+            factor.recent_failures < 5 &&
+            (await countRecentAuthenticationFailures(client, scope.accountId, windowStart())) < 5,
+          canReplace: !!marker,
+          pending: marker?.pending === true
+        };
+      });
+    },
+    async recoveryCodes(
+      scope: { accountId: string; sessionId: string },
+      password: string,
+      code: string
+    ) {
+      if (
+        !config ||
+        !recoveryEnabled() ||
+        !localUuid.test(scope.accountId) ||
+        !localUuid.test(scope.sessionId) ||
+        !password ||
+        password.length > 128 ||
+        !/^\d{6}$/.test(code)
+      )
+        return null;
+      const { tenantId, key } = config;
+      const { accountId } = scope;
+      const { result } = await runTransactionalCommand({
+        ...deps,
+        command: command("recovery-codes", accountId, tenantId),
+        work: async ({ client }) => {
+          const fail = { result: null, audit: { outcome: "noop" as const, safeDetails: {} } };
+          const credential = await getPasswordCredentialByUserAccountId(client, accountId);
+          if (
+            !credential ||
+            !(await lockAccountForPasswordSession(client, accountId, credential.passwordHash))
+          )
+            return fail;
+          const account = await currentAccountSettings(
+            client,
+            { ...scope, staff: { tenantId, role } },
+            true
+          );
+          const factor = await loadClinicianFactor(client, accountId, tenantId, true);
+          if (
+            !account ||
+            !factor ||
+            factor.recent_failures >= 5 ||
+            !(await hasStaffRole(client, account.person_id, tenantId, role)) ||
+            (await countRecentAuthenticationFailures(client, accountId, windowStart())) >= 5
+          )
+            return fail;
+          let step: number | null = null;
+          const verified = await verifyPassword(password, {
+            hash: credential.passwordHash,
+            algorithm: credential.algorithm
+          });
+          if (verified) {
+            try {
+              const seed = openClinicianTotp(factor.secret_box, key, accountId, tenantId);
+              try {
+                step = matchClinicianCode(
+                  seed,
+                  code,
+                  Date.now(),
+                  Number(factor.last_accepted_step)
+                );
+              } finally {
+                seed.fill(0);
+              }
+            } catch {
+              return fail;
+            }
+          }
+          if (step === null) {
+            await recordAuthenticationEvent(client, {
+              userAccountId: accountId,
+              tenantId,
+              result: "failure",
+              method: verified ? "mfa" : "password",
+              reasonCode: "staff-recovery-proof-invalid"
+            });
+            return fail;
+          }
+          const update = await client.query(
+            "UPDATE nelyo_identity.clinician_totp SET last_accepted_step=$3,failures=0,window_started_at=NULL WHERE user_account_id=$1 AND tenant_id=$2 AND revoked_at IS NULL AND last_accepted_step<$3",
+            [accountId, tenantId, step]
+          );
+          if (update.rowCount !== 1) return fail;
+          const codes = Array.from({ length: 8 }, () => randomBytes(16).toString("hex"));
+          await client.query(
+            "DELETE FROM nelyo_identity.staff_recovery_code WHERE user_account_id=$1 AND tenant_id=$2 AND role_code=$3",
+            [accountId, tenantId, role]
+          );
+          for (const recovery of codes)
+            await client.query(
+              "INSERT INTO nelyo_identity.staff_recovery_code(user_account_id,tenant_id,role_code,digest) VALUES($1,$2,$3,$4)",
+              [accountId, tenantId, role, recoveryDigest(key, accountId, tenantId, recovery)]
+            );
+          return {
+            result: { recoveryCodes: codes },
+            audit: { outcome: "committed" as const, safeDetails: {} }
+          };
+        }
+      });
+      return result;
+    },
+    recoverStart(scope: { accountId: string; sessionId: string }, password: string) {
+      return recoveryWork(scope, password, "recover-start", async (client, tenantId, key, hash) => {
+        const seed = randomBytes(20);
+        try {
+          await client.query(
+            "INSERT INTO nelyo_identity.staff_totp_replacement(session_id,secret_box,password_binding,expires_at) SELECT session_id,$2,$3,expires_at FROM nelyo_identity.staff_recovery_session WHERE session_id=$1 ON CONFLICT(session_id) DO UPDATE SET secret_box=EXCLUDED.secret_box,password_binding=EXCLUDED.password_binding,expires_at=EXCLUDED.expires_at",
+            [
+              scope.sessionId,
+              sealClinicianTotp(seed, key, scope.accountId, tenantId),
+              binding(key, hash, scope.accountId, tenantId)
+            ]
+          );
+          return { secret: patientTotpEnrollmentSecret(seed) };
+        } finally {
+          seed.fill(0);
+        }
+      });
+    },
+    recoverCancel(scope: { accountId: string; sessionId: string }, password: string) {
+      return recoveryWork(scope, password, "recover-cancel", async (client) => {
+        await client.query(
+          "DELETE FROM nelyo_identity.staff_totp_replacement WHERE session_id=$1",
+          [scope.sessionId]
+        );
+        return { cancelled: true };
+      });
+    },
+    recoverConfirm(
+      scope: { accountId: string; sessionId: string },
+      password: string,
+      code: string
+    ) {
+      if (!/^\d{6}$/.test(code)) return Promise.resolve(null);
+      return recoveryWork(
+        scope,
+        password,
+        "recover-confirm",
+        async (client, tenantId, key, hash) => {
+          const pending = (
+            await client.query<{ secret_box: string; password_binding: string }>(
+              "SELECT secret_box,password_binding FROM nelyo_identity.staff_totp_replacement WHERE session_id=$1 AND expires_at>NOW() FOR UPDATE",
+              [scope.sessionId]
+            )
+          ).rows[0];
+          if (
+            !pending ||
+            pending.password_binding !== binding(key, hash, scope.accountId, tenantId)
+          )
+            return null;
+          let step: number | null;
+          try {
+            const seed = openClinicianTotp(pending.secret_box, key, scope.accountId, tenantId);
+            try {
+              step = matchClinicianCode(seed, code, Date.now(), -1);
+            } finally {
+              seed.fill(0);
+            }
+          } catch {
+            return null;
+          }
+          if (step === null) {
+            await client.query(
+              "UPDATE nelyo_identity.staff_recovery_session SET failures=failures+1 WHERE session_id=$1",
+              [scope.sessionId]
+            );
+            await recordAuthenticationEvent(client, {
+              userAccountId: scope.accountId,
+              tenantId,
+              result: "failure",
+              method: "mfa",
+              reasonCode: "staff-replacement-proof-invalid"
+            });
+            return null;
+          }
+          const factor = await client.query(
+            "UPDATE nelyo_identity.clinician_totp SET secret_box=$3,last_accepted_step=$4,enrolled_at=NOW(),failures=0,window_started_at=NULL WHERE user_account_id=$1 AND tenant_id=$2 AND revoked_at IS NULL",
+            [scope.accountId, tenantId, pending.secret_box, step]
+          );
+          if (factor.rowCount !== 1) throw new Error("Staff authenticator changed");
+          await client.query(
+            "DELETE FROM nelyo_identity.staff_recovery_code WHERE user_account_id=$1",
+            [scope.accountId]
+          );
+          await client.query(
+            "DELETE FROM nelyo_identity.staff_recovery_session WHERE user_account_id=$1",
+            [scope.accountId]
+          );
+          await client.query(
+            "DELETE FROM nelyo_identity.clinician_mfa_challenge WHERE user_account_id=$1",
+            [scope.accountId]
+          );
+          await revokeSessionsForAccount(client, scope.accountId);
+          await recordAuthenticationEvent(client, {
+            userAccountId: scope.accountId,
+            tenantId,
+            result: "success",
+            method: "mfa",
+            reasonCode: "staff-replacement-completed"
+          });
+          return { signInRequired: true };
+        }
+      );
+    },
     async start(email: string, password: string): Promise<string | null> {
       if (
         !config ||
@@ -340,7 +661,8 @@ function createStaffMfaService(
       });
     },
     async complete(token: string, code: string): Promise<string | null> {
-      if (!config || !tokenPattern.test(token) || !/^\d{6}$/.test(code)) return null;
+      const recovery = recoveryEnabled() && /^[0-9a-f]{32}$/.test(code);
+      if (!config || !tokenPattern.test(token) || (!recovery && !/^\d{6}$/.test(code))) return null;
       const { tenantId, key } = config;
       const tokenDigest = digest(token);
       const initial = await withClient((db) => loadClinicianChallenge(db, tokenDigest, tenantId));
@@ -378,6 +700,66 @@ function createStaffMfaService(
             !(await hasStaffRole(client, account.personId, tenantId, role))
           )
             return fail;
+          if (recovery) {
+            if (
+              !/@example\.(invalid|test)$/.test(account.loginEmail ?? "") ||
+              (await countRecentAuthenticationFailures(client, accountId, windowStart())) >= 5
+            )
+              return fail;
+            const consumed = await client.query(
+              "UPDATE nelyo_identity.staff_recovery_code SET used_at=NOW() WHERE user_account_id=$1 AND tenant_id=$2 AND role_code=$3 AND digest=$4 AND used_at IS NULL",
+              [accountId, tenantId, role, recoveryDigest(key, accountId, tenantId, code)]
+            );
+            if (consumed.rowCount !== 1) {
+              await recordClinicianCodeFailure(client, {
+                accountId,
+                tenantId,
+                digest: tokenDigest
+              });
+              await recordAuthenticationEvent(client, {
+                userAccountId: accountId,
+                tenantId,
+                result: "failure",
+                method: "mfa",
+                reasonCode: "staff-recovery-proof-invalid"
+              });
+              return fail;
+            }
+            if (
+              !(await cancelClinicianChallenge(client, {
+                accountId,
+                tenantId,
+                digest: tokenDigest
+              }))
+            )
+              throw new Error("Staff recovery challenge changed");
+            await revokeSessionsForAccount(client, accountId);
+            const recovered = await createSession(client, {
+              userAccountId: accountId,
+              activeTenantId: tenantId,
+              authLevel: "elevated",
+              expiresAtIso: new Date(Date.now() + 8 * 60 * 60_000).toISOString()
+            });
+            await client.query(
+              "DELETE FROM nelyo_identity.staff_recovery_session WHERE user_account_id=$1",
+              [accountId]
+            );
+            await client.query(
+              "INSERT INTO nelyo_identity.staff_recovery_session(session_id,user_account_id,tenant_id,role_code,expires_at) VALUES($1,$2,$3,$4,NOW()+INTERVAL '10 minutes')",
+              [recovered.id, accountId, tenantId, role]
+            );
+            await recordAuthenticationEvent(client, {
+              userAccountId: accountId,
+              tenantId,
+              result: "success",
+              method: "mfa",
+              reasonCode: "staff-recovery-accepted"
+            });
+            return {
+              result: recovered.id,
+              audit: { outcome: "committed" as const, safeDetails: {} }
+            };
+          }
           let seed: Buffer;
           try {
             seed = openClinicianTotp(factor.secret_box, key, accountId, tenantId);
@@ -430,3 +812,27 @@ function createStaffMfaService(
   };
 }
 export type ClinicianMfaService = ReturnType<typeof createClinicianMfaService>;
+
+/** Choose only the MFA configuration for the already-authenticated tenant and role. */
+export function staffRecoveryForContext(
+  pool: Pool,
+  tenantId: string,
+  role: string
+): ClinicianMfaService | null {
+  const env = process.env;
+  if (role === "clinician" && tenantId === env.NELYO_CLINICIAN_MFA_TENANT_ID)
+    return createClinicianMfaService(pool);
+  if (role === "platform-admin" && tenantId === env.NELYO_LOCAL_OPERATOR_TENANT)
+    return createLocalOperatorMfaService(pool);
+  if (tenantId === env.NELYO_LOCAL_PHARMACY_TENANT) {
+    if (role === "pharmacist") return createLocalPharmacistMfaService(pool);
+    if (role === "pharmacy-operations") return createLocalPharmacyOperationsMfaService(pool);
+    if (role === "organization-admin") return createLocalPharmacyAdminMfaService(pool);
+  }
+  if (
+    tenantId === env.NELYO_LOCAL_LABORATORY_TENANT &&
+    (role === "lab-technician" || role === "organization-admin")
+  )
+    return createLocalLaboratoryMfaService(pool, role);
+  return null;
+}

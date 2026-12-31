@@ -15,6 +15,7 @@ import {
 import { ApiExcludeController } from "@nestjs/swagger";
 import type { Pool } from "pg";
 import { createLocalContactVerificationService } from "../../local-synthetic/contact-verification-service.js";
+import { staffRecoveryForContext } from "../../clinician-mfa-service.js";
 import { createPgAccountOnboarding } from "../../account-onboarding-service.js";
 import {
   createLocalAccountSettingsService,
@@ -131,5 +132,52 @@ export class AccountSettingsController {
     if (result.status === "denied")
       throw new ForbiddenException("Contact verification not accepted");
     return envelope(req, result, "api.session.local-account-settings.contact.action");
+  }
+  private recovery(req: AuthenticatedRequest) {
+    const own = scope(req, true);
+    if (!("staff" in own)) throw new NotFoundException();
+    const svc = staffRecoveryForContext(this.pool, own.staff.tenantId, own.staff.role);
+    if (!svc?.recoveryEnabled()) throw new NotFoundException();
+    return { svc, own };
+  }
+  @Get("staff-recovery")
+  @Authorize()
+  @Header("Cache-Control", "no-store")
+  async staffRecoveryStatus(@Req() req: AuthenticatedRequest) {
+    const { svc, own } = this.recovery(req);
+    const data = await svc.recoveryStatus(own);
+    if (!data) throw new NotFoundException();
+    return envelope(req, data, "api.session.local-account-settings.staff-recovery");
+  }
+  @Post("staff-recovery")
+  @Authorize()
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  async staffRecoveryAction(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
+    const { svc, own } = this.recovery(req);
+    if (!body || typeof body !== "object" || Array.isArray(body))
+      throw new BadRequestException("Invalid recovery request");
+    const v = body as Record<string, unknown>;
+    if (typeof v.password !== "string" || !v.password || v.password.length > 128)
+      throw new BadRequestException("Invalid recovery proof");
+    let data;
+    if (
+      ["issue", "confirm"].includes(String(v.action)) &&
+      Object.keys(v).length === 3 &&
+      typeof v.code === "string" &&
+      /^\d{6}$/.test(v.code)
+    ) {
+      data =
+        v.action === "issue"
+          ? await svc.recoveryCodes(own, v.password, v.code)
+          : await svc.recoverConfirm(own, v.password, v.code);
+    } else if (Object.keys(v).length === 2 && (v.action === "start" || v.action === "cancel")) {
+      data =
+        v.action === "start"
+          ? await svc.recoverStart(own, v.password)
+          : await svc.recoverCancel(own, v.password);
+    } else throw new BadRequestException("Invalid recovery request");
+    if (!data) throw new ForbiddenException("Recovery proof not accepted");
+    return envelope(req, data, "api.session.local-account-settings.staff-recovery.action");
   }
 }
