@@ -4,37 +4,142 @@ export type PortalNavItem = {
   href: string;
   label: string;
   group: "care" | "account";
-  icon: "overview" | "calendar" | "intake" | "records" | "pharmacy" | "diagnostics" | "referrals" | "family" | "caregiver" | "account" | "support" | "notifications" | "onboarding";
+  icon:
+    | "overview"
+    | "calendar"
+    | "intake"
+    | "records"
+    | "pharmacy"
+    | "diagnostics"
+    | "referrals"
+    | "family"
+    | "caregiver"
+    | "account"
+    | "support"
+    | "notifications"
+    | "onboarding"
+    | "workspaces";
 };
-const overview: PortalNavItem = { href: "/dashboard", label: "Overview", group: "care", icon: "overview" };
-const appointments: PortalNavItem = { href: "/appointments", label: "Appointments", group: "care", icon: "calendar" };
-const account: PortalNavItem = { href: "/account", label: "Account", group: "account", icon: "account" };
+const overview: PortalNavItem = {
+  href: "/dashboard",
+  label: "Overview",
+  group: "care",
+  icon: "overview"
+};
+const appointments: PortalNavItem = {
+  href: "/appointments",
+  label: "Appointments",
+  group: "care",
+  icon: "calendar"
+};
+const account: PortalNavItem = {
+  href: "/account",
+  label: "Account",
+  group: "account",
+  icon: "account"
+};
+const workspaces: PortalNavItem = {
+  href: "/account/workspaces",
+  label: "Workspaces",
+  group: "account",
+  icon: "workspaces"
+};
 const localRoutes: { flag: string; item: PortalNavItem }[] = [
-  { flag: "NELYO_LOCAL_PATIENT_INTAKE", item: { href: "/care-intake", label: "Care intake", group: "care", icon: "intake" } },
-  { flag: "NELYO_LOCAL_DIAGNOSTICS", item: { href: "/diagnostics", label: "Diagnostics", group: "care", icon: "diagnostics" } },
-  { flag: "NELYO_LOCAL_PHARMACY", item: { href: "/pharmacy", label: "Pharmacy", group: "care", icon: "pharmacy" } },
-  { flag: "NELYO_LOCAL_CLINICAL_RECORDS", item: { href: "/clinical-records", label: "Care history", group: "care", icon: "records" } },
-  { flag: "NELYO_LOCAL_REFERRALS", item: { href: "/referrals", label: "Referrals", group: "care", icon: "referrals" } },
-  { flag: "NELYO_LOCAL_FAMILY_FUNDING", item: { href: "/family-funding", label: "Family funding", group: "care", icon: "family" } },
-  { flag: "NELYO_LOCAL_CARE_COORDINATION", item: { href: "/care-coordination", label: "Care coordination", group: "care", icon: "caregiver" } },
-  { flag: "NELYO_LOCAL_SYNTHETIC_CLINICIAN_ONBOARDING", item: { href: "/clinician-onboarding", label: "Clinician application", group: "account", icon: "onboarding" } },
-  { flag: "NELYO_LOCAL_NOTIFICATIONS_ENABLED", item: { href: "/notification-preferences", label: "Notifications", group: "account", icon: "notifications" } },
-  { flag: "NELYO_LOCAL_PATIENT_SUPPORT", item: { href: "/account/support", label: "Support", group: "account", icon: "support" } }
+  {
+    flag: "NELYO_LOCAL_PATIENT_INTAKE",
+    item: { href: "/care-intake", label: "Care intake", group: "care", icon: "intake" }
+  },
+  {
+    flag: "NELYO_LOCAL_DIAGNOSTICS",
+    item: { href: "/diagnostics", label: "Diagnostics", group: "care", icon: "diagnostics" }
+  },
+  {
+    flag: "NELYO_LOCAL_PHARMACY",
+    item: { href: "/pharmacy", label: "Pharmacy", group: "care", icon: "pharmacy" }
+  },
+  {
+    flag: "NELYO_LOCAL_CLINICAL_RECORDS",
+    item: { href: "/clinical-records", label: "Care history", group: "care", icon: "records" }
+  },
+  {
+    flag: "NELYO_LOCAL_REFERRALS",
+    item: { href: "/referrals", label: "Referrals", group: "care", icon: "referrals" }
+  },
+  {
+    flag: "NELYO_LOCAL_FAMILY_FUNDING",
+    item: { href: "/family-funding", label: "Family funding", group: "care", icon: "family" }
+  },
+  {
+    flag: "NELYO_LOCAL_CARE_COORDINATION",
+    item: {
+      href: "/care-coordination",
+      label: "Care coordination",
+      group: "care",
+      icon: "caregiver"
+    }
+  },
+  {
+    flag: "NELYO_LOCAL_SYNTHETIC_CLINICIAN_ONBOARDING",
+    item: {
+      href: "/clinician-onboarding",
+      label: "Clinician application",
+      group: "account",
+      icon: "onboarding"
+    }
+  },
+  {
+    flag: "NELYO_LOCAL_NOTIFICATIONS_ENABLED",
+    item: {
+      href: "/notification-preferences",
+      label: "Notifications",
+      group: "account",
+      icon: "notifications"
+    }
+  },
+  {
+    flag: "NELYO_LOCAL_PATIENT_SUPPORT",
+    item: { href: "/account/support", label: "Support", group: "account", icon: "support" }
+  }
 ];
-const privatePaths = new Set([overview.href, appointments.href, account.href, ...localRoutes.map(({item})=>item.href)]);
+const privatePaths = new Set([
+  overview.href,
+  appointments.href,
+  account.href,
+  workspaces.href,
+  ...localRoutes.map(({ item }) => item.href)
+]);
 export function isAuthenticatedPortalPath(path: string): boolean {
   return privatePaths.has(path.replace(/\/+$/, "") || "/");
 }
 /** Presentation availability only; never substitutes for API or BFF access checks. */
 export function portalNavigation(env: Env, context: PortalContext): PortalNavItem[] {
-  if (context.workspace !== "personal" || context.actorRole !== "patient") return [account];
-  const allowed = env.NELYO_DEPLOYMENT_ENV === "local" && !env.RENDER
-    ? localRoutes.filter(({ flag }) => env[flag] === "1").map(({ item }) => item)
-    : [];
-  return [overview, appointments, ...allowed.filter(item=>item.group==="care"), account, ...allowed.filter(item=>item.group==="account")];
+  const workspaceItems =
+    env.NELYO_DEPLOYMENT_ENV === "local" && !env.RENDER && env.NELYO_LOCAL_WORKSPACE_SWITCH === "1"
+      ? [workspaces]
+      : [];
+  if (context.workspace !== "personal" || context.actorRole !== "patient")
+    return [account, ...workspaceItems];
+  const allowed =
+    env.NELYO_DEPLOYMENT_ENV === "local" && !env.RENDER
+      ? localRoutes.filter(({ flag }) => env[flag] === "1").map(({ item }) => item)
+      : [];
+  return [
+    overview,
+    appointments,
+    ...allowed.filter((item) => item.group === "care"),
+    account,
+    ...workspaceItems,
+    ...allowed.filter((item) => item.group === "account")
+  ];
 }
 
-const authEntryPaths = new Set(["/sign-in", "/create-account", "/forgot-password", "/reset-password", "/verify-email"]);
+const authEntryPaths = new Set([
+  "/sign-in",
+  "/create-account",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email"
+]);
 export function isAuthEntryPath(path: string): boolean {
   return authEntryPaths.has(path.replace(/\/+$/, "") || "/");
 }

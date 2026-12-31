@@ -4,33 +4,109 @@ import { isAuthEntryPath, isAuthenticatedPortalPath, portalNavigation } from "./
 const patient = { workspace: "personal", actorRole: "patient" };
 describe("authenticated workspace navigation", () => {
   it("places only actual private routes in the private shell", () => {
-    for (const path of ["/dashboard", "/appointments", "/care-intake", "/clinical-records", "/pharmacy", "/diagnostics", "/family-funding", "/referrals", "/care-coordination", "/clinician-onboarding", "/notification-preferences", "/account", "/account/support", "/dashboard/"]) {
+    for (const path of [
+      "/dashboard",
+      "/appointments",
+      "/care-intake",
+      "/clinical-records",
+      "/pharmacy",
+      "/diagnostics",
+      "/family-funding",
+      "/referrals",
+      "/care-coordination",
+      "/clinician-onboarding",
+      "/notification-preferences",
+      "/account",
+      "/account/support",
+      "/dashboard/"
+    ]) {
       expect(isAuthenticatedPortalPath(path)).toBe(true);
     }
-    for (const path of ["/", "/medical-records", "/pharmacies", "/patients", "/patient-preview", "/patient/sign-in", "/dashboard-unknown", "/sign-in"]) {
+    for (const path of [
+      "/",
+      "/medical-records",
+      "/pharmacies",
+      "/patients",
+      "/patient-preview",
+      "/patient/sign-in",
+      "/dashboard-unknown",
+      "/sign-in"
+    ]) {
       expect(isAuthenticatedPortalPath(path)).toBe(false);
     }
   });
   it("uses real routes, hides disabled previews and protects organization context", () => {
     const base = portalNavigation({ NELYO_DEPLOYMENT_ENV: "local" }, patient);
-    expect(base.map(i => i.href)).toEqual(["/dashboard","/appointments","/account"]);
-    const flags = { NELYO_DEPLOYMENT_ENV: "local", NELYO_LOCAL_DIAGNOSTICS:"1", NELYO_LOCAL_CARE_COORDINATION:"1", NELYO_LOCAL_CLINICAL_RECORDS:"1", NELYO_LOCAL_PATIENT_SUPPORT:"1" };
-    const enabled=portalNavigation(flags,patient);
-    for (const path of ["/dashboard","/appointments","/diagnostics","/care-coordination","/clinical-records","/account","/account/support"]) expect(enabled.some(i=>i.href===path)).toBe(true);
-    expect(enabled.some(i=>i.href==="/pharmacy")).toBe(false);
-    expect(new Set(enabled.map(i=>i.href)).size).toBe(enabled.length);
+    expect(base.map((i) => i.href)).toEqual(["/dashboard", "/appointments", "/account"]);
+    const flags = {
+      NELYO_DEPLOYMENT_ENV: "local",
+      NELYO_LOCAL_DIAGNOSTICS: "1",
+      NELYO_LOCAL_CARE_COORDINATION: "1",
+      NELYO_LOCAL_CLINICAL_RECORDS: "1",
+      NELYO_LOCAL_PATIENT_SUPPORT: "1"
+    };
+    const enabled = portalNavigation(flags, patient);
+    for (const path of [
+      "/dashboard",
+      "/appointments",
+      "/diagnostics",
+      "/care-coordination",
+      "/clinical-records",
+      "/account",
+      "/account/support"
+    ])
+      expect(enabled.some((i) => i.href === path)).toBe(true);
+    expect(enabled.some((i) => i.href === "/pharmacy")).toBe(false);
+    expect(new Set(enabled.map((i) => i.href)).size).toBe(enabled.length);
     for (const i of enabled) {
       expect(isAuthenticatedPortalPath(i.href)).toBe(true);
-      const relative=i.href==="/account"||i.href==="/account/support"?"app"+i.href:"app/(portal)"+i.href;
-      expect(existsSync("apps/patient-web/"+relative+"/page.tsx")).toBe(true);
+      const relative =
+        i.href === "/account" || i.href === "/account/support"
+          ? "app" + i.href
+          : "app/(portal)" + i.href;
+      expect(existsSync("apps/patient-web/" + relative + "/page.tsx")).toBe(true);
     }
-    expect(portalNavigation({...flags,RENDER:"1"},patient).map(i=>i.href)).toEqual(base.map(i=>i.href));
-    expect(portalNavigation({...flags,NELYO_DEPLOYMENT_ENV:"staging"},patient).map(i=>i.href)).toEqual(base.map(i=>i.href));
-    expect(portalNavigation(flags,{workspace:"organization",actorRole:"member"}).map(i=>i.href)).toEqual(["/account"]);
+    expect(portalNavigation({ ...flags, RENDER: "1" }, patient).map((i) => i.href)).toEqual(
+      base.map((i) => i.href)
+    );
+    expect(
+      portalNavigation({ ...flags, NELYO_DEPLOYMENT_ENV: "staging" }, patient).map((i) => i.href)
+    ).toEqual(base.map((i) => i.href));
+    expect(
+      portalNavigation(flags, { workspace: "organization", actorRole: "member" }).map((i) => i.href)
+    ).toEqual(["/account"]);
   });
 });
 
-it("isolates the real account entry routes without hiding ordinary public or protected routes",()=>{
-  for(const path of ["/sign-in","/create-account","/forgot-password","/reset-password","/verify-email","/sign-in/"]) expect(isAuthEntryPath(path)).toBe(true);
-  for(const path of ["/","/account","/dashboard","/patient/sign-in","/not-sign-in"]) expect(isAuthEntryPath(path)).toBe(false);
+it("isolates the real account entry routes without hiding ordinary public or protected routes", () => {
+  for (const path of [
+    "/sign-in",
+    "/create-account",
+    "/forgot-password",
+    "/reset-password",
+    "/verify-email",
+    "/sign-in/"
+  ])
+    expect(isAuthEntryPath(path)).toBe(true);
+  for (const path of ["/", "/account", "/dashboard", "/patient/sign-in", "/not-sign-in"])
+    expect(isAuthEntryPath(path)).toBe(false);
+});
+
+it("offers real authorized workspace navigation only inside the synthetic local boundary", () => {
+  const env = { NELYO_DEPLOYMENT_ENV: "local", NELYO_LOCAL_WORKSPACE_SWITCH: "1" };
+  expect(isAuthenticatedPortalPath("/account/workspaces")).toBe(true);
+  expect(existsSync("apps/patient-web/app/account/workspaces/page.tsx")).toBe(true);
+  for (const context of [patient, { workspace: "organization", actorRole: "organization-admin" }]) {
+    expect(portalNavigation(env, context).some((i) => i.href === "/account/workspaces")).toBe(true);
+    expect(
+      portalNavigation({ ...env, RENDER: "1" }, context).some(
+        (i) => i.href === "/account/workspaces"
+      )
+    ).toBe(false);
+    expect(
+      portalNavigation({ ...env, NELYO_LOCAL_WORKSPACE_SWITCH: "0" }, context).some(
+        (i) => i.href === "/account/workspaces"
+      )
+    ).toBe(false);
+  }
 });

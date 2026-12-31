@@ -39,7 +39,8 @@ const icons = {
   account: UserRound,
   support: LifeBuoy,
   notifications: Bell,
-  onboarding: ShieldCheck
+  onboarding: ShieldCheck,
+  workspaces: ArrowRightLeft
 };
 export function PortalFrame({
   nav,

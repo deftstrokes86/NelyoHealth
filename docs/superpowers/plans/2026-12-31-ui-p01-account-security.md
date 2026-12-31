@@ -1,0 +1,14 @@
+# P01 account security and authenticator interaction
+
+**Goal:** turn the existing functional but visually basic authenticator component into a coherent, genuinely usable local account-security experience with a tested enrollment, confirmation, sign-in, disable, cancel and failure journey. This is not a new recovery policy or activation for real patients.
+
+**Evidence:** Graphify located patient TOTP, associated API controller and session service. Direct source review confirms the settings screen silently disappears during loading/failure and its existing “Cancel setup” merely hides the key while the server-side pending enrollment remains valid until expiry. Verified patient TOTP sign-in obtains elevated authentication, which is required by the workspace chooser. Current settings and TOTP remain local-only behind explicit policy/configuration and synthetic DB checks.
+
+## Acceptance
+- Start from an actual authorized account. Present a clear security status, concise explanation, progressive disclosure, password reauthentication, and a six-digit accessible input. Explicit status/error states; no phantom disabled social or recovery controls.
+- Display the issued key only within the active enrollment flow. Never log or embed it in persistent client state, analytics, URLs or screenshots. Use manual entry, not a third-party-generated QR image. Do not expose a factor before reauthentication.
+- Cancellation must clear the actual pending enrollment for the current session, not only clear screen state. Require same-origin and authenticated API, preserve other sessions' enrollment ownership, and audit the outcome without secrets. Invalidate any stale canceled key; confirm cannot succeed after cancellation. Existing enrollment expiry/max attempts and reauthentication stay intact.
+- Confirming enrollment and disabling the active factor use a fresh code, revoke old sessions, clear the BFF cookie, and lead back to actual account sign-in. Browser test uses a fictional account, synthetic local TOTP secret and local email sink if necessary; failed or reused codes never authorize access.
+- The pending state is released on actual server confirmation. If cancellation is uncertain, explain how to recover and do not falsely state it succeeded.
+- Full responsive and keyboard verification around 390/768/1280. Conduct Unslop and rendered contrast/target checks. Run isolation/API tests, auth integration, workspace and auth browser regression, OpenAPI drift, typing/build, and publish exact checkpoint.
+- Separate later requirements: trusted device/session list and revocation, recovery without a factor, security support role and contact accessibility settings. Never simulate approval, enrollment, account recovery, or device management as if functional. Admit blocked backend if absent.
