@@ -25,6 +25,13 @@ type Existing = Base & { paymentId: string; expectedVersion: number };
 export type FinanceCommand =
   | (Base & { action: "quote"; appointmentId: string; amountMinor: number })
   | (Existing & { action: "payment-transition"; toStatus: PaymentDraft["status"] })
+  | (Existing & {
+      action: "capture-fixture";
+      eventId: string;
+      orderId: string;
+      amountMinor: number;
+      currency: "NGN";
+    })
   | (Existing & { action: "request-refund"; amountMinor: number })
   | (Existing & { action: "refund-transition"; refundId: string; toStatus: RefundDraft["status"] })
   | (Existing & { action: "reconcile"; observedMinor: number })
@@ -72,6 +79,21 @@ export function parseFinanceCommand(input: unknown): FinanceCommand | null {
     expectedVersion: row.expectedVersion
   };
   switch (row.action) {
+    case "capture-fixture":
+      return hasOnly(...existingKeys, "orderId", "eventId", "amountMinor", "currency") &&
+        uuid(row.orderId) &&
+        uuid(row.eventId) &&
+        numberIn(row.amountMinor) &&
+        row.currency === "NGN"
+        ? {
+            ...existing,
+            action: row.action,
+            orderId: row.orderId.toLowerCase(),
+            eventId: row.eventId.toLowerCase(),
+            amountMinor: row.amountMinor,
+            currency: row.currency
+          }
+        : null;
     case "payment-transition":
       return hasOnly(...existingKeys, "toStatus") &&
         paymentStates.includes(row.toStatus as (typeof paymentStates)[number])
@@ -160,6 +182,7 @@ export interface FinanceSnapshot {
   completedRefundMinor: number;
   reservedRefundMinor: number;
   netMinor: number;
+  ledger: { capturedMinor: number; refundedMinor: number; netMinor: number; balanced: boolean };
   refunds: Array<{
     refundId: string;
     amountMinor: number;
@@ -212,6 +235,55 @@ function totals(payment: PaymentRow, refunds: RefundRow[]) {
     net: payment.state === "settled" ? Number(payment.amount_minor) - completed : 0
   };
 }
+// Read the recorded balance from the double-entry journal, not payment status.
+async function ledgerFor(client: PoolClient, payment: PaymentRow, refunds: RefundRow[]) {
+  const { rows } = await client.query<{
+    captured: string;
+    refunded: string;
+    debit: string;
+    credit: string;
+    net: string;
+  }>(
+    `SELECT
+      COALESCE(SUM(amount_minor) FILTER (WHERE kind='capture' AND side='debit'),0)::text AS captured,
+      COALESCE(SUM(amount_minor) FILTER (WHERE kind='refund' AND side='debit'),0)::text AS refunded,
+      COALESCE(SUM(amount_minor) FILTER (WHERE side='debit'),0)::text AS debit,
+      COALESCE(SUM(amount_minor) FILTER (WHERE side='credit'),0)::text AS credit,
+      COALESCE(SUM(CASE WHEN side='debit' THEN amount_minor ELSE -amount_minor END) FILTER (WHERE account='payment-clearing'),0)::text AS net
+      FROM nelyo_foundation.synthetic_finance_ledger_entry WHERE payment_id=$1`,
+    [payment.payment_id]
+  );
+  const row = rows[0]!;
+  const capturedMinor = Number(row.captured),
+    refundedMinor = Number(row.refunded),
+    netMinor = Number(row.net);
+  const expected = totals(payment, refunds);
+  return {
+    capturedMinor,
+    refundedMinor,
+    netMinor,
+    balanced:
+      row.debit === row.credit &&
+      capturedMinor === (payment.state === "settled" ? Number(payment.amount_minor) : 0) &&
+      refundedMinor === expected.completed &&
+      netMinor === expected.net &&
+      netMinor >= 0
+  };
+}
+async function postPair(
+  client: PoolClient,
+  payment: PaymentRow,
+  kind: "capture" | "refund",
+  eventId: string,
+  sourceRef: string,
+  amountMinor: number
+) {
+  const result = await client.query(
+    "INSERT INTO nelyo_foundation.synthetic_finance_journal(event_id,payment_id,kind,source_ref,amount_minor) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
+    [eventId, payment.payment_id, kind, sourceRef, amountMinor]
+  );
+  return result.rowCount === 1;
+}
 async function payoutFor(client: PoolClient, id: string) {
   return (
     await client.query<PayoutRow>(
@@ -231,6 +303,7 @@ async function reconciliationFor(client: PoolClient, id: string) {
 async function snapshot(client: PoolClient, p: PaymentRow): Promise<FinanceSnapshot> {
   const refunds = await refundsFor(client, p);
   const t = totals(p, refunds);
+  const ledger = await ledgerFor(client, p, refunds);
   const r = await reconciliationFor(client, p.payment_id);
   const payout = await payoutFor(client, p.payment_id);
   // Reconciliation remains current after payout tracking changes, but never after
@@ -247,7 +320,8 @@ async function snapshot(client: PoolClient, p: PaymentRow): Promise<FinanceSnaps
     version: p.version,
     completedRefundMinor: t.completed,
     reservedRefundMinor: t.reserved,
-    netMinor: t.net,
+    netMinor: ledger.netMinor,
+    ledger,
     refunds: refunds.map((row) => ({
       refundId: row.refund_id,
       amountMinor: Number(row.amount_minor),
@@ -288,7 +362,8 @@ async function mutate(
   client: PoolClient,
   tenant: string,
   actor: string,
-  command: FinanceCommand
+  command: FinanceCommand,
+  replayState: { replayed: boolean }
 ): Promise<FinanceResult> {
   if (command.action === "quote") {
     const appointment = await client.query(
@@ -323,8 +398,48 @@ async function mutate(
     )
   ).rows[0];
   if (!p) return null;
+  if (command.action === "capture-fixture") {
+    const receipt = await client.query(
+      `INSERT INTO nelyo_foundation.synthetic_finance_capture_receipt(event_id,payment_id,order_id,amount_minor,currency)
+       VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
+      [command.eventId, p.payment_id, command.orderId, command.amountMinor, command.currency]
+    );
+    if (!receipt.rowCount) {
+      // One event may be retried independently of the caller's command key or version.
+      const replay = (
+        await client.query<{
+          payment_id: string;
+          order_id: string;
+          amount_minor: string;
+          currency: string;
+          accepted: boolean;
+        }>(
+          "SELECT payment_id,order_id,amount_minor,currency,accepted FROM nelyo_foundation.synthetic_finance_capture_receipt WHERE event_id=$1",
+          [command.eventId]
+        )
+      ).rows[0]!;
+      if (
+        replay.accepted &&
+        replay.payment_id === p.payment_id &&
+        replay.order_id === command.orderId &&
+        Number(replay.amount_minor) === command.amountMinor &&
+        replay.currency === command.currency
+      ) {
+        replayState.replayed = true;
+        return snapshot(client, p);
+      }
+      return "conflict";
+    }
+    if (
+      command.orderId !== p.order_id ||
+      command.amountMinor !== Number(p.amount_minor) ||
+      command.currency !== p.currency
+    )
+      return "conflict";
+  }
   if (p.version !== command.expectedVersion || p.version >= 2_147_483_647) return "conflict";
-  if (command.action === "payment-transition") {
+  if (command.action === "payment-transition" && command.toStatus === "settled") return "conflict";
+  if (command.action === "payment-transition" || command.action === "capture-fixture") {
     const previous = createPaymentDraft({
       paymentId: p.payment_id,
       orderId: p.order_id,
@@ -338,11 +453,36 @@ async function mutate(
     try {
       next = transitionPaymentStatus({
         payment: previous,
-        toStatus: command.toStatus,
+        toStatus: command.action === "capture-fixture" ? "settled" : command.toStatus,
         transitionedAt: new Date().toISOString()
       });
     } catch {
       return "conflict";
+    }
+    if (next.status === "settled") {
+      const appointment = await client.query(
+        "SELECT appointment_id FROM nelyo_appointment.appointment WHERE appointment_id=$1 AND organization_ref=$2 AND status IN ('confirmed','checked-in','completed') FOR SHARE",
+        [p.order_id, tenant]
+      );
+      if (!appointment.rowCount) return "conflict";
+      // This is an exact single-source receipt rehearsal, never a sponsor allocation or wallet debit.
+      // Active family reservations need separate source-specific capture policy and must not be interpreted as paid.
+      const family = await client.query(
+        "SELECT allocation_id FROM nelyo_foundation.synthetic_family_allocation WHERE payment_id=$1 AND status IN ('pending-review','approved-fixture')",
+        [p.payment_id]
+      );
+      if (family.rowCount) return "conflict";
+      if (
+        !(await postPair(
+          client,
+          p,
+          "capture",
+          command.action === "capture-fixture" ? command.eventId : p.payment_id,
+          p.payment_id,
+          Number(p.amount_minor)
+        ))
+      )
+        return "conflict";
     }
     const updated = (
       await client.query<PaymentRow>(
@@ -351,11 +491,19 @@ async function mutate(
         [p.payment_id, next.status, next.authorizedAt, next.settledAt]
       )
     ).rows[0]!;
+    if (command.action === "capture-fixture") {
+      await client.query(
+        "UPDATE nelyo_foundation.synthetic_finance_capture_receipt SET accepted=true WHERE event_id=$1",
+        [command.eventId]
+      );
+    }
     return snapshot(client, updated);
   }
   if (p.state !== "settled") return "conflict";
   const refunds = await refundsFor(client, p);
   const t = totals(p, refunds);
+  const ledger = await ledgerFor(client, p, refunds);
+  if (!ledger.balanced) return "conflict";
   const payout = await payoutFor(client, p.payment_id);
   if (command.action === "request-refund") {
     if (payout || t.reserved + command.amountMinor > Number(p.amount_minor)) return "conflict";
@@ -397,6 +545,18 @@ async function mutate(
     } catch {
       return "conflict";
     }
+    if (
+      next.status === "completed" &&
+      !(await postPair(
+        client,
+        p,
+        "refund",
+        refund.refund_id,
+        refund.refund_id,
+        Number(refund.amount_minor)
+      ))
+    )
+      return "conflict";
     await client.query(
       "UPDATE nelyo_foundation.synthetic_finance_refund SET state=$2,completed_at=$3,updated_at=NOW() WHERE refund_id=$1",
       [refund.refund_id, next.status, next.completedAt]
@@ -411,9 +571,9 @@ async function mutate(
       [
         p.payment_id,
         updated.version,
-        t.net,
+        ledger.netMinor,
         command.observedMinor,
-        t.net === command.observedMinor ? "matched" : "discrepancy",
+        ledger.netMinor === command.observedMinor ? "matched" : "discrepancy",
         actor
       ]
     );
@@ -424,12 +584,12 @@ async function mutate(
     !r ||
     r.state !== "matched" ||
     r.revision !== p.version ||
-    Number(r.expected_minor) !== t.net ||
+    Number(r.expected_minor) !== ledger.netMinor ||
     t.reserved !== t.completed
   )
     return "conflict";
   if (command.action === "record-payout") {
-    if (payout || command.amountMinor > t.net) return "conflict";
+    if (payout || command.amountMinor > ledger.netMinor) return "conflict";
     const appointment = (
       await client.query<{ clinician_ref: string }>(
         "SELECT clinician_ref FROM nelyo_appointment.appointment WHERE appointment_id=$1 AND organization_ref=$2 AND status='completed' FOR SHARE",
@@ -555,7 +715,8 @@ export function createLocalFinanceService(pool: Pool) {
               audit: { outcome: "noop", safeDetails: { reasonCode: "idempotent-replay" } }
             };
           }
-          const value = await mutate(client, tenant, actor, command);
+          const replayState = { replayed: false };
+          const value = await mutate(client, tenant, actor, command, replayState);
           await client.query(
             "UPDATE nelyo_foundation.synthetic_finance_command SET result=$3::jsonb WHERE tenant_id=$1 AND idempotency_key=$2",
             [tenant, command.idempotencyKey, JSON.stringify({ value })]
@@ -563,14 +724,17 @@ export function createLocalFinanceService(pool: Pool) {
           return {
             result: value,
             audit: {
-              outcome: value && typeof value === "object" ? "committed" : "noop",
+              outcome:
+                value && typeof value === "object" && !replayState.replayed ? "committed" : "noop",
               safeDetails: {
                 reasonCode:
                   value === null
                     ? "not-found"
                     : typeof value === "string"
                       ? value
-                      : "fixture-state-recorded",
+                      : replayState.replayed
+                        ? "fixture-event-replay"
+                        : "fixture-state-recorded",
                 targetTenantRef: tenant
               }
             }

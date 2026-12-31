@@ -1,0 +1,5 @@
+DROP TABLE nelyo_foundation.synthetic_finance_capture_receipt;
+DROP VIEW nelyo_foundation.synthetic_finance_ledger_entry;
+DROP TABLE nelyo_foundation.synthetic_finance_journal;
+DROP FUNCTION nelyo_foundation.reject_synthetic_finance_journal_update();
+DROP FUNCTION nelyo_foundation.validate_synthetic_finance_pair();

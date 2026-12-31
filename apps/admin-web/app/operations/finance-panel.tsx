@@ -20,6 +20,7 @@ type Payment = {
   completedRefundMinor: number;
   reservedRefundMinor: number;
   netMinor: number;
+  ledger: { capturedMinor: number; refundedMinor: number; netMinor: number; balanced: boolean };
   refunds: { refundId: string; amountMinor: number; status: RefundState }[];
   reconciliation: {
     expectedMinor: number;
@@ -159,10 +160,16 @@ function FinanceCard({
           <dd>{money(p.reservedRefundMinor)}</dd>
         </div>
         <div>
-          <dt>Recorded net</dt>
-          <dd>{money(p.netMinor)}</dd>
+          <dt>Journal balance (synthetic)</dt>
+          <dd>{money(p.ledger.netMinor)}</dd>
         </div>
       </dl>
+      <p role="status">
+        {p.ledger.balanced
+          ? "Balanced double-entry journal"
+          : "Ledger mismatch — finance review required"}{" "}
+        · Captured {money(p.ledger.capturedMinor)} · Returned {money(p.ledger.refundedMinor)}
+      </p>
       {canManage &&
         paymentNext[p.status].map((status) => (
           <button
@@ -171,7 +178,19 @@ function FinanceCard({
             key={status}
             disabled={busy}
             style={{ marginRight: ".5rem", marginBottom: ".5rem" }}
-            onClick={() => change({ action: "payment-transition", toStatus: status })}
+            onClick={() =>
+              change(
+                status === "settled"
+                  ? {
+                      action: "capture-fixture",
+                      eventId: crypto.randomUUID(),
+                      orderId: p.orderId,
+                      amountMinor: p.amountMinor,
+                      currency: p.currency
+                    }
+                  : { action: "payment-transition", toStatus: status }
+              )
+            }
           >
             Record fixture {status}
           </button>
@@ -211,7 +230,7 @@ function FinanceCard({
             <AmountForm
               label="Synthetic refund amount"
               button="Record fixture refund request"
-              disabled={busy}
+              disabled={busy || !p.ledger.balanced}
               onSubmit={(amountMinor) => change({ action: "request-refund", amountMinor })}
             />
           )}
@@ -263,6 +282,7 @@ function FinanceCard({
           )}
           {canManage &&
             !p.payoutTracking &&
+            p.ledger.balanced &&
             p.reconciliation?.current &&
             p.reconciliation.state === "matched" &&
             p.netMinor > 0 &&
