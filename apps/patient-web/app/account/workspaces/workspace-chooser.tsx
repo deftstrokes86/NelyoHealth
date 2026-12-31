@@ -12,7 +12,11 @@ type Option = {
   available: boolean;
   reason: string | null;
 };
-export function WorkspaceChooser() {
+export function WorkspaceChooser({
+  organizationOverviewEnabled = false
+}: {
+  organizationOverviewEnabled?: boolean;
+}) {
   const [options, setOptions] = useState<Option[] | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -50,7 +54,11 @@ export function WorkspaceChooser() {
       if (!res.ok) throw Error("Unavailable");
       const data = await res.json();
       if (data.status !== "switched" && data.status !== "unchanged") throw Error("Unavailable");
-      window.location.assign("/account");
+      window.location.assign(
+        option.tenantRef !== null && organizationOverviewEnabled
+          ? "/account/organization"
+          : "/account"
+      );
     } catch {
       setError(
         "We couldn’t confirm the change. Return to your account to check your current workspace before trying again."

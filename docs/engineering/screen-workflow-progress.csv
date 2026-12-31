@@ -1,5 +1,5 @@
 view_id,status,evidence,remaining
-NUI-P01-04-02,PARTIAL,Actual synthetic desktop organization switch rotates session and server validates tenant,Dedicated organization destinations and multiple role scopes still open
+NUI-P01-04-02,PARTIAL,Actual shared-account organization switch opens current-tenant home with assigned active facilities,Individual role selection and all organization-specific management actions remain
 NUI-P01-06-01,PARTIAL,Existing dashboard and workspace paths verified HTTP 200 in caregiver browser,Complete role-specific dashboard content and all roles remain open
 NUI-P01-06-02,PARTIAL,Actual desktop/mobile menu and active route links; 44px targets; no public overlay,Full accessibility and every role's navigation remains open
 NUI-P01-06-03,PARTIAL,Anonymous pharmacy redirects and revoked caregiver access denied by API,All denied/expired/role-specific browser matrices remain open
@@ -12,7 +12,7 @@ NUI-P01-03-01,TESTED_LOCAL,Real forgot-password form and local-only recovery ema
 NUI-P01-03-02,TESTED_LOCAL,Real reset link and changed-password login in browser,Expiry and all other recovery cases need UI coverage evidence
 NUI-P01-03-04,PARTIAL,Password mismatch and correction plus recovery success verified,Full invalid/expired/unavailable recovery views remain open
 NUI-P01-04-03,PARTIAL,Actual synthetic mobile return to personal context and prior session denial,Other patient/dependent and proxy contexts require their own journeys
-NUI-P01-04-05,PARTIAL,Database/API reject unauthorized and suspended memberships and UI explains MFA-required context,"Exhaustive role expiry, revocation and recovery across every persona remain open"
+NUI-P01-04-05,PARTIAL,Organization membership revocation removes previously visible overview on actual refresh; protected API denies,Full expiry and recovery matrix across all personas remains
 NUI-P01-02-04,PARTIAL,Actual responsive synthetic registered device review and distrust with linked session denial,Other persona and physical device trust and recovery flows remain
 NUI-P01-03-05,PARTIAL,Confirmed separate session revocation and preserved current session in actual browser,Recovery-driven revoke-all journey and other roles remain
 NUI-P01-05-05,PARTIAL,Actual account session and device listing and revocation tested,Other persona-specific sessions and physical devices remain

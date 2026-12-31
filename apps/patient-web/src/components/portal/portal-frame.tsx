@@ -22,6 +22,7 @@ import {
   LogOut,
   ArrowUpRight,
   Laptop,
+  Building2,
   RefreshCw
 } from "lucide-react";
 import type { PortalContext, PortalNavItem } from "../../lib/portal-navigation";
@@ -42,7 +43,8 @@ const icons = {
   notifications: Bell,
   onboarding: ShieldCheck,
   workspaces: ArrowRightLeft,
-  sessions: Laptop
+  sessions: Laptop,
+  organization: Building2
 };
 export function PortalFrame({
   nav,
@@ -60,7 +62,9 @@ export function PortalFrame({
   const home =
     context.workspace === "personal" && nav.some((item) => item.href === "/dashboard")
       ? "/dashboard"
-      : "/account";
+      : nav.some((item) => item.href === "/account/organization")
+        ? "/account/organization"
+        : "/account";
   const active = nav.find((item) => item.href === pathname || item.href + "/" === pathname);
   const role = context.actorRole.replace(/[-_]/g, " ");
   function links(group: PortalNavItem["group"]) {

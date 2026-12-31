@@ -19,7 +19,8 @@ export type PortalNavItem = {
     | "notifications"
     | "onboarding"
     | "workspaces"
-    | "sessions";
+    | "sessions"
+    | "organization";
 };
 const overview: PortalNavItem = {
   href: "/dashboard",
@@ -50,6 +51,12 @@ const sessions: PortalNavItem = {
   label: "Sessions & devices",
   group: "account",
   icon: "sessions"
+};
+const orgHome: PortalNavItem = {
+  href: "/account/organization",
+  label: "Organization home",
+  group: "care",
+  icon: "organization"
 };
 const localRoutes: { flag: string; item: PortalNavItem }[] = [
   {
@@ -114,6 +121,7 @@ const privatePaths = new Set([
   account.href,
   workspaces.href,
   sessions.href,
+  orgHome.href,
   ...localRoutes.map(({ item }) => item.href)
 ]);
 export function isAuthenticatedPortalPath(path: string): boolean {
@@ -125,6 +133,16 @@ export function portalNavigation(env: Env, context: PortalContext): PortalNavIte
     env.NELYO_DEPLOYMENT_ENV === "local" && !env.RENDER && env.NELYO_LOCAL_WORKSPACE_SWITCH === "1"
       ? [workspaces]
       : [];
+  if (context.workspace === "organization")
+    return [
+      ...(env.NELYO_DEPLOYMENT_ENV === "local" &&
+      !env.RENDER &&
+      env.NELYO_LOCAL_ORGANIZATION_OVERVIEW === "1"
+        ? [orgHome]
+        : []),
+      account,
+      ...workspaceItems
+    ];
   if (context.workspace !== "personal" || context.actorRole !== "patient")
     return [account, ...workspaceItems];
   const allowed =

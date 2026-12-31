@@ -129,3 +129,27 @@ it("offers real session review only in the authorized personal local workspace",
     )
   ).toBe(false);
 });
+
+it("offers a real organization home only in an enabled organization context", () => {
+  const flags = {
+    NELYO_DEPLOYMENT_ENV: "local",
+    NELYO_LOCAL_ORGANIZATION_OVERVIEW: "1",
+    NELYO_LOCAL_WORKSPACE_SWITCH: "1"
+  };
+  expect(isAuthenticatedPortalPath("/account/organization")).toBe(true);
+  expect(existsSync("apps/patient-web/app/account/organization/page.tsx")).toBe(true);
+  expect(
+    portalNavigation(flags, { workspace: "organization", actorRole: "organization-admin" }).map(
+      (i) => i.href
+    )
+  ).toEqual(["/account/organization", "/account", "/account/workspaces"]);
+  expect(portalNavigation(flags, patient).some((i) => i.href === "/account/organization")).toBe(
+    false
+  );
+  expect(
+    portalNavigation(
+      { ...flags, RENDER: "1" },
+      { workspace: "organization", actorRole: "organization-admin" }
+    ).map((i) => i.href)
+  ).toEqual(["/account"]);
+});

@@ -11,5 +11,9 @@ export default function WorkspacePage() {
     process.env.NELYO_LOCAL_WORKSPACE_SWITCH !== "1"
   )
     notFound();
-  return <WorkspaceChooser />;
+  return (
+    <WorkspaceChooser
+      organizationOverviewEnabled={process.env.NELYO_LOCAL_ORGANIZATION_OVERVIEW === "1"}
+    />
+  );
 }

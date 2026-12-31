@@ -36,3 +36,16 @@ describe("role entry screens", () => {
     expect(renderToStaticMarkup(<OrganizationHome />)).not.toContain("href=");
   });
 });
+
+it("organization entry uses only an explicitly configured local shared account origin", () => {
+  vi.stubEnv("NELYO_DEPLOYMENT_ENV", "local");
+  vi.stubEnv("RENDER", undefined);
+  vi.stubEnv("NELYO_LOCAL_WORKSPACE_SWITCH", "1");
+  vi.stubEnv("NELYO_LOCAL_ORGANIZATION_OVERVIEW", "1");
+  vi.stubEnv("NELYO_PATIENT_WEB_ORIGIN", "http://127.0.0.1:4391");
+  expect(renderToStaticMarkup(<OrganizationHome />)).toContain(
+    'href="http://127.0.0.1:4391/account/workspaces"'
+  );
+  vi.stubEnv("NELYO_PATIENT_WEB_ORIGIN", "https://example.invalid");
+  expect(renderToStaticMarkup(<OrganizationHome />)).not.toContain("href=");
+});
