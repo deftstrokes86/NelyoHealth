@@ -14,6 +14,7 @@ import { isPatient, localReviewScope, localUuid } from "./synthetic-identity-rul
 import { validDiscoveryPoint } from "./pharmacy-inventory-service.js";
 import {
   diagnosticTransition,
+  CRITICAL_FIXTURE_RESULT,
   validFixtureResult,
   validFixtureTest,
   type DiagnosticAction,
@@ -520,6 +521,7 @@ export function createLocalDiagnosticsService(pool: Pool, env = process.env) {
             version: r.version,
             appointmentTime: r.starts_at,
             specimenRef: r.specimen_ref,
+            criticalReviewRequired: r.result_value === CRITICAL_FIXTURE_RESULT,
             ...(r.state === "review" || r.state === "verified" || r.state === "released"
               ? { result: r.result_value }
               : {}),
@@ -562,6 +564,9 @@ export function createLocalDiagnosticsService(pool: Pool, env = process.env) {
         if (!next) return "conflict";
         if (b.action === "result" && !validFixtureResult(b.result)) return "invalid";
         if (b.action === "review" && r.result_author === ctx.identity.accountId) return "conflict";
+        // A fixed synthetic critical marker is never a clinical determination.
+        // Hold release until an independently approved real escalation/acknowledgement design exists.
+        if (b.action === "release" && r.result_value === CRITICAL_FIXTURE_RESULT) return "conflict";
         await db.query(
           `UPDATE nelyo_marketplace.synthetic_diagnostic_request SET state=$2,version=version+1,
         specimen_ref=CASE WHEN $2='recollection-required' THEN gen_random_uuid() ELSE specimen_ref END,
@@ -576,6 +581,13 @@ export function createLocalDiagnosticsService(pool: Pool, env = process.env) {
             ctx.identity.accountId
           ]
         );
+        if (b.action === "review" && r.result_value === CRITICAL_FIXTURE_RESULT) {
+          if (!r.specimen_ref) throw new Error("Missing fixture specimen reference");
+          await db.query(
+            "INSERT INTO nelyo_marketplace.synthetic_lab_critical_review(request_id,request_version,specimen_ref,reviewer_account_id) VALUES($1,$2,$3,$4)",
+            [r.request_id, r.version + 1, r.specimen_ref, ctx.identity.accountId]
+          );
+        }
         if (b.action === "release") {
           if (!r.result_value || !r.result_author || !r.result_reviewer)
             throw new Error("Missing verified fixture result");

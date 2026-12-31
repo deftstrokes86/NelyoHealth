@@ -205,6 +205,7 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
             branchId: near,
             version: v,
             action,
+            specimenRef: booked.specimenRef,
             ...extra
           });
         expect(await step(tech.ctx, "collect", 3, { specimenRef: randomUUID() })).toBe("conflict");
@@ -212,6 +213,12 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
           await step(tech.ctx, "collect", 3, { specimenRef: booked.specimenRef })
         ).toMatchObject({ state: "collected", version: 4 });
         expect(await step(tech.ctx, "result", 3, { result: "SYN-RESULT-1" })).toBe("conflict");
+        expect(
+          await step(tech.ctx, "result", 4, {
+            result: "SYN-WRONG-SPECIMEN",
+            specimenRef: randomUUID()
+          })
+        ).toBe("conflict");
         expect(await step(tech.ctx, "result", 4, { result: "SYN-RESULT-1" })).toMatchObject({
           state: "review",
           version: 5
@@ -450,6 +457,7 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
             branchId: extraBranch,
             version: v,
             action,
+            specimenRef: clinicalBooked.specimenRef,
             ...extra
           });
         expect(
@@ -569,6 +577,36 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
             else process.env[key] = value;
           }
         }
+        // Critical fixture review is retained, but cannot release/notify or overwrite prior signed results.
+        expect(await step(review.ctx, "correct", 11)).toMatchObject({
+          state: "collected",
+          version: 12
+        });
+        expect(await step(tech.ctx, "result", 12, { result: "SYN-CRITICAL-REVIEW" })).toMatchObject(
+          { state: "review", version: 13 }
+        );
+        expect(await step(review.ctx, "review", 13)).toMatchObject({
+          state: "verified",
+          version: 14
+        });
+        expect(await step(review.ctx, "release", 14)).toBe("conflict");
+        expect(JSON.stringify(await svc.patientStatus(p.ctx))).not.toContain("SYN-CRITICAL-REVIEW");
+        expect(
+          (
+            await db.query(
+              "SELECT state,request_version FROM nelyo_marketplace.synthetic_lab_critical_review WHERE request_id=$1",
+              [a.requestId]
+            )
+          ).rows
+        ).toEqual([{ state: "review-required", request_version: 14 }]);
+        expect(
+          (
+            await db.query(
+              "SELECT count(*)::int AS count FROM nelyo_marketplace.synthetic_lab_result_release WHERE request_id=$1",
+              [a.requestId]
+            )
+          ).rows[0]?.count
+        ).toBe(2);
         await db.query(
           "UPDATE nelyo_marketplace.synthetic_lab_staff SET verified=false WHERE branch_id=$1 AND account_id=$2",
           [near, review.accountId]
@@ -580,7 +618,9 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
           "SELECT version FROM nelyo_marketplace.synthetic_lab_event WHERE request_id=$1 ORDER BY version",
           [a.requestId]
         );
-        expect(events.rows.map((x) => x.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+        expect(events.rows.map((x) => x.version)).toEqual([
+          1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
+        ]);
       } finally {
         db.release();
       }

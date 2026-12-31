@@ -178,6 +178,7 @@ try {
   await t.page.getByLabel("Confirm specimen reference").fill(spec);
   await t.page.getByRole("button", { name: "Record collection" }).click();
   await t.page.getByLabel("Fictional result").fill("SYN-BROWSER-RESULT");
+  await t.page.getByLabel("Confirm specimen reference").fill(spec);
   await t.page.getByRole("button", { name: /Submit for independent review/ }).click();
   await t.page.getByRole("button", { name: /Verify result/ }).waitFor();
   const r = await open(reviewer, providerWeb, { width: 768, height: 1024 }, true);
@@ -191,8 +192,21 @@ try {
     true,
     "released patient mobile horizontal overflow"
   );
+  await r.page.getByRole("button", { name: "Request independently reviewed correction" }).click();
+  await t.page.reload();
+  await t.page.getByLabel("Confirm specimen reference").fill(spec);
+  await t.page.getByLabel("Fictional result").fill("SYN-CRITICAL-REVIEW");
+  await t.page.getByRole("button", { name: /Submit for independent review/ }).click();
+  await r.page.reload();
+  await r.page.getByRole("button", { name: /Verify result/ }).click();
+  await r.page.getByText(/Critical fixture held for independently approved escalation/).waitFor();
+  assert.equal(await r.page.getByRole("button", { name: "Release to patient" }).count(), 0);
+  await p.page.reload();
+  await p.page.getByText(/Reviewed fictional result .*SYN-BROWSER-RESULT/).waitFor();
+  assert.ok(!(await p.page.locator("body").textContent()).includes("SYN-CRITICAL-REVIEW"));
+
   console.log(
-    "PASS: actual local API/BFF/Next patient/mobile, lab/desktop, independent reviewer/tablet, verified result and responsive patient viewport."
+    "PASS: actual local API/BFF/Next patient/mobile, lab/desktop, independent reviewer/tablet, verified result, critical fixture release hold, prior result preservation and responsive patient viewport."
   );
   await Promise.all([p.context.close(), t.context.close(), r.context.close()]);
 } finally {

@@ -10,6 +10,7 @@ type Request = {
   state: string;
   version: number;
   specimenRef?: string;
+  criticalReviewRequired?: boolean;
   result?: string;
 };
 export function DiagnosticsWorkspace() {
@@ -45,7 +46,9 @@ export function DiagnosticsWorkspace() {
             branchId: r.branchId,
             version: r.version,
             action,
-            ...(action === "collect" ? { specimenRef: specimen[r.requestId] } : {}),
+            specimenRef: ["collect", "reject", "result"].includes(action)
+              ? specimen[r.requestId]
+              : r.specimenRef,
             ...(action === "result" ? { result: value[r.requestId] } : {})
           }
         })
@@ -101,6 +104,14 @@ export function DiagnosticsWorkspace() {
               )}
               {r.state === "collected" && (
                 <>
+                  <p>Required specimen reference: {r.specimenRef}</p>
+                  <label>
+                    Confirm specimen reference{" "}
+                    <input
+                      value={specimen[r.requestId] ?? ""}
+                      onChange={(e) => setSpecimen({ ...specimen, [r.requestId]: e.target.value })}
+                    />
+                  </label>
                   <label>
                     Fictional result{" "}
                     <input
@@ -127,11 +138,17 @@ export function DiagnosticsWorkspace() {
                   Request independently reviewed correction
                 </button>
               )}
-              {r.state === "verified" && (
-                <button disabled={busy} onClick={() => void command(r, "release")}>
-                  Release to patient
-                </button>
-              )}
+              {r.state === "verified" &&
+                (r.criticalReviewRequired ? (
+                  <p role="status">
+                    Critical fixture held for independently approved escalation; release blocked. No
+                    live notification was sent.
+                  </p>
+                ) : (
+                  <button disabled={busy} onClick={() => void command(r, "release")}>
+                    Release to patient
+                  </button>
+                ))}
             </>
           )}
         </article>

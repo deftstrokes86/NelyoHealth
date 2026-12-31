@@ -29,6 +29,8 @@ export function validFixtureTest(
     (!selfRequested || selfRequestAllowed)
   );
 }
+// Fixed test-only marker; not a clinical threshold or diagnosis.
+export const CRITICAL_FIXTURE_RESULT = "SYN-CRITICAL-REVIEW";
 export function validFixtureResult(value: unknown): value is string {
   return typeof value === "string" && /^SYN-[A-Z0-9-]{1,60}$/.test(value);
 }
@@ -37,6 +39,11 @@ export function diagnosticTransition(
   action: DiagnosticAction,
   specimenMatches = false
 ): DiagnosticState | null {
+  if (
+    ["collect", "reject", "result", "review", "release", "correct"].includes(action) &&
+    !specimenMatches
+  )
+    return null;
   if (action === "cancel" && ["requested", "selected"].includes(state)) return "cancelled";
   if (state === "requested" && action === "select") return "selected";
   if (state === "selected" && action === "fixture-pay") return "booked";

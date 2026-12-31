@@ -13,19 +13,31 @@ describe("local diagnostic safeguards", () => {
     expect(diagnosticTransition("selected", "collect")).toBeNull();
     expect(diagnosticTransition("booked", "collect", false)).toBeNull();
     expect(diagnosticTransition("booked", "collect", true)).toBe("collected");
-    expect(diagnosticTransition("collected", "reject")).toBe("recollection-required");
+    expect(diagnosticTransition("collected", "reject", true)).toBe("recollection-required");
     expect(diagnosticTransition("recollection-required", "collect", true)).toBe("collected");
-    expect(diagnosticTransition("collected", "result")).toBe("review");
-    expect(diagnosticTransition("review", "review")).toBe("verified");
-    expect(diagnosticTransition("review", "release")).toBeNull();
-    expect(diagnosticTransition("verified", "release")).toBe("released");
-    expect(diagnosticTransition("released", "result")).toBeNull();
-    expect(diagnosticTransition("released", "correct")).toBe("collected");
+    expect(diagnosticTransition("collected", "result", true)).toBe("review");
+    expect(diagnosticTransition("review", "review", true)).toBe("verified");
+    expect(diagnosticTransition("review", "release", true)).toBeNull();
+    expect(diagnosticTransition("verified", "release", true)).toBe("released");
+    expect(diagnosticTransition("released", "result", true)).toBeNull();
+    expect(diagnosticTransition("released", "correct", true)).toBe("collected");
     expect(diagnosticTransition("verified", "cancel")).toBeNull();
   });
   it("rejects non-fixture observations", () => {
     expect(validFixtureResult("SYN-RESULT-123")).toBe(true);
     expect(validFixtureResult("private real result")).toBe(false);
     expect(validFixtureResult("SYN-" + "x".repeat(1000))).toBe(false);
+  });
+});
+describe("advanced specimen-bound result safety", () => {
+  it("denies wrong or absent specimen references at each staff transition", () => {
+    for (const [state, action] of [
+      ["collected", "result"],
+      ["collected", "reject"],
+      ["review", "review"],
+      ["verified", "release"],
+      ["released", "correct"]
+    ] as const)
+      expect(diagnosticTransition(state, action, false)).toBeNull();
   });
 });
