@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
 import {
   createDatabasePool,
   localDatabaseConfigFromEnv,
@@ -243,15 +244,55 @@ try {
   );
 
   browser = await chromium.launch({ executablePath: process.env.NELYO_TEST_CHROMIUM });
-  const patientPage = await browser.newPage();
+  const patientContext = await browser.newContext();
+  const patientPage = await patientContext.newPage();
   await patientPage.goto(origin("patient") + "/sign-in");
   await patientPage.getByLabel(/email address/i).fill(patient.account.loginEmail);
   await patientPage.locator('input[autocomplete="current-password"]').fill(password);
   await patientPage.getByRole("button", { name: "Sign in", exact: true }).click();
   await patientPage.getByRole("heading", { name: "Your health dashboard" }).waitFor();
   await patientPage.goto(origin("patient") + "/notification-preferences");
-  await patientPage.getByRole("button", { name: "Enable synthetic notifications" }).click();
+  const prefs = patientPage.getByRole("region", {
+    name: "Appointment and follow-up notifications"
+  });
+  await prefs.getByText("Synthetic notifications disabled.", { exact: true }).waitFor();
+  await patientPage.route("**/api/local-notification-preferences", async (route) => {
+    if (route.request().method() === "POST") await route.abort("failed");
+    else await route.continue();
+  });
+  await prefs.getByRole("button", { name: "Enable synthetic notifications" }).focus();
+  await prefs.getByRole("button", { name: "Enable synthetic notifications" }).press("Space");
+  await prefs
+    .getByText("Change not confirmed. Refresh your preference before trying again.", {
+      exact: true
+    })
+    .waitFor();
+  assert.equal(
+    await prefs.getByRole("button", { name: "Enable synthetic notifications" }).count(),
+    0
+  );
+  await patientPage.unroute("**/api/local-notification-preferences");
+  await prefs.getByRole("button", { name: "Refresh preference" }).click();
+  await prefs.getByText("Synthetic notifications disabled.", { exact: true }).waitFor();
+  await prefs.getByRole("button", { name: "Enable synthetic notifications" }).click();
   await patientPage.getByText("Preference saved.", { exact: true }).waitFor();
+  await patientPage.reload();
+  await prefs.getByText("Synthetic notifications enabled.", { exact: true }).waitFor();
+  for (const width of [390, 768, 1440]) {
+    await patientPage.setViewportSize({ width, height: 900 });
+    assert.ok(
+      await patientPage.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1
+      )
+    );
+    const audit = await new AxeBuilder({ page: patientPage })
+      .include("#notification-preferences")
+      .analyze();
+    assert.deepEqual(
+      audit.violations.map((v) => v.id),
+      []
+    );
+  }
   // Real worker loop, not a direct scheduler invocation or fake API response.
   launch("worker", ["apps/worker/lib/main.js"], root, {
     ...env,
@@ -280,7 +321,7 @@ try {
   assert.equal(rows.rows[0].status, "sent");
   assert.match(rows.rows[0].provider_message_ref, /^local-synthetic-/);
   await patientPage.goto(origin("patient") + "/dashboard");
-  await patientPage.getByText("synthetic-appointment-reminder", { exact: true }).waitFor();
+  await patientPage.getByText("synthetic appointment reminder", { exact: true }).waitFor();
   const inbox = await request("/api/notifications", unrelated);
   assert.equal(
     (await inbox.json()).data.notifications.some(
@@ -291,6 +332,11 @@ try {
   await patientPage.goto(origin("patient") + "/notification-preferences");
   await patientPage.getByRole("button", { name: "Disable synthetic notifications" }).click();
   await patientPage.getByText("Preference saved.", { exact: true }).waitFor();
+  await patientPage.reload();
+  await prefs.getByText("Synthetic notifications disabled.", { exact: true }).waitFor();
+  console.log(
+    "Preference UI: keyboard opt-in, interrupted write, refresh, persisted opt-in/out and three responsive accessibility checks passed."
+  );
 
   const adminPage = await browser.newPage();
   await adminPage.goto(origin("admin") + "/operations");

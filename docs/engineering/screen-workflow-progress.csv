@@ -69,3 +69,4 @@ NUI-P01-02-02,PARTIAL,Patient authenticator actual enroll/cancel/challenge/disab
 NUI-P01-02-03,PARTIAL,Actual patient and clinician expired-session sign-in explanation; operator expiry clears workspace and shows explanation,Other configured professional entry roles need own expiry coverage
 NUI-P01-06-05,PARTIAL,Authenticated patient clinician and operator expiry rehearsals passed,Other configured role and context combinations remain
 NUI-P01-06-07,TESTED_LOCAL,Actual patient provider operator organization missing routes return HTTP 404 with working recovery links,Production deployment and public routing audit separate
+NUI-P01-05-06,PARTIAL,Real patient notification opt-in/out keyboard and interrupted save recovery; persisted read-back and separate worker with scoped inbox; responsive Axe passed,Configured professional-role preferences and real channel consent remain; no external delivery
