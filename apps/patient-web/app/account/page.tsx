@@ -76,6 +76,15 @@ export default async function AccountPage() {
         process.env.NELYO_DEPLOYMENT_ENV === "local" &&
         !process.env.RENDER &&
         process.env.NELYO_LOCAL_PATIENT_MFA === "1" && <PatientMfaSettings />}
+      {context.workspace === "personal" &&
+        context.persona.actorRole === "patient" &&
+        process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        !process.env.RENDER &&
+        process.env.NELYO_LOCAL_ACCOUNT_SETTINGS === "1" && (
+          <a className="nh-button nh-button--secondary" href="/account/settings">
+            Account settings
+          </a>
+        )}
       {context.workspace === "personal" && process.env.NELYO_DEPLOYMENT_ENV === "local" && (
         <>
           {!process.env.RENDER &&

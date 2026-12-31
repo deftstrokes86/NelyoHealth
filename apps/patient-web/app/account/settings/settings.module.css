@@ -1,0 +1,71 @@
+.details,
+.contacts,
+.fields {
+  display: grid;
+  gap: var(--care-space);
+  min-width: 0;
+}
+.details div,
+.contacts li {
+  display: grid;
+  gap: var(--care-space-xs);
+  border-bottom: 1px solid var(--care-border);
+  padding-block: var(--care-space-sm);
+  overflow-wrap: anywhere;
+}
+.details dt {
+  color: var(--care-muted);
+  font-weight: 650;
+}
+.details dd {
+  margin: 0;
+}
+.contacts {
+  padding: 0;
+  list-style: none;
+}
+.contacts li strong {
+  color: var(--care-action);
+}
+.fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.fields label {
+  display: grid;
+  gap: var(--care-space-sm);
+  font-weight: 650;
+}
+.fields input:not([type="checkbox"]),
+.fields select {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--care-border);
+  border-radius: var(--care-radius-sm);
+  padding: var(--care-space-md);
+  background: var(--care-surface);
+  color: var(--care-ink);
+  font: inherit;
+}
+.fields .check {
+  display: flex;
+  align-items: center;
+  gap: var(--care-space-md);
+  min-height: 44px;
+}
+.check input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--care-action);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--care-space);
+}
+@media (max-width: 640px) {
+  .actions button {
+    width: 100%;
+  }
+}

@@ -8,6 +8,7 @@ import { ACTING_CONTEXT_PORTS, DATABASE_POOL } from "./authorization-tokens.js";
 import { SessionContextController } from "./session-context.controller.js";
 import { WorkspaceSwitchController } from "./workspace-switch.controller.js";
 import { SessionReviewController } from "./session-review.controller.js";
+import { AccountSettingsController } from "./account-settings.controller.js";
 import { OrganizationOverviewController } from "./organization-overview.controller.js";
 
 /**
@@ -24,7 +25,8 @@ import { OrganizationOverviewController } from "./organization-overview.controll
     SessionContextController,
     WorkspaceSwitchController,
     SessionReviewController,
-    OrganizationOverviewController
+    OrganizationOverviewController,
+    AccountSettingsController
   ],
   providers: [
     { provide: DATABASE_POOL, useFactory: (): Pool => createDatabasePool() },

@@ -20,7 +20,7 @@ NUI-P02-01-01,TESTED_LOCAL,Actual independent new homepage visible in browser ac
 NUI-P02-01-02,TESTED_LOCAL,Real keyboard and click patient/supporter selector with verified hrefs,Complete subsequent patient and sponsor pathways remain
 NUI-P02-01-03,TESTED_LOCAL,Interactive step explanation and actual public service links tested,Full service discovery and real availability remain open
 NUI-P02-01-04,TESTED_LOCAL,Development scope explicitly displayed; no live availability claimed,Approved production scope and availability evidence remain
-NUI-P01-05-01,PARTIAL,Account links to actual profile save journey and existing synthetic preferred-name and language fields,Complete profile/contact/security preferences remain
+NUI-P01-05-01,PARTIAL,Personal account settings read real email-activated account identity; display-name preference persisted and appears in workspace; clinical profile separate,Professional role settings and clinical identity changes remain separate
 NUI-P03-01-04,PARTIAL,Actual synthetic profile completion and progress rail verified,Demographics contact and comprehensive onboarding remain
 NUI-P04-01-01,PARTIAL,Actual fictional reason input submitted to clinician review,Broader care intake and full clinical context remain
 NUI-P04-01-03,PARTIAL,Actual intake reference urgency communication consent and assigned reviewer decision confirmed,Expanded real clinical context requires approved rules
@@ -70,3 +70,6 @@ NUI-P01-02-03,PARTIAL,Actual patient and clinician expired-session sign-in expla
 NUI-P01-06-05,PARTIAL,Authenticated patient clinician and operator expiry rehearsals passed,Other configured role and context combinations remain
 NUI-P01-06-07,TESTED_LOCAL,Actual patient provider operator organization missing routes return HTTP 404 with working recovery links,Production deployment and public routing audit separate
 NUI-P01-05-06,PARTIAL,Real patient notification opt-in/out keyboard and interrupted save recovery; persisted read-back and separate worker with scoped inbox; responsive Axe passed,Configured professional-role preferences and real channel consent remain; no external delivery
+NUI-P01-05-02,PARTIAL,Authenticated own-account contact methods read with actual verification state and no foreign data; no contact identity mutated,Verified contact-change challenge and professional accounts remain
+NUI-P01-05-03,PARTIAL,"Real account preference save and read-back; Igbo communication preference, increased root text size and reduced motion verified in three viewports",Other professional workspaces and full localization not claimed
+NUI-P01-05-04,PARTIAL,Settings links to real verified-email password recovery and existing full recovery browser rehearsal,Authenticated own-account recovery entry and other roles remain

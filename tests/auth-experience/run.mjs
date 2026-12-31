@@ -38,6 +38,8 @@ const env = {
   NELYO_SYNTHETIC_AUTH_MAIL_FILE: mailFile
 };
 const exerciseMfa = process.env.NELYO_TEST_PATIENT_MFA === "1";
+const exerciseSettings = process.env.NELYO_TEST_ACCOUNT_SETTINGS === "1";
+if (exerciseSettings) env.NELYO_LOCAL_ACCOUNT_SETTINGS = "1";
 if (exerciseMfa) {
   env.NELYO_LOCAL_PATIENT_MFA = "1";
   env.NELYO_PATIENT_MFA_KEY = randomBytes(32).toString("hex");
@@ -312,6 +314,86 @@ try {
       "PASS authenticator: actual cancellation, enrollment, code-required sign-in, fresh code accepted, disable, password-only sign-in restored."
     );
   }
+  if (exerciseSettings) {
+    await page.goto(web + "/account/settings");
+    const settings = page.locator("#account-settings");
+    try {
+      await settings.getByText(email, { exact: true }).first().waitFor({ timeout: 10000 });
+    } catch (error) {
+      const r = await page.request.get(web + "/api/local-account-settings");
+      console.error("Settings diagnostic", {
+        url: page.url(),
+        status: r.status(),
+        headings: await page.getByRole("heading").allTextContents()
+      });
+      throw error;
+    }
+    assert.equal((await fetch(api + "/api/session/local-account-settings")).status, 401);
+    const name = settings.getByLabel("Preferred display name");
+    await name.fill("Temporary display name");
+    await settings.getByRole("button", { name: "Discard changes" }).click();
+    assert.equal(await name.inputValue(), "");
+    const baseSize = await page.evaluate(() =>
+      parseFloat(getComputedStyle(document.documentElement).fontSize)
+    );
+    await name.fill("Synthetic Care Name");
+    await settings.getByLabel("Preferred communication language").selectOption("Igbo");
+    await settings.getByLabel("Use larger text").check();
+    await settings.getByLabel("Reduce motion").check();
+    await settings.getByRole("button", { name: "Save preferences" }).click();
+    await settings.getByText("Preferences saved.", { exact: true }).waitFor();
+    await page.reload();
+    await settings.getByLabel("Preferred display name").waitFor();
+    assert.equal(await name.inputValue(), "Synthetic Care Name");
+    assert.equal(
+      await settings.getByLabel("Preferred communication language").inputValue(),
+      "Igbo"
+    );
+    assert.equal(await settings.getByLabel("Use larger text").isChecked(), true);
+    assert.equal(await settings.getByLabel("Reduce motion").isChecked(), true);
+    await page.waitForFunction(
+      () => document.documentElement.getAttribute("data-nh-reduced-motion") === "true"
+    );
+    assert.ok(
+      (await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))) >
+        baseSize
+    );
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      const audit = await new AxeBuilder({ page }).include("#account-settings").analyze();
+      assert.deepEqual(
+        audit.violations.map((v) => v.id),
+        []
+      );
+    }
+    const malformed = await page.evaluate(
+      async () =>
+        (
+          await fetch("/api/local-account-settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accountId: "other" })
+          })
+        ).status
+    );
+    assert.equal(malformed, 400);
+    const fixtureCookie = (await context.cookies()).find((c) => c.name === "nelyo_session_id");
+    assert.ok(fixtureCookie, "authenticated synthetic request required");
+    const csrf = await page.request.post(web + "/api/local-account-settings", {
+      headers: {
+        origin: "https://example.invalid",
+        cookie: "nelyo_session_id=" + fixtureCookie.value
+      },
+      data: {}
+    });
+    assert.equal(csrf.status(), 403);
+    await page.goto(web + "/dashboard");
+    await page.getByText("· Synthetic Care Name", { exact: false }).waitFor();
+    console.log(
+      "Account settings: own email-activated identity, discard/save, persisted preferences, text scaling, reduced motion, CSRF and three responsive accessibility checks passed."
+    );
+  }
   const sessionCookie = (await context.cookies()).find((c) => c.name === "nelyo_session_id");
   assert.ok(sessionCookie);
   const expiryPool = createDatabasePool(cfg);
@@ -352,22 +434,33 @@ try {
       fullPage: true
     });
   await page.goto(web + "/sign-in");
-  const signInResponse = page.waitForResponse((r) => r.url().endsWith("/api/auth/sign-in") && r.request().method() === "POST");
+  const signInResponse = page.waitForResponse(
+    (r) => r.url().endsWith("/api/auth/sign-in") && r.request().method() === "POST"
+  );
   await signIn(changed);
   assert.equal((await signInResponse).status(), 200);
   await page.waitForURL(/\/(dashboard|account)$/);
   await page.goto(web + "/dashboard");
   await page.getByRole("heading", { name: "Your health dashboard" }).waitFor();
-  assert.ok((await context.cookies()).some((c) => c.name === "nelyo_session_id"), "outage rehearsal requires a genuine signed-in session");
+  assert.ok(
+    (await context.cookies()).some((c) => c.name === "nelyo_session_id"),
+    "outage rehearsal requires a genuine signed-in session"
+  );
   children[0].kill("SIGTERM");
   if (children[0].exitCode === null)
     await new Promise((resolve) => children[0].once("exit", resolve));
   await assert.rejects(fetch(api + "/api/health", { signal: AbortSignal.timeout(3000) }));
   const outageResponse = await page.goto(web + "/dashboard");
   try {
-    await page.getByRole("heading", { name: /We couldn.t verify your workspace/ }).waitFor({ timeout: 10000 });
+    await page
+      .getByRole("heading", { name: /We couldn.t verify your workspace/ })
+      .waitFor({ timeout: 10000 });
   } catch (error) {
-    console.error("Outage diagnostic", { url: page.url(), status: outageResponse?.status(), headings: await page.getByRole("heading").allTextContents() });
+    console.error("Outage diagnostic", {
+      url: page.url(),
+      status: outageResponse?.status(),
+      headings: await page.getByRole("heading").allTextContents()
+    });
     throw error;
   }
   assert.equal(await page.getByRole("heading", { name: "Your health dashboard" }).count(), 0);

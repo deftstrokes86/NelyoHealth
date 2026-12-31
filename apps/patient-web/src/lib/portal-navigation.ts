@@ -46,6 +46,7 @@ const workspaces: PortalNavItem = {
   group: "account",
   icon: "workspaces"
 };
+const settings: PortalNavItem = { href: "/account/settings", label: "Account settings", group: "account", icon: "account" };
 const sessions: PortalNavItem = {
   href: "/account/security/sessions",
   label: "Sessions & devices",
@@ -130,6 +131,7 @@ const privatePaths = new Set([
   account.href,
   workspaces.href,
   sessions.href,
+  settings.href,
   consents.href,
   orgHome.href,
   ...localRoutes.map(({ item }) => item.href)
@@ -168,6 +170,7 @@ export function portalNavigation(env: Env, context: PortalContext): PortalNavIte
     appointments,
     ...allowed.filter((item) => item.group === "care"),
     account,
+    ...(env.NELYO_DEPLOYMENT_ENV==="local"&&!env.RENDER&&env.NELYO_LOCAL_ACCOUNT_SETTINGS==="1"?[settings]:[]),
     ...workspaceItems,
     ...(env.NELYO_DEPLOYMENT_ENV === "local" &&
     !env.RENDER &&

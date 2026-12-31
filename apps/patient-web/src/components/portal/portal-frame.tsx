@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -50,13 +50,28 @@ export function PortalFrame({
   nav,
   context,
   local,
+  presentation,
   children
 }: {
   nav: PortalNavItem[];
   context: PortalContext;
   local: boolean;
+  presentation?: { displayName: string; largeText: boolean; reducedMotion: boolean };
   children: ReactNode;
 }) {
+  useEffect(() => {
+    if (!presentation) return;
+    const root = document.documentElement;
+    const oldSize = root.style.fontSize,
+      oldMotion = root.getAttribute("data-nh-reduced-motion");
+    if (presentation.largeText) root.style.fontSize = "112.5%";
+    if (presentation.reducedMotion) root.setAttribute("data-nh-reduced-motion", "true");
+    return () => {
+      root.style.fontSize = oldSize;
+      if (oldMotion === null) root.removeAttribute("data-nh-reduced-motion");
+      else root.setAttribute("data-nh-reduced-motion", oldMotion);
+    };
+  }, [presentation?.largeText, presentation?.reducedMotion]);
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const home =
@@ -163,6 +178,7 @@ export function PortalFrame({
               <p className={styles.workspaceMeta}>
                 Acting as <span>{role}</span>
                 {local ? " · Local rehearsal" : ""}
+                {presentation?.displayName ? <span> · {presentation.displayName}</span> : null}
               </p>
             </div>
           </div>

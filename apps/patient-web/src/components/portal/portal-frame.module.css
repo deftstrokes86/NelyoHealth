@@ -20,11 +20,11 @@
   --care-space-lg: 24px;
   --care-space-xl: 32px;
   --care-space-2xl: 40px;
-  --care-text-caption: 12px;
-  --care-text-small: 14px;
-  --care-text-body: 16px;
-  --care-text-brand: 18px;
-  --care-text-heading: 24px;
+  --care-text-caption: 0.75rem;
+  --care-text-small: 0.875rem;
+  --care-text-body: 1rem;
+  --care-text-brand: 1.125rem;
+  --care-text-heading: 1.5rem;
   color: var(--care-ink);
   background: var(--care-canvas);
   min-height: 100dvh;
@@ -340,4 +340,12 @@
   .signOut {
     padding: var(--care-space-sm);
   }
+}
+
+:global(html[data-nh-reduced-motion="true"]) .frame *,
+:global(html[data-nh-reduced-motion="true"]) .frame *::before,
+:global(html[data-nh-reduced-motion="true"]) .frame *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
