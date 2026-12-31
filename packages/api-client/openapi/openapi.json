@@ -44,6 +44,34 @@
         ]
       }
     },
+    "/api/session/review": {
+      "get": {
+        "operationId": "SessionReviewController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/review/remove": {
+      "post": {
+        "operationId": "SessionReviewController_remove",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
     "/api/auth/sessions": {
       "post": {
         "operationId": "AuthSessionsController_createSession",
