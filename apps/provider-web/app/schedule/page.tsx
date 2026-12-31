@@ -62,6 +62,13 @@ export default async function ClinicianSchedulePage() {
     !process.env.RENDER
       ? await providerApi("/api/local-identity-review/reviewer", session)
       : null;
+  const intakeAccess =
+    access === "allowed" &&
+    process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+    process.env.NELYO_LOCAL_PATIENT_INTAKE === "1" &&
+    !process.env.RENDER
+      ? await providerApi("/api/local-patient-intake/reviewer", session)
+      : null;
 
   return (
     <main className="nh-shell provider-schedule">
@@ -80,9 +87,7 @@ export default async function ClinicianSchedulePage() {
             !process.env.RENDER && (
               <Link href="/referrals">Synthetic referral and acute follow-up</Link>
             )}
-          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-            process.env.NELYO_LOCAL_PATIENT_INTAKE === "1" &&
-            !process.env.RENDER && <Link href="/intake-review">Synthetic intake review</Link>}
+          {intakeAccess?.ok && <Link href="/intake-review">Synthetic intake review</Link>}
           {reviewAccess?.ok && <Link href="/identity-review">Synthetic identity review</Link>}
         </div>
         <form action="/api/auth/sign-out" method="post">

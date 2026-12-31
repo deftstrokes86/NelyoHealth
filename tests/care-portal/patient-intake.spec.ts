@@ -2,6 +2,7 @@ import { createDatabasePool } from "../../packages/database/src/index.js";
 import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
 function code(seed: string) {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
@@ -25,6 +26,7 @@ test("verified personal profile, explicit intake sharing, clinician routing and 
   browser
 }, { project }) => {
   test.skip(project.name !== "desktop", "single dedicated fixture");
+  test.setTimeout(90_000);
   const fixture = JSON.parse(await readFile(process.env.NELYO_LOCAL_CARE_FIXTURE_FILE!, "utf8"));
   const patientOrigin = process.env.NELYO_TEST_PATIENT_ORIGIN!,
     providerOrigin = process.env.NELYO_TEST_PROVIDER_ORIGIN!;
@@ -183,7 +185,9 @@ test("verified personal profile, explicit intake sharing, clinician routing and 
     const otherStatus = await direct("/api/local-patient-intake/patient");
     expect(JSON.stringify(await otherStatus.json())).not.toContain("SYN-INTAKE-URGENT01");
     await login(reviewer, providerOrigin, fixture.emails.clinician, fixture.totpSeeds.clinician);
-    await reviewer.goto(providerOrigin + "/intake-review");
+    await expect(reviewer.getByRole("link", { name: "Synthetic intake review" })).toBeVisible();
+    await reviewer.getByRole("link", { name: "Synthetic intake review" }).click();
+    await expect(reviewer.getByRole("heading", { name: "Assigned intake inbox" })).toBeVisible();
     const emergencyRow = reviewer.getByRole("listitem").filter({ hasText: "SYN-INTAKE-URGENT01" });
     await expect(emergencyRow).toBeVisible();
     await expect(
@@ -191,8 +195,22 @@ test("verified personal profile, explicit intake sharing, clinician routing and 
     ).toHaveCount(0);
     const routine = reviewer.getByRole("listitem").filter({ hasText: "SYN-INTAKE-ROUTINE1" });
     await expect(routine).toBeVisible();
+    for (const width of [1440, 768, 390]) {
+      await reviewer.setViewportSize({ width, height: 900 });
+      expect(
+        await reviewer.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+      ).toBe(true);
+      const audit = await new AxeBuilder({ page: reviewer }).include("main").analyze();
+      expect(audit.violations.map((v) => v.id)).toEqual([]);
+    }
     await routine.getByRole("button", { name: "Clear routine fixture for rehearsal" }).click();
+    const dialog = reviewer.getByRole("dialog", { name: "Confirm routine fixture decision" });
+    await dialog.getByRole("button", { name: "Keep in queue" }).click();
+    await expect(routine).toHaveCount(1);
+    await routine.getByRole("button", { name: "Clear routine fixture for rehearsal" }).click();
+    await dialog.getByRole("button", { name: "Confirm decision" }).click();
     await expect(routine).toHaveCount(0);
+    await reviewer.setViewportSize({ width: 1440, height: 900 });
     await patient.getByRole("button", { name: "Refresh review status" }).click();
     await expect(patient.getByRole("link", { name: "Return to routine booking" })).toBeVisible();
     await patient.getByRole("button", { name: "Withdraw intake sharing" }).click();
@@ -212,6 +230,10 @@ test("verified personal profile, explicit intake sharing, clinician routing and 
     const revised = reviewer.getByRole("listitem").filter({ hasText: "SYN-INTAKE-ROUTINE2" });
     await expect(revised).toBeVisible();
     await revised.getByRole("button", { name: "Clear routine fixture for rehearsal" }).click();
+    await reviewer
+      .getByRole("dialog", { name: "Confirm routine fixture decision" })
+      .getByRole("button", { name: "Confirm decision" })
+      .click();
     await expect(revised).toHaveCount(0);
     expect(
       await post(patient, "/api/appointments/book", { slotId: fixture.slots.desktop.id })
@@ -242,6 +264,38 @@ test("verified personal profile, explicit intake sharing, clinician routing and 
       expect(encoded).not.toContain("SYN-Updated");
     } finally {
       await db.end();
+    }
+    const unassignedContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    try {
+      await unassignedContext.route("**/*", (r) =>
+        [patientOrigin, providerOrigin].includes(new URL(r.request().url()).origin)
+          ? r.continue()
+          : r.abort()
+      );
+      const unassigned = await unassignedContext.newPage();
+      await login(
+        unassigned,
+        providerOrigin,
+        fixture.emails["other-clinician"],
+        fixture.totpSeeds["other-clinician"]
+      );
+      await expect(unassigned.getByRole("link", { name: "Synthetic intake review" })).toHaveCount(
+        0
+      );
+      await unassigned.goto(providerOrigin + "/intake-review");
+      await expect(
+        unassigned
+          .getByRole("alert")
+          .filter({ hasText: "Intake review unavailable to this account." })
+      ).toBeVisible();
+      await expect(
+        unassigned.getByRole("button", { name: "Clear routine fixture for rehearsal" })
+      ).toHaveCount(0);
+      await expect(unassigned.getByText("SYN-INTAKE-URGENT01")).toHaveCount(0);
+      await unassigned.getByRole("link", { name: "Back to clinician schedule" }).click();
+      await expect(unassigned.getByRole("heading", { name: "Clinician schedule" })).toBeVisible();
+    } finally {
+      await unassignedContext.close();
     }
     console.log(
       "Intake UI/API/DB: profile continuity, consent, emergency routing, no self-downgrade, reviewer authorization, withdrawal, audited history and gated booking passed."

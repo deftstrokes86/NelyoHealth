@@ -23,8 +23,8 @@ NUI-P02-01-04,TESTED_LOCAL,Development scope explicitly displayed; no live avail
 NUI-P01-05-01,PARTIAL,Account links to actual profile save journey and existing synthetic preferred-name and language fields,Complete profile/contact/security preferences remain
 NUI-P03-01-04,PARTIAL,Actual synthetic profile completion and progress rail verified,Demographics contact and comprehensive onboarding remain
 NUI-P04-01-01,PARTIAL,Actual fictional reason input submitted to clinician review,Broader care intake and full clinical context remain
-NUI-P04-01-03,PARTIAL,Actual bounded fictional reference urgency communication and consent fields tested,Expanded clinical context requires approved rules
-NUI-P04-01-05,PARTIAL,Actual emergency guidance link and mobile scenario tested; no self-downgrade and gated booking,All real emergency policies and clinical approvals remain
+NUI-P04-01-03,PARTIAL,Actual intake reference urgency communication consent and assigned reviewer decision confirmed,Expanded real clinical context requires approved rules
+NUI-P04-01-05,PARTIAL,Emergency patient state and assigned reviewer inbox tested; routine-clearance disabled for emergencies and no self-downgrade,All real emergency policies and clinical approval remain
 NUI-P03-05-01,TESTED_LOCAL,Actual next appointment and cancellation confirmation with persistent read-back,Other appointment transitions and real operational approval remain
 NUI-P03-05-02,PARTIAL,Real booking and care-route handoffs plus notification read,All care task types and complete workflows remain
 NUI-P03-05-05,PARTIAL,First-use and unavailable read states distinguished in focused tests and real booking browser,Full first-use exception matrix remains
@@ -56,3 +56,4 @@ NUI-P04-05-03,TESTED_LOCAL,Real cancellation and keep-confirm dialog verified at
 NUI-P04-05-04,TESTED_LOCAL,Real replacement selection keep-current and confirmed reschedule plus interrupted request recovery tested,Other reschedule/expiry policies remain
 NUI-P04-05-05,TESTED_LOCAL,Actual assigned clinician no-show scenario verified,Staff schedule workspace redesign remains
 NUI-P04-05-06,TESTED_LOCAL,Keep-cancellation confirmation leaves appointment unchanged; confirm cancels via actual API,Other cancellation contexts remain
+NUI-P04-01-04,PARTIAL,Actual reviewer decision confirmation/cancel and patient withdrawal/resubmission with audit,Broader patient edit and real care decision policies remain
