@@ -1,6 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { CareRecipient, CoordinationEvent } from "../../../src/lib/care-coordination";
+import {
+  formatCoordinationTime,
+  type CareRecipient,
+  type CoordinationEvent
+} from "../../../src/lib/care-coordination";
 export function CareCoordination() {
   const [recipients, setRecipients] = useState<CareRecipient[]>([]);
   const [selected, setSelected] = useState("");
@@ -42,6 +46,7 @@ export function CareCoordination() {
       } catch {
         if (mounted && !current.signal.aborted) {
           setEvents([]);
+          setRecipients([]);
           setStatus("Unable to verify current access.");
         }
       }
@@ -65,8 +70,10 @@ export function CareCoordination() {
     };
   }, [selected]);
   return (
-    <main className="mx-auto w-full max-w-3xl p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">Fictional caregiver coordination</h1>
+    <section aria-labelledby="coordination-heading" className="mx-auto w-full max-w-3xl p-4 sm:p-6">
+      <h1 id="coordination-heading" className="text-2xl font-semibold">
+        Fictional caregiver coordination
+      </h1>
       <p className="mt-2">
         Restricted local rehearsal. A caregiver role does not grant clinical decision-making,
         private records or payment authority. Each update is checked against current consent.
@@ -74,6 +81,7 @@ export function CareCoordination() {
       <label className="mt-6 block">
         Care recipient
         <select
+          aria-describedby="coordination-access-status"
           className="mt-2 block w-full rounded border p-3"
           value={selected}
           onChange={(e) => {
@@ -90,7 +98,7 @@ export function CareCoordination() {
           ))}
         </select>
       </label>
-      <p className="my-4" role="status" aria-live="polite">
+      <p id="coordination-access-status" className="my-4" role="status" aria-live="polite">
         {status}
       </p>
       {selected && events.length > 0 && (
@@ -103,14 +111,12 @@ export function CareCoordination() {
               <li key={event.occurredAt + ":" + i} className="rounded border p-3">
                 <strong>{event.label}</strong>
                 <br />
-                <time dateTime={event.occurredAt}>
-                  {new Date(event.occurredAt).toLocaleString()}
-                </time>
+                <time dateTime={event.occurredAt}>{formatCoordinationTime(event.occurredAt)}</time>
               </li>
             ))}
           </ul>
         </section>
       )}
-    </main>
+    </section>
   );
 }

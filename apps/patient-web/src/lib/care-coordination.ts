@@ -27,3 +27,13 @@ export function appointmentCoordinationEvents(value:unknown):CoordinationEvent[]
     return [{label:labels[row.entryType]!,occurredAt:row.occurredAt}];
   });
 }
+
+const coordinationTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Lagos", year: "numeric", month: "short", day: "numeric",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+});
+export function formatCoordinationTime(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "Time unavailable";
+  return coordinationTime.format(date) + " WAT";
+}

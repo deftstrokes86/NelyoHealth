@@ -10,3 +10,11 @@ describe("caregiver coordination privacy projection",()=>{
     expect(appointmentCoordinationEvents({entries:[{resourceDomain:"appointment",entryType:"appointment-booked",occurredAt,aggregateRef:"secret",entryId:"secret"},{resourceDomain:"clinical-record",entryType:"record-entry-added",occurredAt},{resourceDomain:"message",entryType:"message-posted",occurredAt},{resourceDomain:"appointment",entryType:"unexpected",occurredAt}]})).toEqual([{label:"Appointment booked",occurredAt}]);
   });
 });
+
+import { formatCoordinationTime } from "./care-coordination";
+describe("caregiver appointment time accessibility", () => {
+  it("uses explicit Nigeria time, not the browser's timezone", () => {
+    expect(formatCoordinationTime("2026-12-31T23:30:00.000Z")).toBe("1 Jan 2027, 00:30 WAT");
+    expect(formatCoordinationTime("invalid")).toBe("Time unavailable");
+  });
+});

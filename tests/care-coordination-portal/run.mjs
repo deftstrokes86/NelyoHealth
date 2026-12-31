@@ -134,7 +134,10 @@ try {
   await ready(web + "/sign-in");
   assert.equal((await fetch(web + "/api/care-coordination")).status, 401);
   browser = await chromium.launch({ executablePath: process.env.NELYO_TEST_CHROMIUM });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    timezoneId: "America/New_York"
+  });
   await context.addCookies([
     { name: "nelyo_session_id", value: session, url: web, httpOnly: true, sameSite: "Lax" }
   ]);
@@ -146,6 +149,12 @@ try {
     .waitFor({ state: "attached" });
   await page.getByLabel("Care recipient").selectOption(patient);
   await page.getByText("Appointment booked", { exact: true }).waitFor();
+  assert.equal(await page.locator("main").count(), 1);
+  assert.match(await page.locator("time").first().innerText(), / WAT$/);
+  assert.equal(
+    await page.getByLabel("Care recipient").getAttribute("aria-describedby"),
+    "coordination-access-status"
+  );
   const data = await page.evaluate(async (subject) => {
     const r = await fetch("/api/care-coordination?subject=" + subject);
     return { status: r.status, cache: r.headers.get("cache-control"), body: await r.json() };
