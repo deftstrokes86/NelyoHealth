@@ -262,6 +262,19 @@ describe.skipIf(!shouldRun)("medical-record persistence + append-only entries + 
       )
     ).rejects.toThrow(/clinical content is immutable/);
 
+    await expect(
+      client.query(
+        "UPDATE nelyo_medical_record.medical_record_entry SET code='rewritten-code' WHERE entry_id=$1",
+        [entryId]
+      )
+    ).rejects.toThrow(/clinical content is immutable/);
+    await expect(
+      client.query(
+        "UPDATE nelyo_medical_record.medical_record_entry SET supersedes_entry_ref=$2 WHERE entry_id=$1",
+        [entryId, randomUUID()]
+      )
+    ).rejects.toThrow(/clinical content is immutable/);
+
     // Status transitions are allowed (corrections).
     await client.query(
       `UPDATE nelyo_medical_record.medical_record_entry SET status = 'resolved', updated_at = NOW() WHERE entry_id = $1`,
@@ -283,6 +296,20 @@ describe.skipIf(!shouldRun)("medical-record persistence + append-only entries + 
     });
     const priorId = added.status === "added" ? added.entryId : "";
 
+    const otherOrg = randomUUID();
+    await grantBaselineConsent(patientRef, otherOrg, "amend-foreign-consent");
+    expect(
+      (
+        await amendMedicalRecordEntry(mr, {
+          entryId: priorId,
+          clinicalContent: "cross-tenant attempt",
+          access: clinicianAccess(clinicianRef, patientRef, otherOrg, true),
+          actor: staffActor,
+          safeContext: safeContext("amend-cross-tenant")
+        })
+      ).status
+    ).toBe("not-found");
+
     const amended = await amendMedicalRecordEntry(mr, {
       entryId: priorId,
       clinicalContent: "corrected diagnosis narrative",
@@ -291,6 +318,18 @@ describe.skipIf(!shouldRun)("medical-record persistence + append-only entries + 
       safeContext: safeContext("amend")
     });
     expect(amended.status).toBe("amended");
+
+    expect(
+      (
+        await amendMedicalRecordEntry(mr, {
+          entryId: priorId,
+          clinicalContent: "second correction from stale version",
+          access: clinicianAccess(clinicianRef, patientRef, organizationRef, true),
+          actor: staffActor,
+          safeContext: safeContext("amend-stale-repeat")
+        })
+      ).status
+    ).toBe("not-found");
 
     // Prior entry preserved but marked amended; the new entry supersedes it.
     const prior = await loadMedicalRecordEntry(client, priorId);

@@ -64,6 +64,11 @@ export default async function ClinicianSchedulePage() {
           <h1>Clinician schedule</h1>
           <p>Only appointments assigned to you appear here. All times are WAT.</p>
           {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+            process.env.NELYO_LOCAL_CLINICAL_RECORDS === "1" &&
+            !process.env.RENDER && (
+              <Link href="/clinical-records">Fictional clinical release and messaging</Link>
+            )}
+          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
             process.env.NELYO_LOCAL_REFERRALS === "1" &&
             !process.env.RENDER && (
               <Link href="/referrals">Synthetic referral and acute follow-up</Link>

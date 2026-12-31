@@ -1,3 +1,4 @@
+import { LocalClinicalRecordsController } from "./local-clinical-records.controller.js";
 import { LocalFamilyFundingController } from "./local-family-funding.controller.js";
 import { LocalReferralController } from "./local-referral.controller.js";
 import { LocalDiagnosticsController } from "./local-diagnostics.controller.js";
@@ -70,7 +71,8 @@ import {
     LocalPharmacyController,
     LocalDiagnosticsController,
     LocalReferralController,
-    LocalFamilyFundingController
+    LocalFamilyFundingController,
+    LocalClinicalRecordsController
   ],
   providers: [
     { provide: LOCAL_VIDEO, useFactory: createLocalVideoService, inject: [RESOURCE_DATABASE_POOL] },
