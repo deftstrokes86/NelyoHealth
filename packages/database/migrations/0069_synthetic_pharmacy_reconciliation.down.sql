@@ -1,0 +1,4 @@
+DROP TRIGGER synthetic_batch_movement_immutable ON nelyo_marketplace.synthetic_batch_movement;
+DROP FUNCTION nelyo_marketplace.reject_synthetic_batch_movement_mutation();
+DROP INDEX nelyo_marketplace.synthetic_hold_batch_batch_idx;
+DROP INDEX nelyo_marketplace.synthetic_batch_movement_batch_idx;

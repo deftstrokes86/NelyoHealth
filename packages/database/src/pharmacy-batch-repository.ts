@@ -1,6 +1,24 @@
 import type { PoolClient } from "pg";
-export const availableBatchesSql =
-  "(SELECT COALESCE(sum(bat.on_hand-bat.reserved),0) FROM nelyo_marketplace.synthetic_inventory_batch bat WHERE bat.inventory_id=i.inventory_id AND NOT bat.quarantined AND bat.expires_on>CURRENT_DATE AND bat.observed_at>=NOW()-INTERVAL '15 minutes')";
+// Alias i is the inventory row from the existing branch-scoped query.
+// Historical unverified quarantined opening lots have no invented movement
+// balance; they remain unsellable and are excluded only from movement totals.
+export const inventoryReconciledSql = `(
+  i.on_hand=(SELECT COALESCE(sum(x.on_hand),0) FROM nelyo_marketplace.synthetic_inventory_batch x WHERE x.inventory_id=i.inventory_id)
+  AND i.reserved=(SELECT COALESCE(sum(x.reserved),0) FROM nelyo_marketplace.synthetic_inventory_batch x WHERE x.inventory_id=i.inventory_id)
+  AND NOT EXISTS(
+    SELECT 1 FROM nelyo_marketplace.synthetic_inventory_batch x WHERE x.inventory_id=i.inventory_id
+    AND (
+      (NOT (x.quarantined AND x.batch_code='SYN-UNVERIFIED-OPENING')
+       AND x.on_hand<>(SELECT COALESCE(sum(m.quantity_delta),0) FROM nelyo_marketplace.synthetic_batch_movement m WHERE m.batch_id=x.batch_id))
+      OR x.reserved<>(SELECT COALESCE(sum(hb.quantity),0) FROM nelyo_marketplace.synthetic_hold_batch hb
+         JOIN nelyo_marketplace.synthetic_stock_hold h ON h.hold_id=hb.hold_id
+         WHERE hb.batch_id=x.batch_id AND h.state='reserved')
+    )
+  )
+)`;
+export const availableBatchesSql = `(CASE WHEN ${inventoryReconciledSql}
+  THEN (SELECT COALESCE(sum(bat.on_hand-bat.reserved),0) FROM nelyo_marketplace.synthetic_inventory_batch bat WHERE bat.inventory_id=i.inventory_id AND NOT bat.quarantined AND bat.expires_on>CURRENT_DATE AND bat.observed_at>=NOW()-INTERVAL '15 minutes')
+  ELSE 0 END)`;
 export async function batchMovement(
   db: PoolClient,
   id: string,
@@ -47,7 +65,7 @@ export async function allocateBatches(
 export async function validAllocatedBatches(db: PoolClient, hold: string, quantity: number) {
   const rows = (
     await db.query<{ quantity: number; eligible: boolean }>(
-      "SELECT h.quantity,(NOT b.quarantined AND b.expires_on>CURRENT_DATE AND b.reserved>=h.quantity AND b.on_hand>=h.quantity) AS eligible FROM nelyo_marketplace.synthetic_hold_batch h JOIN nelyo_marketplace.synthetic_inventory_batch b ON b.batch_id=h.batch_id WHERE h.hold_id=$1 FOR UPDATE OF b",
+      `SELECT h.quantity,(NOT b.quarantined AND b.expires_on>CURRENT_DATE AND b.reserved>=h.quantity AND b.on_hand>=h.quantity AND ${inventoryReconciledSql}) AS eligible FROM nelyo_marketplace.synthetic_hold_batch h JOIN nelyo_marketplace.synthetic_inventory_batch b ON b.batch_id=h.batch_id JOIN nelyo_marketplace.synthetic_inventory i ON i.inventory_id=b.inventory_id WHERE h.hold_id=$1 FOR UPDATE OF b,i`,
       [hold]
     )
   ).rows;
