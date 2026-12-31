@@ -1,5 +1,11 @@
 "use client";
+import {
+  ProfessionalRecoveryLink,
+  ProfessionalAuthenticatorInput
+} from "@nelyohealth/ui-foundation";
+import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import { useEffect, useState, type FormEvent } from "react";
+import { SecureProfessionalForm } from "../../src/components/secure-professional-form";
 type Branch = {
   id: string;
   name: string;
@@ -41,10 +47,25 @@ export default function PharmacyManagement() {
       )
   );
 
+  function clearAccess(status: number) {
+    setBranches([]);
+    setStaff([]);
+    setBranch("");
+    setPerson("");
+    setConfirmed(false);
+    if (status === 401 || status === 403) {
+      if (step === "workspace")
+        setError("Your session ended or your access changed. Sign in again.");
+      setStep("sign-in");
+    } else {
+      setError("Workspace unavailable. Your private information is hidden.");
+      setStep("unavailable");
+    }
+  }
   async function refresh() {
     const r = await fetch("/api/pharmacy-management", { cache: "no-store" });
     if (!r.ok) {
-      setStep("sign-in");
+      clearAccess(r.status);
       return;
     }
     const data = (await r.json()).data;
@@ -58,7 +79,7 @@ export default function PharmacyManagement() {
     setStep("workspace");
   }
   useEffect(() => {
-    void refresh().catch(() => setStep("sign-in"));
+    void refresh().catch(() => clearAccess(503));
   }, []);
   async function post(body: Record<string, unknown>) {
     setBusy(true);
@@ -71,6 +92,10 @@ export default function PharmacyManagement() {
         body: JSON.stringify(body)
       });
       if (!r.ok) {
+        if (step === "workspace" && [401, 403].includes(r.status)) {
+          clearAccess(r.status);
+          return;
+        }
         setError(
           r.status === 409
             ? "Staff or branch state changed; refresh and verify."
@@ -80,6 +105,7 @@ export default function PharmacyManagement() {
       }
       const data = await r.json();
       if (body.action === "start") setStep("authenticator");
+      else if (body.action === "cancel-challenge") setStep("sign-in");
       else if (body.action === "sign-out") {
         setStep("sign-in");
         setBranches([]);
@@ -97,7 +123,8 @@ export default function PharmacyManagement() {
         await refresh();
       }
     } catch {
-      setError("Unable to confirm action.");
+      if (step === "workspace") clearAccess(503);
+      else setError("Unable to confirm action.");
     } finally {
       setBusy(false);
     }
@@ -131,8 +158,20 @@ export default function PharmacyManagement() {
       {step === "loading" && <p role="status">Opening secure head office…</p>}
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
+      {step === "unavailable" && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setError("");
+            void refresh().catch(() => clearAccess(503));
+          }}
+        >
+          Retry workspace access
+        </button>
+      )}
       {(step === "sign-in" || step === "authenticator") && (
-        <form className="ph-login" onSubmit={login}>
+        <SecureProfessionalForm className="ph-login" onSubmit={login} busy={busy}>
           <h2>
             {step === "sign-in" ? "Secure administrator sign-in" : "Verify your authenticator"}
           </h2>
@@ -140,29 +179,41 @@ export default function PharmacyManagement() {
             <>
               <label>
                 Email address
-                <input type="email" name="email" required />
+                <input type="email" name="email" autoComplete="username" required />
               </label>
               <label>
                 Password
-                <input type="password" name="password" required />
+                <input type="password" name="password" autoComplete="current-password" required />
               </label>
             </>
           ) : (
-            <label>
-              Authenticator code
-              <input name="code" inputMode="numeric" required />
-            </label>
+            <ProfessionalAuthenticatorInput
+              availabilityEndpoint={
+                "/api/staff-settings?view=recovery-mode&workspace=pharmacyManagement"
+              }
+            />
           )}
+          {step === "sign-in" && <ProfessionalRecoveryLink workspace="pharmacyManagement" />}
           <button disabled={busy}>{step === "sign-in" ? "Sign in" : "Verify authenticator"}</button>
-        </form>
+          {step === "authenticator" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void post({ action: "cancel-challenge" })}
+            >
+              Start sign-in again
+            </button>
+          )}
+        </SecureProfessionalForm>
       )}
       {step === "workspace" && (
         <>
+          <ProfessionalAccountPreferences endpoint="/api/staff-settings?workspace=pharmacyManagement" />
           <div className="ph-toolbar">
             <button disabled={busy} onClick={() => void post({ action: "sign-out" })}>
               Sign out
             </button>
-            <button disabled={busy} onClick={() => void refresh()}>
+            <button disabled={busy} onClick={() => void refresh().catch(() => clearAccess(503))}>
               Refresh head office
             </button>
           </div>

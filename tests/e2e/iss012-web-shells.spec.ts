@@ -9,9 +9,9 @@ import {
 
 const expectedHeadingByProject: Record<string, string> = {
   "patient-shell-smoke": "Patient Web Shell",
-  "provider-shell-smoke": "Provider Web Shell",
-  "organization-shell-smoke": "Organization Web Shell",
-  "admin-shell-smoke": "Admin Web Shell"
+  "provider-shell-smoke": "Care, connected through your work.",
+  "organization-shell-smoke": "One clear place to coordinate your team.",
+  "admin-shell-smoke": "A clearer view of what needs attention."
 };
 
 test.describe("ISS-012 Next.js web shell smoke", () => {
@@ -30,8 +30,15 @@ test.describe("ISS-012 Next.js web shell smoke", () => {
     await page.goto("/");
 
     await expect(page.getByRole("heading", { level: 1, name: expectedHeading })).toBeVisible();
-    await expect(page.getByText("This shell is synthetic-only", { exact: false })).toBeVisible();
-    await expect(page.getByText("Phase 2 Foundation")).toBeVisible();
+    if (testInfo.project.name.startsWith("patient-")) {
+      await expect(page.getByText("This shell is synthetic-only", { exact: false })).toBeVisible();
+      await expect(page.getByText("Phase 2 Foundation")).toBeVisible();
+    } else {
+      await expect(page.getByText("Professional access", { exact: true })).toBeVisible();
+      await expect(page.getByText("Phase 2 Foundation")).toHaveCount(0);
+      await expect(page.locator("nav[aria-label*='scaffold']")).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Choose your workspace" })).toBeVisible();
+    }
 
     await expectNoViewportOverflow(page);
     await expectNoUnexpectedStorage(page);

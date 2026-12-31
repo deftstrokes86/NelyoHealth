@@ -1,0 +1,8 @@
+# P01 authenticator security experience: verified local slice
+
+- Redesigned personal-account security card with explicit status, progressive password reauthentication, secure manual setup key, code confirmation, errors, retry and authentic cancellation. No unconfigured control is shown. If local MFA is disabled the card is not presented.
+- Cancel now invokes a protected, same-origin API operation. Within a transaction it validates the active owned personal session and deletes only that session's pending enrollment. It cannot cancel another session's enrollment or alter an enrolled factor. Audit never records passwords or seeds.
+- Enrollment and verification still enforce existing expiry, rate/replay limits and session revocation. Confirm/disable require actual fresh codes and previously verified password, clear the session cookie, and return to sign-in.
+- Real database auth suite: 14 passed, zero skips; negative-first cancellation failed before the fix and passed after. Root TypeScript, API build, web build and OpenAPI drift passed. Unslop source scan of new card: zero findings.
+- Full local browser with synthetic registration/activation/mail recovery passed. Actual cancellation cleared enrollment, new setup issued fresh enrollment, valid authenticator confirmed, password-only login rejected, fresh-code login accepted, disabling revoked session and restored password-only sign-in. Mobile signup, sign-in and recovery; desktop disable. No real notifications or patient data.
+- Remaining scope: lost-device and recovery review, real device trust policies, profile/contacts/accessibility, role applications, other persona-specific entry screens. P01 stays open. No live activation.

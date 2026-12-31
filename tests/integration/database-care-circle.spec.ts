@@ -230,6 +230,45 @@ describe.skipIf(!shouldRun)("care-circle read-model projection + access", () => 
     });
   });
 
+  it("keeps delegated coordination current even while the projection is delayed or stale", async () => {
+    const { guardianRef, patientRef, organizationRef } = newSubjects();
+    const id = await establishGuardian(guardianRef, patientRef, organizationRef, "lag-estab");
+    // Authoritative relationship is already committed; delivery may be delayed.
+    expect(await listWardsForActor(client, { actorRef: guardianRef, organizationRef })).toEqual([]);
+    expect(
+      (await listMyWards(careCircleDeps, { actorRef: guardianRef, organizationRef })).map(
+        (w) => w.relationshipRef
+      )
+    ).toContain(id);
+    await project(id, "RelationshipEstablished");
+    await revokeRelationship(relationshipDeps, {
+      relationshipId: id,
+      revocationReason: "guardian-withdrawn",
+      actor: staffActor,
+      safeContext: safeContext("lag-revoke")
+    });
+    expect(
+      (await listWardsForActor(client, { actorRef: guardianRef, organizationRef }))[0]
+        ?.membershipStatus
+    ).toBe("active");
+    expect(await listMyWards(careCircleDeps, { actorRef: guardianRef, organizationRef })).toEqual(
+      []
+    );
+    await grantConsent(consentDeps, {
+      patientRef,
+      organizationRef,
+      grantedDomains: [],
+      effectiveDate: "2026-01-01T00:00:00Z",
+      actor: patientActor(patientRef),
+      safeContext: safeContext("lag-consent")
+    });
+    const own = await readPatientCareCircle(careCircleDeps, {
+      access: patientReadAccess(patientRef, organizationRef)
+    });
+    expect(own.status).toBe("allowed");
+    if (own.status === "allowed") expect(own.members).toEqual([]);
+  });
+
   it("is idempotent when the same event is redelivered", async () => {
     const { guardianRef, patientRef, organizationRef } = newSubjects();
     const relationshipId = await establishGuardian(

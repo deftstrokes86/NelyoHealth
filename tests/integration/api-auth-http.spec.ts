@@ -457,6 +457,19 @@ describe.skipIf(!shouldRun)("auth HTTP endpoints (POST /api/auth/sessions, /regi
       expect(
         (await manage({ action: "start", password, accountId: "someone-else" }, id)).status
       ).toBe(401);
+      // A cancellation may only delete the pending enrollment owned by this session.
+      expect((await manage({ action: "start", password }, id)).status).toBe(200);
+      expect((await manage({ action: "cancel" }, other)).status).toBe(401);
+      expect((await manage({ action: "cancel", accountId: "foreign" }, id)).status).toBe(401);
+      const cancellation = await manage({ action: "cancel" }, id);
+      expect(cancellation.status).toBe(200);
+      expect((await cancellation.json()).data).toEqual({ cancelled: true });
+      const pending = await client.query(
+        "SELECT session_id FROM nelyo_identity.patient_totp_enrollment WHERE session_id=$1",
+        [id]
+      );
+      expect(pending.rowCount).toBe(0);
+      expect((await manage({ action: "confirm", password, code: "000000" }, id)).status).toBe(401);
       const setup = await manage({ action: "start", password }, id);
       expect(setup.status).toBe(200);
       expect(setup.headers.get("cache-control")).toBe("no-store");
@@ -516,6 +529,36 @@ describe.skipIf(!shouldRun)("auth HTTP endpoints (POST /api/auth/sessions, /regi
       expect(audit.rows.map((r) => r.reason_code)).toContain(
         "patient-mfa-revoked-sessions-revoked"
       );
+      const commandAudit = await client.query(
+        "SELECT command_name,action,outcome,safe_details FROM nelyo_foundation.audit_event WHERE actor_account_ref=(SELECT id::text FROM nelyo_identity.user_account WHERE login_email=$1) AND (command_name LIKE 'identity.patient-mfa.%' OR command_name='identity.session.password-login')",
+        [email]
+      );
+      expect(commandAudit.rows).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            command_name: "identity.patient-mfa.start",
+            outcome: "committed",
+            safe_details: {}
+          }),
+          expect.objectContaining({
+            command_name: "identity.patient-mfa.confirm",
+            outcome: "committed",
+            safe_details: {}
+          }),
+          expect.objectContaining({
+            command_name: "identity.patient-mfa.disable",
+            outcome: "committed",
+            safe_details: {}
+          }),
+          expect.objectContaining({
+            command_name: "identity.session.password-login",
+            outcome: "committed",
+            safe_details: {}
+          })
+        ])
+      );
+      expect(JSON.stringify(commandAudit.rows)).not.toContain(secret);
+      expect(JSON.stringify(commandAudit.rows)).not.toContain(password);
     } finally {
       if (previousFlag === undefined) delete process.env.NELYO_LOCAL_PATIENT_MFA;
       else process.env.NELYO_LOCAL_PATIENT_MFA = previousFlag;

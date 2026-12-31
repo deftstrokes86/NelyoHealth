@@ -1,3 +1,5 @@
+import { StaffPasswordRecoveryController } from "./staff-password-recovery.controller.js";
+import { LaboratoryMfaController } from "./laboratory-mfa.controller.js";
 import { PharmacyOperationsMfaController } from "./pharmacy-operations-mfa.controller.js";
 import { PharmacyAdminMfaController } from "./pharmacy-admin-mfa.controller.js";
 import { PharmacistMfaController } from "./pharmacist-mfa.controller.js";
@@ -46,7 +48,9 @@ import {
     OperatorMfaController,
     PharmacistMfaController,
     PharmacyAdminMfaController,
-    PharmacyOperationsMfaController
+    PharmacyOperationsMfaController,
+    LaboratoryMfaController,
+    StaffPasswordRecoveryController
   ],
   providers: [
     { provide: DATABASE_POOL, useFactory: (): Pool => createDatabasePool() },

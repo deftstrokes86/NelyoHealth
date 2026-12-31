@@ -1,0 +1,7 @@
+DROP TABLE nelyo_marketplace.synthetic_lab_event;
+DROP TABLE nelyo_marketplace.synthetic_lab_offer;
+DROP TABLE nelyo_marketplace.synthetic_diagnostic_request;
+DROP TABLE nelyo_marketplace.synthetic_lab_slot;
+DROP TABLE nelyo_marketplace.synthetic_lab_staff;
+DROP TABLE nelyo_marketplace.synthetic_lab_branch;
+DROP TABLE nelyo_marketplace.synthetic_lab_catalog;

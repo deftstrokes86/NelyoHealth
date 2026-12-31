@@ -1,7 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import {
-  listCareCircleForPatient,
-  listWardsForActor,
+  listCurrentCareCircleMembers,
   type PersistedCareCircleMember
 } from "@nelyohealth/database";
 import {
@@ -45,16 +44,6 @@ export interface CareCircleServiceDeps {
 
 export function createPgCareCircleServiceDeps(pool: Pool): CareCircleServiceDeps {
   return { pool };
-}
-
-function isCurrentlyEffective(member: PersistedCareCircleMember, nowMs: number): boolean {
-  if (member.membershipStatus !== "active") {
-    return false;
-  }
-  if (member.expiryDate && !Number.isNaN(nowMs) && Date.parse(member.expiryDate) <= nowMs) {
-    return false;
-  }
-  return true;
 }
 
 export type ReadPatientCareCircleOutcome =
@@ -110,15 +99,16 @@ export async function readPatientCareCircle(
     return { status: "denied", decision };
   }
   const members = await withClient(deps.pool, (client) =>
-    listCareCircleForPatient(client, {
-      patientRef: input.access.patientId,
-      organizationRef: input.access.organizationId
+    listCurrentCareCircleMembers(client, {
+      subjectRef: input.access.patientId,
+      organizationRef: input.access.organizationId,
+      scope: "patient",
+      evaluatedAt: input.access.evaluatedAt
     })
   );
-  const nowMs = Date.parse(input.access.evaluatedAt);
   return {
     status: "allowed",
-    members: members.filter((member) => isCurrentlyEffective(member, nowMs)),
+    members,
     decision
   };
 }
@@ -132,14 +122,16 @@ export async function listMyWards(
   deps: CareCircleServiceDeps,
   input: { actorRef: string; organizationRef: string; now?: () => Date }
 ): Promise<PersistedCareCircleMember[]> {
-  const wards = await withClient(deps.pool, (client) =>
-    listWardsForActor(client, {
-      actorRef: input.actorRef,
-      organizationRef: input.organizationRef
+  const now = input.now?.() ?? new Date();
+  if (!Number.isFinite(now.getTime())) return [];
+  return withClient(deps.pool, (client) =>
+    listCurrentCareCircleMembers(client, {
+      subjectRef: input.actorRef,
+      organizationRef: input.organizationRef,
+      scope: "actor",
+      evaluatedAt: now.toISOString()
     })
   );
-  const nowMs = (input.now?.() ?? new Date()).getTime();
-  return wards.filter((ward) => isCurrentlyEffective(ward, nowMs));
 }
 
 /** Pure composition entry point for unit tests (no database). */

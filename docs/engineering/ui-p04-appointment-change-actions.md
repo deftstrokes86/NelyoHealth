@@ -1,0 +1,6 @@
+# P04 appointment change actions — verified local slice
+
+- The real appointment controls show replacement times, selected WAT time, explicit keep-current/confirm actions, and a confirmation dialog for cancellation. Existing scoped mutation endpoints remain authoritative. An uncertain mutation disables further change actions until deliberate refresh; a known conflict refreshes the available state.
+- The old build failed the new manage-appointment assertion. Exact patient build, TypeScript and clean Unslop rescan passed (including the earlier typographic findings).
+- The real synthetic appointment test passed with actual replacement selection, desktop/tablet/phone scoped Axe and overflow checks, keep-current without mutation, deliberately interrupted reschedule request and disabled repeat controls, refresh showing the original time, successful replacement, keep-cancellation confirmation and real cancellation. Assigned clinician no-show and persisted states also passed. The interrupted request was aborted before reaching the server; this does not establish recovery after an unacknowledged committed mutation.
+- No real bookings, payments, care or external messages. Remaining appointment exceptions and staff availability administration stay open.

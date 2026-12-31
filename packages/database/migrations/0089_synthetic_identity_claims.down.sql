@@ -1,0 +1,1 @@
+DROP TABLE nelyo_identity.synthetic_identity_claim;

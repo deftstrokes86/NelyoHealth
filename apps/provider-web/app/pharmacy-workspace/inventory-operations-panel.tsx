@@ -11,6 +11,7 @@ type Stock = {
   blocked: number;
   stale: number;
   nearExpiry: number;
+  reconciliation: "matched" | "review-required";
 };
 type Lot = {
   id: string;
@@ -106,7 +107,8 @@ export function InventoryOperationsPanel({
           (healthFilter === "low" && s.available <= s.reorderPoint) ||
           (healthFilter === "blocked" && s.blocked > 0) ||
           (healthFilter === "near" && s.nearExpiry > 0) ||
-          (healthFilter === "stale" && s.stale > 0))
+          (healthFilter === "stale" && s.stale > 0) ||
+          (healthFilter === "reconciliation" && s.reconciliation === "review-required"))
     )
     .sort((a, b) => (sort === "quantity" ? a.available - b.available : a.sku.localeCompare(b.sku)));
   const visibleLots = (data?.lots ?? [])
@@ -246,6 +248,7 @@ export function InventoryOperationsPanel({
                 <option value="blocked">Blocked stock</option>
                 <option value="near">Near expiry</option>
                 <option value="stale">Stale observation</option>
+                <option value="reconciliation">Reconciliation required</option>
               </select>
             </label>
             <label>
@@ -282,6 +285,9 @@ export function InventoryOperationsPanel({
                       {s.sku}: {s.available} available · {s.reserved} reserved · {s.blocked} blocked
                       · {s.stale} stale observation · {s.nearExpiry} near expiry{" "}
                       {s.available <= s.reorderPoint && <strong> Low-stock alert</strong>}
+                      {s.reconciliation === "review-required" && (
+                        <strong> Reconciliation required — availability blocked</strong>
+                      )}
                     </span>
                   </label>
                 </li>

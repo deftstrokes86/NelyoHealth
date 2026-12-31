@@ -315,6 +315,32 @@ describe.skipIf(!shouldRun)("messaging persistence + lifecycle + access", () => 
     expect((await loadMessageThread(client, threadId))?.status).toBe("open");
   });
 
+  it("does not accept same-patient consent for a different organization", async () => {
+    const { patientRef, organizationRef } = newSubjects();
+    const otherOrg = randomUUID();
+    await grantBaselineConsent(patientRef, organizationRef, "tenant-owner-consent");
+    await grantBaselineConsent(patientRef, otherOrg, "tenant-foreign-consent");
+    const started = await startThread(patientRef, organizationRef, "tenant-start");
+    expect(started.status).toBe("started");
+    if (started.status !== "started") throw Error("missing fixture thread");
+    const access = patientAccess(patientRef, otherOrg);
+    expect((await readMessageThread(msg, { threadId: started.threadId, access })).status).toBe(
+      "not-found"
+    );
+    expect(
+      (
+        await postMessage(msg, {
+          threadId: started.threadId,
+          body: "not authorized",
+          access,
+          actor: patientActor(patientRef),
+          safeContext: safeContext("tenant-post")
+        })
+      ).status
+    ).toBe("not-found");
+    expect((await loadMessageThread(client, started.threadId))?.messages).toHaveLength(1);
+  });
+
   it("governs a thread read and propagates consent withdrawal", async () => {
     const { patientRef, organizationRef } = newSubjects();
     await grantBaselineConsent(patientRef, organizationRef, "read-consent");

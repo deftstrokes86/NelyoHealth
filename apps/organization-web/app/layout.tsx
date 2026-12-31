@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@nelyohealth/ui-foundation/styles.css";
+import "@nelyohealth/ui-foundation/professional-entry.css";
 
 export const metadata: Metadata = {
   title: "NelyoHealth Organization Web",

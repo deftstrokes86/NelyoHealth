@@ -22,6 +22,8 @@ describe("local synthetic triage routes", () => {
     expect(reviewState("urgent-review", "urgent", "require-in-person")).toBe("in-person-guidance");
     expect(canResubmit("emergency-or-unsure", "routine")).toBe(false);
     expect(canResubmit("urgent", "routine")).toBe(false);
+    expect(canResubmit("emergency-or-unsure", "urgent")).toBe(false);
+    expect(canResubmit("urgent", "emergency-or-unsure")).toBe(true);
   });
   it("requires explicit local scope", () => {
     expect(localIntakeScope(process.env, { host: "127.0.0.1", database: "production" })).toBeNull();

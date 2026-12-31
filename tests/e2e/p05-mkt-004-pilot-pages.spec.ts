@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { marketingContentById } from "../../packages/content-registry/src/index.js";
 
 const pilotRoutes: Array<{ path: string; titleFragment: string }> = [
   { path: "/", titleFragment: "NelyoHealth" },
@@ -29,9 +30,15 @@ test.describe("P05-MKT-004 PILOT pages render with shared chrome", () => {
   for (const route of [...pilotRoutes, ...authRoutes]) {
     test(`route renders chrome + metadata title: ${route.path}`, async ({ page }) => {
       await page.goto(route.path);
-      await expect(page.locator(".nh-site-header").first()).toBeVisible();
-      await expect(page.locator(".nh-site-footer").first()).toBeVisible();
-      await expect(page.locator(".nh-emergency-ribbon").first()).toBeVisible();
+      if (authRoutes.some((auth) => auth.path === route.path)) {
+        await expect(page.locator(".nh-site-header")).toHaveCount(0);
+        await expect(page.locator(".nh-site-footer")).toHaveCount(0);
+        await expect(page.locator("main")).toHaveCount(1);
+      } else {
+        await expect(page.locator(".nh-site-header").first()).toBeVisible();
+        await expect(page.locator(".nh-site-footer").first()).toBeVisible();
+        await expect(page.locator(".nh-emergency-ribbon").first()).toBeVisible();
+      }
       const title = await page.title();
       expect(title.toLowerCase()).toContain(route.titleFragment.toLowerCase());
       const overflow = await page.evaluate(
@@ -43,7 +50,13 @@ test.describe("P05-MKT-004 PILOT pages render with shared chrome", () => {
 
   test("home hero headline reads from the content registry", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("Care that follows the patient", { exact: false })).toBeVisible();
+    const heading = marketingContentById.get("marketing-home.experience.hero.headline")?.title;
+    const accent = marketingContentById.get("marketing-home.experience.hero.accent")?.title;
+    expect(heading).toBeTruthy();
+    expect(accent).toBeTruthy();
+    await expect(
+      page.getByRole("heading", { level: 1, name: heading + " " + accent })
+    ).toBeVisible();
   });
 
   test("emergency ribbon is the first tab stop on every route", async ({ page }) => {

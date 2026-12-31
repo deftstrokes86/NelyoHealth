@@ -38,7 +38,12 @@ export async function POST(
   }
   const input = await request.json().catch(() => null);
   const code = typeof input?.code === "string" ? input.code : "";
-  if (!/^[0-9]{6}$/.test(code)) return portalResponse(400, { error: "invalid-code" });
+  const recovery =
+    process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+    !process.env.RENDER &&
+    process.env.NELYO_LOCAL_STAFF_RECOVERY === "1" &&
+    /^[0-9a-f]{32}$/.test(code);
+  if (!recovery && !/^[0-9]{6}$/.test(code)) return portalResponse(400, { error: "invalid-code" });
 
   const auth = await providerApi("/api/auth/clinician-mfa/complete", undefined, {
     method: "POST",

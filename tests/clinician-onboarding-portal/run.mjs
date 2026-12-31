@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
 import {
   createDatabasePool,
   createOrganization,
@@ -176,7 +177,8 @@ try {
     headless: true,
     ...(process.env.NELYO_TEST_CHROMIUM ? { executablePath: process.env.NELYO_TEST_CHROMIUM } : {})
   });
-  const candidate = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const candidateContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const candidate = await candidateContext.newPage();
   const reviewer = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   for (const page of [candidate, reviewer]) {
     await page.route("**/*", (route) => {
@@ -195,6 +197,25 @@ try {
   await candidate.goto(patientOrigin + "/clinician-onboarding");
   await candidate.getByRole("heading", { name: "not submitted", exact: false }).waitFor();
   await candidate.getByLabel("Synthetic credential reference").fill("SYN-LIC-BROWSER1");
+  await candidate.route("**/api/clinician-onboarding", async (route) => {
+    if (route.request().method() === "POST") await route.abort("failed");
+    else await route.continue();
+  });
+  await candidate
+    .getByRole("button", { name: "Submit synthetic application", exact: true })
+    .click();
+  await candidate
+    .getByText("The result could not be confirmed. Refresh before trying again.", { exact: true })
+    .waitFor();
+  assert.equal(
+    await candidate
+      .getByRole("button", { name: "Submit synthetic application", exact: true })
+      .count(),
+    0
+  );
+  await candidate.unroute("**/api/clinician-onboarding");
+  await candidate.getByRole("button", { name: "Refresh application status", exact: true }).click();
+  await candidate.getByLabel("Synthetic credential reference").fill("SYN-LIC-BROWSER1");
   await candidate
     .getByRole("button", { name: "Submit synthetic application", exact: true })
     .click();
@@ -206,6 +227,19 @@ try {
     )
   ).rows[0];
   assert.equal(row.state, "submitted");
+  for (const width of [390, 768, 1440]) {
+    await candidate.setViewportSize({ width, height: 900 });
+    assert.ok(
+      await candidate.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+    );
+    const audit = await new AxeBuilder({ page: candidate })
+      .include("#clinician-application")
+      .analyze();
+    assert.deepEqual(
+      audit.violations.map((v) => v.id),
+      []
+    );
+  }
 
   await reviewer.goto(adminOrigin + "/operations");
   await reviewer.getByLabel("Email address").fill(operator.email);
@@ -216,13 +250,22 @@ try {
   // Its module is mounted by the root operations page conditional on clinicians.read.
   const section = reviewer.getByRole("region", { name: "Clinician applications" });
   await section.getByText("Fixture SYN-LIC-BROWSER1").waitFor();
+  await section.getByRole("button", { name: "Request correction", exact: true }).click();
+  await section.getByText(/Correction requested · revision 2/).waitFor();
+  await candidate.getByRole("button", { name: "Refresh application status", exact: true }).click();
+  await candidate.getByRole("heading", { name: "needs information", exact: true }).waitFor();
+  await candidate.getByLabel("Synthetic credential reference").fill("SYN-LIC-BROWSER2");
+  await candidate.getByRole("button", { name: "Resubmit corrected application" }).click();
+  await candidate.getByRole("heading", { name: "submitted", exact: true }).waitFor();
+  await section.getByRole("button", { name: "Refresh clinician applications" }).click();
+  await section.getByText("Fixture SYN-LIC-BROWSER2").waitFor();
   await section.getByRole("button", { name: "Approve synthetic credentials", exact: true }).click();
-  await section.getByText(/Approved · revision 2/).waitFor();
+  await section.getByText(/Approved · revision 4/).waitFor();
   await candidate.getByRole("button", { name: "Refresh application status", exact: true }).click();
   await candidate.getByRole("heading", { name: "approved", exact: true }).waitFor();
   await section.getByRole("button", { name: "Suspend clinical access", exact: true }).click();
   await section.getByRole("button", { name: "Confirm suspension", exact: true }).click();
-  await section.getByText(/Suspended · revision 3/).waitFor();
+  await section.getByText(/Suspended · revision 5/).waitFor();
   await candidate.getByRole("button", { name: "Refresh application status", exact: true }).click();
   await candidate.getByRole("heading", { name: "suspended", exact: true }).waitFor();
   assert.equal(

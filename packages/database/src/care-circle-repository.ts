@@ -177,6 +177,39 @@ export async function listWardsForActor(
   return result.rows.map(mapMember);
 }
 
+/**
+ * Current coordination view uses the authoritative relationship, not delayed projection
+ * delivery. The materialized projection remains available for reconciliation and history.
+ * No clinical data is joined. An absent projection timestamp falls back to source update.
+ */
+export async function listCurrentCareCircleMembers(
+  client: ClientBase | Pool,
+  input: {
+    subjectRef: string;
+    organizationRef: string;
+    scope: "patient" | "actor";
+    evaluatedAt: string;
+  }
+): Promise<PersistedCareCircleMember[]> {
+  if (!Number.isFinite(Date.parse(input.evaluatedAt))) return [];
+  const result = await client.query<MemberRow>(
+    `SELECT r.relationship_id AS relationship_ref,r.patient_ref,r.actor_ref,r.organization_ref,
+      r.relationship_type,r.status AS membership_status,r.verification_method,
+      r.effective_date,r.expiry_date,r.permitted_actions,
+      COALESCE(p.projected_at,r.updated_at) AS projected_at,r.created_at,r.updated_at
+      FROM nelyo_relationship.relationship r
+      LEFT JOIN nelyo_care_circle.care_circle_member p ON p.relationship_ref=r.relationship_id
+        AND p.patient_ref=r.patient_ref AND p.actor_ref=r.actor_ref AND p.organization_ref=r.organization_ref
+      WHERE r.organization_ref=$2
+        AND (($4='patient' AND r.patient_ref=$1) OR ($4='actor' AND r.actor_ref=$1))
+        AND r.status='active' AND r.revoked_at IS NULL AND r.effective_date <= $3
+        AND (r.expiry_date IS NULL OR r.expiry_date > $3)
+      ORDER BY r.relationship_type,r.patient_ref,r.relationship_id`,
+    [input.subjectRef, input.organizationRef, input.evaluatedAt, input.scope]
+  );
+  return result.rows.map(mapMember);
+}
+
 // ---------- Rebuild (batch reconcile from the authoritative source) ----------
 
 /**

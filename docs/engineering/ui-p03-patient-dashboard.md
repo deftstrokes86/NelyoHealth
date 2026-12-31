@@ -1,0 +1,6 @@
+# P03 patient dashboard — verified local slice
+
+- Rebuilt the personal dashboard around the real next appointment, actionable care handoffs, current appointment statuses, notifications and activity history. Access is scoped to the current personal context. Confirmed empty lists are distinguished from failed or denied reads; refresh invokes the real server data reads.
+- The actual cancellation dialog offers a reversible keep-appointment choice before a real cancellation request. The server still authorizes each mutation. Read-notification actions update persistent read status without leaving a dead control.
+- Three focused state tests passed; the old page failed the new next-appointment assertion. The new synthetic browser scenario passed with actual booking, keep/cancel confirmation, API/database read-back of cancellation and notification state, refresh, and desktop/tablet/phone layouts. Scoped Axe checks had no violations. Repository type check, exact patient-web build and Unslop source scan passed.
+- No actual patients, care, appointments, or notifications were activated. The complete profile/consent and results/medication dashboard handoffs remain open; this is not completion of P03 or P04.

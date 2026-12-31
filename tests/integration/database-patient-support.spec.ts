@@ -270,6 +270,31 @@ describe.skipIf(!enabled)("persistent synthetic patient support", () => {
       ].sort()
     );
   });
+  it("routes a fixed complaint fixture without accepting complaint content or authorizing clinical access", async () => {
+    expect(
+      await service.request(patient, { kind: "service-complaint", clinicalNote: "forbidden" })
+    ).toBe("invalid");
+    const id = caseId(await service.request(patient, { kind: "service-complaint" }));
+    expect(await service.request(patient, { kind: "service-complaint" })).toBe("conflict");
+    expect(
+      await service.change(otherPatient, id, { action: "acknowledge", version: 1 }, "patient")
+    ).toBeNull();
+    expect(await service.change(operator, id, { action: "close", version: 1 }, "operator")).toBe(
+      "conflict"
+    );
+    expect(
+      await service.change(operator, id, { action: "triage", version: 1 }, "operator")
+    ).toMatchObject({ state: "triaged" });
+    expect(
+      await service.change(operator, id, { action: "route", version: 2 }, "operator")
+    ).toMatchObject({ state: "awaiting-patient" });
+    expect(
+      await service.change(patient, id, { action: "acknowledge", version: 3 }, "patient")
+    ).toMatchObject({ state: "handoff-ready", recoveryResetAvailable: false });
+    expect(
+      await service.change(operator, id, { action: "close", version: 4 }, "operator")
+    ).toMatchObject({ state: "closed", recoveryResetAvailable: false });
+  });
   it("operator roles and version conflicts are enforced; cancelling or acknowledging is only by the subject", async () => {
     const id = caseId(await service.request(otherPatient, { kind: "identity-review-help" }));
     expect(

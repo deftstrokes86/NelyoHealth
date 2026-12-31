@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID, createHmac } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
 import {
   createDatabasePool,
   localDatabaseConfigFromEnv,
@@ -194,12 +195,46 @@ test("patient reschedules and cancels, assigned clinician records an elapsed no-
     await expect(patientPage).toHaveURL(po + "/dashboard");
     await patientPage.goto(po + "/appointments");
     const patientBooking = patientPage.locator("li").filter({ hasText: appointmentId });
+    await expect(
+      patientBooking.getByRole("heading", { name: "Manage this appointment" })
+    ).toBeVisible();
     await patientBooking.getByRole("button", { name: "Choose another time", exact: true }).click();
+    await patientBooking.getByLabel("Replacement time (WAT)").selectOption(replacementId);
+    await expect(patientBooking.getByText(/Your current time stays reserved/)).toBeVisible();
+    for (const width of [1440, 768, 390]) {
+      await patientPage.setViewportSize({ width, height: 900 });
+      expect(
+        await patientPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+      ).toBe(true);
+      const audit = await new AxeBuilder({ page: patientPage }).include("main").analyze();
+      expect(audit.violations.map((v) => v.id)).toEqual([]);
+    }
+    await patientBooking.getByRole("button", { name: "Keep current time" }).click();
+    await expect(patientBooking.locator(`time[datetime="${start}"]`)).toBeVisible();
+    await patientBooking.getByRole("button", { name: "Choose another time" }).click();
+    await patientBooking.getByLabel("Replacement time (WAT)").selectOption(replacementId);
+    await patientPage.route("**/api/appointment-operations/*/reschedule", (r) => r.abort(), {
+      times: 1
+    });
+    await patientBooking.getByRole("button", { name: "Confirm new time" }).click();
+    await expect(
+      patientBooking.getByRole("link", { name: "Refresh and check appointments" })
+    ).toBeVisible();
+    await expect(
+      patientBooking.getByRole("button", { name: "Choose another time" })
+    ).toBeDisabled();
+    await patientBooking.getByRole("link", { name: "Refresh and check appointments" }).click();
+    await expect(patientBooking.locator(`time[datetime="${start}"]`)).toBeVisible();
+    await patientBooking.getByRole("button", { name: "Choose another time" }).click();
     await patientBooking.getByLabel("Replacement time (WAT)").selectOption(replacementId);
     await patientBooking.getByRole("button", { name: "Confirm new time", exact: true }).click();
     await expect(patientBooking.locator(`time[datetime="${replacement}"]`)).toBeVisible();
     await patientBooking.getByRole("button", { name: "Cancel booking", exact: true }).click();
-    await patientBooking.getByRole("button", { name: "Confirm cancellation", exact: true }).click();
+    const dialog = patientPage.getByRole("dialog", { name: "Confirm appointment cancellation" });
+    await dialog.getByRole("button", { name: "Keep appointment" }).click();
+    await expect(patientBooking.locator(`time[datetime="${replacement}"]`)).toBeVisible();
+    await patientBooking.getByRole("button", { name: "Cancel booking", exact: true }).click();
+    await dialog.getByRole("button", { name: "Confirm cancellation", exact: true }).click();
     await expect(patientBooking.getByText("Cancelled", { exact: true })).toBeVisible();
     await expect(
       patientBooking.getByRole("button", { name: "Choose another time", exact: true })
@@ -220,6 +255,40 @@ test("patient reschedules and cancels, assigned clinician records an elapsed no-
     await codeInput.fill(code);
     await providerPage.getByRole("button", { name: "Verify and sign in", exact: true }).click();
     await expect(providerPage).toHaveURL(co + "/schedule");
+    await expect(
+      providerPage.getByRole("heading", { name: "Current assigned appointments" })
+    ).toBeVisible();
+    await expect(providerPage.getByRole("heading", { name: "Visit history" })).toBeVisible();
+    for (const width of [1440, 768, 390]) {
+      await providerPage.setViewportSize({ width, height: 900 });
+      const layout = await providerPage.evaluate(() => ({
+        viewport: innerWidth,
+        scroll: document.documentElement.scrollWidth,
+        overflow: [...document.querySelectorAll("main,main *")]
+          .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+          .slice(0, 6)
+          .map((e) => ({ tag: e.tagName, className: e.className }))
+      }));
+      expect(layout.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.viewport + 1);
+      const audit = await new AxeBuilder({ page: providerPage }).include("main").analyze();
+      expect(audit.violations.map((v) => v.id)).toEqual([]);
+    }
+    const noJs = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 }
+    });
+    try {
+      await noJs.route("**/*", (r) =>
+        new URL(r.request().url()).origin === co ? r.continue() : r.abort()
+      );
+      await noJs.addCookies(await providerPage.context().cookies());
+      const inert = await noJs.newPage();
+      await inert.goto(co + "/schedule");
+      await expect(inert.getByRole("button", { name: "Start visit" })).toBeDisabled();
+    } finally {
+      await noJs.close();
+    }
+    await providerPage.setViewportSize({ width: 1440, height: 900 });
     const missed = providerPage.locator("li").filter({ hasText: missedId });
     await missed.getByRole("button", { name: "Mark no-show", exact: true }).click();
     await missed.getByRole("button", { name: "Confirm no-show", exact: true }).click();
@@ -232,6 +301,22 @@ test("patient reschedules and cancels, assigned clinician records an elapsed no-
         .filter({ hasText: missedId })
         .getByText("Not attended", { exact: true })
     ).toBeVisible();
+    const providerCookie = (await providerPage.context().cookies()).find(
+      (c) => c.name === "nelyo_provider_session_id"
+    );
+    expect(providerCookie).toBeTruthy();
+    const expiry = await pool.query(
+      "UPDATE nelyo_identity.session SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1",
+      [providerCookie!.value]
+    );
+    expect(expiry.rowCount).toBe(1);
+    await providerPage.goto(co + "/schedule");
+    await expect(
+      providerPage
+        .getByRole("status")
+        .filter({ hasText: "Your session ended or your access changed." })
+    ).toBeVisible();
+    await expect(providerPage.getByRole("heading", { name: "Clinician schedule" })).toHaveCount(0);
     const verify = await pool.connect();
     try {
       expect((await loadAppointment(verify, appointmentId))?.status).toBe("cancelled");

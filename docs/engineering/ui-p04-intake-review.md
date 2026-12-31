@@ -1,0 +1,6 @@
+# P04 adjoining clinician intake inbox — verified local slice
+
+- Protected dynamic assigned reviewer workspace with actual fictional reference, self-reported urgency, reason, communication, status and version. Existing emergency guidance is prominent, and no routine-clearance control is shown for emergency cases. No real triage or diagnostic inference.
+- Schedule link uses a successful authoritative reviewer scope read; an unassigned clinician sees no link and receives a bounded denial screen without queue contents or decisions. Existing API controls remain authoritative. Explicit keep-in-queue and confirm decisions, unavailable/empty/loading state, and no blind resubmission.
+- Old browser build failed the new inbox assertion. Exact provider build and TypeScript passed. Unslop findings were restricted to two inherited generated-token issues. Actual synthetic intake browser passed profile continuity, consent and emergency gating, keep/confirm routine decision, withdrawal, resubmission and review, audited history, gated booking, scoped accessibility/overflow at 1440/768/390, and unassigned direct access denial.
+- No clinical clearance, real identities, care, diagnosis or notifications. Further intake symptom/context policies and all clinical triage operational approval remain open.

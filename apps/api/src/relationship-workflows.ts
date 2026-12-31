@@ -87,6 +87,11 @@ export class RelationshipWorkflowService {
       lifecycle: {
         ...relationship.lifecycle,
         verificationMethod: input.verificationMethod,
+        status:
+          ["guardian", "clinical-proxy"].includes(relationship.relationshipType) &&
+          relationship.lifecycle.status === "active"
+            ? "none"
+            : relationship.lifecycle.status,
         reviewHistory: [
           ...relationship.lifecycle.reviewHistory,
           {
@@ -105,19 +110,38 @@ export class RelationshipWorkflowService {
 
   reviewRelationship(input: ReviewRelationshipInput): AuthorizationRelationshipDraft {
     const relationship = this.mustGet(input.relationshipId);
+    // Draft/synthetic reviewer workflow only; real authority remains separately governed.
+    const sensitive = ["guardian", "clinical-proxy"].includes(relationship.relationshipType);
+    const terminal = ["revoked", "expired"].includes(relationship.lifecycle.status);
+    const independentlyEvidenced =
+      input.reviewedByActorId !== relationship.actorId &&
+      input.reviewedByActorId !== relationship.patientId &&
+      relationship.lifecycle.verificationMethod !== "self-attested" &&
+      relationship.lifecycle.supportingDocuments.length > 0;
+    const outcome =
+      sensitive && input.outcome === "approved" && (!independentlyEvidenced || terminal)
+        ? "manual-review-required"
+        : input.outcome;
+    const nextStatus = terminal
+      ? relationship.lifecycle.status
+      : outcome === "approved"
+        ? "active"
+        : sensitive
+          ? "none"
+          : relationship.lifecycle.status;
 
     const reviewed = createAuthorizationRelationshipDraft({
       ...relationship,
       lifecycle: {
         ...relationship.lifecycle,
-        status: input.outcome === "approved" ? "active" : relationship.lifecycle.status,
+        status: nextStatus,
         reviewHistory: [
           ...relationship.lifecycle.reviewHistory,
           {
             reviewId: `review-${input.reviewedAt}`,
             reviewedAt: input.reviewedAt,
             reviewedByActorId: input.reviewedByActorId,
-            outcome: input.outcome,
+            outcome,
             notes: input.notes
           }
         ]

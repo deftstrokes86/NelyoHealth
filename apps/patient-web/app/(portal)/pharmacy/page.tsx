@@ -115,7 +115,7 @@ export default function PharmacyPage() {
     }
   }
   return (
-    <main className="ph-patient">
+    <div className="ph-patient">
       <header className="ph-patient-hero">
         <span className="ph-tag">NelyoHealth · Pharmacy</span>
         <h1>Prescription pharmacy search</h1>
@@ -417,6 +417,6 @@ export default function PharmacyPage() {
           </section>
         </section>
       )}
-    </main>
+    </div>
   );
 }

@@ -31,17 +31,22 @@ export default async function AccountPage() {
 
   // Reads go through the typed client, never a raw fetch (ADR-0014).
   const client = createPatientApiClient({ baseUrl: nestApiBaseUrl(), sessionToken: sessionId });
-  const result = await client.getSessionContext();
-  if (result.status === 401 || !result.data) {
-    redirect("/sign-in");
-  }
+  const result = await client.getSessionContext().catch(() => null);
+  if (result?.status === 401 || result?.status === 403) redirect("/sign-in?reason=session-ended");
+  if (!result?.data)
+    return (
+      <section>
+        <h1>Account access unavailable</h1>
+        <p role="status">We couldn’t verify your account. No private information is shown.</p>
+        <a href="/account">Refresh account</a>
+      </section>
+    );
   const context = result.data;
 
   const welcomeHeadline = content("account.welcome.headline");
   const welcomeBody = content("account.welcome.body");
   const fieldWorkspace = content("account.field.workspace");
   const fieldActingAs = content("account.field.acting-as");
-  const ctaSignOut = content("account.cta.sign-out");
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-16">
@@ -66,15 +71,29 @@ export default async function AccountPage() {
             <dd className="capitalize text-foreground">{context.persona.actorRole}</dd>
           </div>
         </dl>
-        <form action="/api/auth/sign-out" method="post">
-          <button type="submit" className="nh-button nh-button--secondary">
-            {ctaSignOut.title}
-          </button>
-        </form>
       </Card>
-      {context.workspace === "personal" && <PatientMfaSettings />}
+      {context.workspace === "personal" &&
+        process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        !process.env.RENDER &&
+        process.env.NELYO_LOCAL_PATIENT_MFA === "1" && <PatientMfaSettings />}
+      {context.workspace === "personal" &&
+        context.persona.actorRole === "patient" &&
+        process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        !process.env.RENDER &&
+        process.env.NELYO_LOCAL_ACCOUNT_SETTINGS === "1" && (
+          <a className="nh-button nh-button--secondary" href="/account/settings">
+            Account settings
+          </a>
+        )}
       {context.workspace === "personal" && process.env.NELYO_DEPLOYMENT_ENV === "local" && (
         <>
+          {!process.env.RENDER &&
+            context.persona.actorRole === "patient" &&
+            process.env.NELYO_LOCAL_PATIENT_INTAKE === "1" && (
+              <a href="/care-intake#profile" className="nh-button nh-button--secondary">
+                Open care profile
+              </a>
+            )}
           {process.env.NELYO_LOCAL_PATIENT_SUPPORT === "1" && (
             <a href="/account/support">{content("account.link.support").title}</a>
           )}

@@ -1,0 +1,1 @@
+DROP TABLE nelyo_identity.local_account_preferences;

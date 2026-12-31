@@ -1,4 +1,10 @@
 "use client";
+import {
+  ProfessionalRecoveryLink,
+  ProfessionalAuthenticatorInput
+} from "@nelyohealth/ui-foundation";
+import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
+import styles from "./operator-entry.module.css";
 import { NotificationsPanel } from "./notifications-panel";
 import { FinancePanel } from "./finance-panel";
 import { AppointmentPanel } from "./appointment-panel";
@@ -9,7 +15,8 @@ import { useEffect, useState, type FormEvent } from "react";
 type Exception = {
   id: string;
   kind: string;
-  state: "open" | "acknowledged" | "resolved";
+  state: "open" | "acknowledged" | "escalated" | "resolved";
+  owner: "unassigned" | "mine" | "assigned" | "unavailable";
   version: number;
   updatedAt: string;
 };
@@ -36,6 +43,7 @@ export default function OperationsPage() {
     [busy, setBusy] = useState(false);
   const [capabilities, setCapabilities] = useState<string[]>([]);
   const [accountId, setAccountId] = useState("");
+  const [sessionEnded, setSessionEnded] = useState(false);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [staff, setStaff] = useState<Access[] | null>(null);
   const [grant, setGrant] = useState<Record<string, string>>({});
@@ -46,6 +54,7 @@ export default function OperationsPage() {
         const access = (await r.json()).data;
         const caps = access.capabilities as string[];
         setAccountId(access.accountId);
+        setSessionEnded(false);
         setCapabilities(caps);
         async function read(view: string, cap: string) {
           if (!caps.includes(cap)) return null;
@@ -62,6 +71,8 @@ export default function OperationsPage() {
         setStaff(operators);
         setStage("queue");
       } else if (r.status === 401 || r.status === 403 || r.status === 404) {
+        if (accountId) setSessionEnded(true);
+        setAccountId("");
         setRows(null);
         setCapabilities([]);
         setDashboard(null);
@@ -105,6 +116,8 @@ export default function OperationsPage() {
         setCode("");
         setStage("password");
       } else if (body.action === "sign-out") {
+        setSessionEnded(false);
+        setAccountId("");
         setRows(null);
         setCapabilities([]);
         setDashboard(null);
@@ -124,17 +137,58 @@ export default function OperationsPage() {
     );
   };
   return (
-    <main className="nh-shell" style={{ maxWidth: 960, margin: "0 auto", padding: "2rem 1rem" }}>
-      <h1>Operations control centre</h1>
-      <p>
-        Restricted local rehearsal. No patient records or clinical decision controls are included.
-      </p>
+    <main
+      className={stage === "queue" ? "nh-shell" : styles.entry}
+      style={
+        stage === "queue" ? { maxWidth: 960, margin: "0 auto", padding: "2rem 1rem" } : undefined
+      }
+    >
+      <header className={stage === "queue" ? undefined : styles.intro}>
+        {stage !== "queue" && (
+          <>
+            <a href="/" className={styles.back}>
+              ← Back to professional entry
+            </a>
+            <span className={styles.kicker}>NelyoHealth · Restricted operations</span>
+          </>
+        )}
+        <h1>Operations control centre</h1>
+        <p>
+          Restricted local rehearsal. No patient records or clinical decision controls are included.
+        </p>
+        {stage !== "queue" && (
+          <div className={styles.thread} aria-hidden>
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+        )}
+      </header>
       {stage === "loading" && <p role="status">Loading…</p>}
-      {stage === "unavailable" && <p role="status">The local operator service is unavailable.</p>}
+      {stage === "unavailable" && (
+        <section>
+          <p role="status">The local operator service is unavailable.</p>
+          <button type="button" onClick={() => void refresh()}>
+            Try again
+          </button>
+        </section>
+      )}
       {(stage === "password" || stage === "code") && (
-        <section aria-labelledby="operator-login" style={{ maxWidth: 420 }}>
+        <section aria-labelledby="operator-login" className={styles.signIn}>
           <h2 id="operator-login">Operator sign-in</h2>
-          <form onSubmit={submit} style={{ display: "grid", gap: "1rem" }}>
+          {sessionEnded && (
+            <p role="status">
+              Your session ended or your access changed. Sign in again to verify your operator
+              permissions.
+            </p>
+          )}
+          <p>
+            {stage === "password"
+              ? "Use your assigned operator credentials."
+              : "Enter a fresh code from your enrolled authenticator."}
+          </p>
+          <form onSubmit={submit} className={styles.form}>
             {stage === "password" ? (
               <>
                 <label>
@@ -161,34 +215,37 @@ export default function OperationsPage() {
                 </label>
               </>
             ) : (
-              <label>
-                Authenticator code
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  required
-                  style={{ display: "block", width: "100%" }}
-                />
-              </label>
+              <ProfessionalAuthenticatorInput
+                availabilityEndpoint={"/api/staff-settings?view=recovery-mode"}
+                value={code}
+                onChange={setCode}
+              />
             )}
-            <button className="nh-button" disabled={busy}>
+            {stage === "password" && <ProfessionalRecoveryLink workspace="operator" />}
+            <button className={styles.primary} disabled={busy}>
               {stage === "password" ? "Continue" : "Verify and sign in"}
             </button>
             {stage === "code" && (
-              <button type="button" disabled={busy} onClick={() => void send({ action: "cancel" })}>
+              <button
+                className={styles.secondary}
+                type="button"
+                disabled={busy}
+                onClick={() => void send({ action: "cancel" })}
+              >
                 Cancel
               </button>
             )}
           </form>
         </section>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className={stage === "queue" ? undefined : styles.error}>
+          {error}
+        </p>
+      )}
       {stage === "queue" && (
         <section aria-label="Operator workspace">
+          <ProfessionalAccountPreferences endpoint="/api/staff-settings" />
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <button onClick={() => void refresh()} disabled={busy}>
               Refresh workspace
@@ -210,6 +267,7 @@ export default function OperationsPage() {
                 {[
                   ["Open exceptions", dashboard.exceptionCounts.open],
                   ["In review", dashboard.exceptionCounts.acknowledged],
+                  ["Escalated, not resolved", dashboard.exceptionCounts.escalated],
                   ["Resolved", dashboard.exceptionCounts.resolved],
                   ["Active operators", dashboard.activeOperators]
                 ].map(([label, val]) => (
@@ -355,7 +413,8 @@ export default function OperationsPage() {
               >
                 <h3>{names[row.kind] ?? "Operational exception"}</h3>
                 <p>
-                  State: {row.state} · Revision {row.version}
+                  State: {row.state} · Owner: {row.owner === "mine" ? "You" : row.owner} · Revision{" "}
+                  {row.version}
                 </p>
                 <p>Last updated: {new Date(row.updatedAt).toLocaleString()}</p>
                 {row.state === "open" && capabilities.includes("exceptions.manage") && (
@@ -370,39 +429,75 @@ export default function OperationsPage() {
                       })
                     }
                   >
-                    Acknowledge
+                    Claim and acknowledge
                   </button>
                 )}
-                {row.state === "acknowledged" && capabilities.includes("exceptions.manage") && (
-                  <>
+                {row.state === "acknowledged" &&
+                  row.owner === "mine" &&
+                  capabilities.includes("exceptions.manage") && (
+                    <>
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          void send({
+                            action: "resolve",
+                            reason: "fixture-verified",
+                            id: row.id,
+                            version: row.version
+                          })
+                        }
+                      >
+                        Resolve verified fixture
+                      </button>{" "}
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          void send({
+                            action: "escalate",
+                            reason: "requires-owner-follow-up",
+                            id: row.id,
+                            version: row.version
+                          })
+                        }
+                      >
+                        Escalate without closing
+                      </button>
+                    </>
+                  )}
+                {row.state === "escalated" &&
+                  row.owner !== "mine" &&
+                  capabilities.includes("exceptions.manage") && (
                     <button
                       disabled={busy}
                       onClick={() =>
                         void send({
-                          action: "resolve",
-                          reason: "fixture-verified",
+                          action: "accept-handoff",
+                          reason: "owner-handoff-accepted",
                           id: row.id,
                           version: row.version
                         })
                       }
                     >
-                      Resolve verified fixture
-                    </button>{" "}
-                    <button
-                      disabled={busy}
-                      onClick={() =>
-                        void send({
-                          action: "resolve",
-                          reason: "escalated-to-owner",
-                          id: row.id,
-                          version: row.version
-                        })
-                      }
-                    >
-                      Mark for owner follow-up and close fixture
+                      Accept escalated handoff
                     </button>
-                  </>
-                )}
+                  )}
+                {row.state === "acknowledged" &&
+                  (row.owner === "unavailable" || row.owner === "unassigned") &&
+                  capabilities.includes("exceptions.manage") && (
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void send({
+                          action: "reclaim",
+                          reason: "previous-owner-unavailable",
+                          id: row.id,
+                          version: row.version
+                        })
+                      }
+                    >
+                      Reclaim unavailable assignment
+                    </button>
+                  )}
               </li>
             ))}
           </ul>

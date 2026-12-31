@@ -1,0 +1,6 @@
+# P01 secure personal contact and password recovery
+- Local fictional account only. Secondary email verification requires the existing active personal session and current password, stores a hashed, account-bound, expiring one-use proof, and uses only the private local synthetic email sink. It never changes the sign-in identity, clinical review, contacts owned by another account or permissions.
+- Actual contact and account-preference database integration tests passed (2/2), including wrong password, foreign-account proof, expiry, replay and unchanged sign-in identity. Migration 0087 applied, rolled back and reapplied.
+- Real browser passed: expired password reset and renewed request, authenticated own-account reset request with server-derived address, correct secondary email link and verification, reread after reload, one-time proof replay denied, password reset replay denied, actual old-session revocation and fresh-password sign-in. Both same-tab fragment links now refresh the underlying action without keeping proof in the URL. Desktop/tablet/phone scoped accessibility and the account/registration regression passed.
+- API/web builds and focused Unslop scan passed. No real emails, identity changes, production access or deployment.
+- Lost-authenticator and other configured role recovery remain open; this is a bounded checkpoint, not P01 completion.

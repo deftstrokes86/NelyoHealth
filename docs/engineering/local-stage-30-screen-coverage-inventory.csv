@@ -1,0 +1,201 @@
+screen_id,persona_group,primary_role,planned_screen,planned_route,candidate_app,baseline_preview_mode,route_evidence_disposition,evidence_anchor,acceptance
+MED-PUB-001,PUB,Public,Home,/,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-002,PUB,Public,About MediReach,/about,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/about/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-003,PUB,Public,For Employers,/for-employers,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/employers/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-004,PUB,Public,For HMOs,/for-hmos,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/hmos/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-005,PUB,Public,For Diaspora Families,/for-diaspora,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/diaspora/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-006,PUB,Public,For Doctors,/for-doctors,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/doctors/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-007,PUB,Public,For Care Partners,/for-care-partners,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/family-health/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-008,PUB,Public,For Pharmacies,/for-pharmacies,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/pharmacies/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-009,PUB,Public,For Labs,/for-labs,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/laboratories/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-010,PUB,Public,For Hospitals and Specialists,/for-hospitals,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-PUB-011,PUB,Public,Pricing and Plans,/pricing,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/pricing/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-012,PUB,Public,Book Demo,/book-demo,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-PUB-013,PUB,Public,Trust and Safety,/trust-safety,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/trust-and-safety/page.tsx,pending: role workflow + all adjoining screen states
+MED-PUB-014,PUB,Public,Help Center Landing,/help,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/contact/page.tsx,pending: role workflow + all adjoining screen states
+MED-AUTH-001,AUTH,Public,Unified Login,/login,patient-web,existing-web,route-present-needs-role-workflow-proof,apps/patient-web/app/sign-in/page.tsx,pending: role workflow + all adjoining screen states
+MED-AUTH-002,AUTH,Public,Create Account,/register,patient-web,existing-web,route-present-needs-role-workflow-proof,apps/patient-web/app/create-account/page.tsx,pending: role workflow + all adjoining screen states
+MED-AUTH-003,AUTH,Public,Forgot Password,/forgot-password,patient-web,existing-web,route-present-needs-role-workflow-proof,apps/patient-web/app/forgot-password/page.tsx,pending: role workflow + all adjoining screen states
+MED-AUTH-004,AUTH,Public,Reset Password,/reset-password,patient-web,existing-web,route-present-needs-role-workflow-proof,apps/patient-web/app/reset-password/page.tsx,pending: role workflow + all adjoining screen states
+MED-AUTH-005,AUTH,Authenticated,MFA Setup,/account/mfa/setup,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-AUTH-006,AUTH,Authenticated,MFA Challenge,/account/mfa/challenge,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-AUTH-007,AUTH,Authenticated,Role Selection,/onboarding/role,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-AUTH-008,AUTH,Authenticated,Consent Center,/account/consents,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-001,PAT,Patient,Patient Onboarding,/patient/onboarding,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-002,PAT,Patient,Patient Profile Setup,/patient/profile/setup,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-003,PAT,Patient,Medical History Setup,/patient/medical-history/setup,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-004,PAT,Patient,Patient Dashboard,/patient/dashboard,patient-web,existing-web,route-present-needs-role-workflow-proof,apps/patient-web/app/(portal)/dashboard/page.tsx,pending: role workflow + all adjoining screen states
+MED-PAT-005,PAT,Patient,Symptom Intake,/patient/symptoms/new,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-006,PAT,Patient,AI-Assisted Intake Review,/patient/symptoms/review,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-007,PAT,Patient,Choose Consultation Type,/patient/consultations/type,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-008,PAT,Patient,Doctor Availability,/patient/doctors/availability,patient-web,existing-web,route-present-needs-role-workflow-proof,apps/patient-web/app/(portal)/appointments/page.tsx,pending: role workflow + all adjoining screen states
+MED-PAT-009,PAT,Patient,Book Consultation,/patient/consultations/book,patient-web,existing-web,route-present-needs-role-workflow-proof,apps/patient-web/app/(portal)/appointments/page.tsx,pending: role workflow + all adjoining screen states
+MED-PAT-010,PAT,Patient,Payment or Benefit Check,/patient/checkout,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-011,PAT,Patient,Waiting Room,/patient/consultations/waiting,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-012,PAT,Patient,Live Consultation,/patient/consultations/live,patient-web,local-prototype,route-present-needs-role-workflow-proof,apps/patient-web/app/(portal)/appointments/page.tsx,pending: role workflow + all adjoining screen states
+MED-PAT-013,PAT,Patient,Consultation Summary,/patient/consultations/summary,patient-web,existing-web,route-present-needs-role-workflow-proof,apps/patient-web/app/(portal)/appointments/page.tsx,pending: role workflow + all adjoining screen states
+MED-PAT-014,PAT,Patient,Prescription View,/patient/prescriptions,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-015,PAT,Patient,Lab Request View,/patient/labs/requests,patient-web,preview-only,partial-consolidated-workspace,patient-web:/diagnostics (local diagnostic-order workspace),pending: role workflow + all adjoining screen states
+MED-PAT-016,PAT,Patient,Book Lab Test,/patient/labs/book,patient-web,preview-only,partial-consolidated-workspace,patient-web:/diagnostics (local booking workflow),pending: role workflow + all adjoining screen states
+MED-PAT-017,PAT,Patient,Medication Fulfillment,/patient/medications/fulfillment,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-018,PAT,Patient,Medical Records,/patient/records,patient-web,preview-only,partial-consolidated-workspace,patient-web:/clinical-records (local longitudinal record workflow),pending: role workflow + all adjoining screen states
+MED-PAT-019,PAT,Patient,Care Team,/patient/care-team,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-020,PAT,Patient,Notifications,/patient/notifications,patient-web,existing-web,route-present-needs-role-workflow-proof,apps/patient-web/app/(portal)/dashboard/page.tsx,pending: role workflow + all adjoining screen states
+MED-PAT-021,PAT,Patient,Support and Complaints,/patient/support,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-PAT-022,PAT,Patient,Patient Settings,/patient/settings,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-001,MIN,Guardian,Guardian Dashboard,/guardian/dashboard,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-002,MIN,Guardian,Add Dependent,/guardian/dependents/add,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-003,MIN,Guardian,Minor Profile Setup,/guardian/dependents/profile,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-004,MIN,Guardian,Guardian Consent,/guardian/consent,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-005,MIN,Adolescent,Adolescent Welcome,/adolescent/welcome,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-006,MIN,Adolescent,Adolescent Assent,/adolescent/assent,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-007,MIN,Guardian/Adolescent,Adolescent Privacy Settings,/guardian/adolescent/privacy,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-008,MIN,Guardian,Pediatric Symptom Intake,/guardian/dependents/symptoms,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-009,MIN,Guardian,Pediatric Emergency Warning,/guardian/dependents/emergency-warning,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-010,MIN,Guardian,Pediatric Consult Booking,/guardian/dependents/consultations/book,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-011,MIN,Guardian,Pediatric Waiting Room,/guardian/dependents/consultations/waiting,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-012,MIN,Guardian/Minor,Pediatric Live Consultation,/guardian/dependents/consultations/live,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-013,MIN,Guardian,Pediatric Consultation Summary,/guardian/dependents/consultations/summary,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-014,MIN,Guardian,Child Prescription Instructions,/guardian/dependents/prescriptions,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-015,MIN,Guardian,Child Lab Requests,/guardian/dependents/labs,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-016,MIN,Guardian,Immunization Record,/guardian/dependents/immunizations,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-017,MIN,Guardian,Growth and Vitals Chart,/guardian/dependents/growth,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-018,MIN,Guardian,School Health Records,/guardian/dependents/school-health,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-019,MIN,Guardian,Minor Care Partner Access,/guardian/dependents/care-partners,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-020,MIN,Guardian/Admin,Safeguarding Alert,/guardian/dependents/safeguarding-alert,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-021,MIN,Guardian,Guardian Care Summary,/guardian/dependents/care-summary,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-MIN-022,MIN,Guardian/Admin,Minor Access Audit,/guardian/dependents/access-audit,patient-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-DOC-001,DOC,Doctor,Doctor Onboarding,/doctor/onboarding,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-002,DOC,Doctor,Doctor Verification Upload,/doctor/verification,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-003,DOC,Doctor,Doctor Profile,/doctor/profile,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-004,DOC,Doctor,Availability Setup,/doctor/availability,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-005,DOC,Doctor,Doctor Dashboard,/doctor/dashboard,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-006,DOC,Doctor,Patient Queue,/doctor/queue,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-007,DOC,Doctor,Patient Record View,/doctor/patients/:id/record,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-008,DOC,Doctor,Consultation Workspace,/doctor/consultations/:id/workspace,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-009,DOC,Doctor,Clinical Notes,/doctor/consultations/:id/notes,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-010,DOC,Doctor,Prescription Builder,/doctor/prescriptions/new,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-011,DOC,Doctor,Lab Request Builder,/doctor/labs/new,provider-web,,partial-consolidated-workspace,provider-web:/schedule (diagnostic action),pending: role workflow + all adjoining screen states
+MED-DOC-012,DOC,Doctor,Referral Builder,/doctor/referrals/new,provider-web,,partial-consolidated-workspace,provider-web:/referrals (local referral workspace),pending: role workflow + all adjoining screen states
+MED-DOC-013,DOC,Doctor,Follow-Up Scheduler,/doctor/follow-ups,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-014,DOC,Doctor,Care Partner Task Handoff,/doctor/care-partner-tasks,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-015,DOC,Doctor,Pediatric Review Mode,/doctor/pediatric/review,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-016,DOC,Doctor,Chronic Care Panel,/doctor/chronic-care,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-017,DOC,Doctor,Earnings and Payouts,/doctor/earnings,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-DOC-018,DOC,Doctor,Doctor Support and Settings,/doctor/settings,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-NUR-001,NUR,Nurse/Triage,Triage Dashboard,/triage/dashboard,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-NUR-002,NUR,Nurse/Triage,Intake Queue,/triage/intakes,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-NUR-003,NUR,Nurse/Triage,Triage Review Workspace,/triage/intakes/:id/review,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-NUR-004,NUR,Nurse/Triage,Red Flag Escalation,/triage/escalations/red-flags,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-NUR-005,NUR,Nurse/Triage,Assign Doctor,/triage/assign-doctor,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-NUR-006,NUR,Nurse/Triage,Pediatric Triage Review,/triage/pediatric,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-NUR-007,NUR,Nurse/Triage,Adolescent Safeguarding Review,/triage/adolescent-safeguarding,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-NUR-008,NUR,Nurse/Triage,Care Partner Coordination Queue,/triage/care-partner-coordination,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-NUR-009,NUR,Nurse/Triage,Triage Notes,/triage/notes,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-NUR-010,NUR,Nurse/Triage,Triage Settings,/triage/settings,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-001,CAR,Care Partner,Care Partner Onboarding,/care-partner/onboarding,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-002,CAR,Care Partner,Care Partner Type Selection,/care-partner/type,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-003,CAR,Care Partner,Individual Verification,/care-partner/individual/verification,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-004,CAR,Care Partner,Organization Verification,/care-partner/organization/verification,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-005,CAR,Care Partner,Service Profile,/care-partner/profile/services,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-006,CAR,Care Partner,Service Area,/care-partner/profile/service-area,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-007,CAR,Care Partner,Availability,/care-partner/availability,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-008,CAR,Care Partner,Care Partner Dashboard,/care-partner/dashboard,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/(portal)/dashboard/page.tsx,pending: role workflow + all adjoining screen states
+MED-CAR-009,CAR,Care Partner,Assigned Patients,/care-partner/patients,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/patients/page.tsx,pending: role workflow + all adjoining screen states
+MED-CAR-010,CAR,Care Partner,Patient Care Plan,/care-partner/patients/:id/care-plan,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-011,CAR,Care Partner,Care Task List,/care-partner/tasks,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-012,CAR,Care Partner,Medication Adherence Tracker,/care-partner/medication-adherence,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-013,CAR,Care Partner,Lab Coordination,/care-partner/lab-coordination,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-014,CAR,Care Partner,Home Visit Report,/care-partner/home-visits/report,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-015,CAR,Care Partner,Vitals Entry,/care-partner/vitals,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-016,CAR,Care Partner,Escalation Report,/care-partner/escalations/new,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-017,CAR,Care Partner,Sponsor Update,/care-partner/sponsor-updates,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-018,CAR,Care Partner,Post-Discharge Follow-Up,/care-partner/post-discharge,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-019,CAR,Care Partner,Elderly Care Monitoring,/care-partner/elderly-care,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-020,CAR,Care Partner,Care Partner Earnings,/care-partner/earnings,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-021,CAR,Care Partner,Reviews and Performance,/care-partner/performance,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-CAR-022,CAR,Care Partner,Care Partner Settings,/care-partner/settings,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-001,SPO,Sponsor,Sponsor Onboarding,/sponsor/onboarding,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-002,SPO,Sponsor,Sponsor Dashboard,/sponsor/dashboard,patient-web,,route-present-needs-role-workflow-proof,apps/patient-web/app/(portal)/dashboard/page.tsx,pending: role workflow + all adjoining screen states
+MED-SPO-003,SPO,Sponsor,Add Family Member,/sponsor/family/add,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-004,SPO,Sponsor,Family Consent Status,/sponsor/family/consent-status,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-005,SPO,Sponsor,Choose Family Care Plan,/sponsor/plans,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-006,SPO,Sponsor,Sponsor Subscription Checkout,/sponsor/checkout,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-007,SPO,Sponsor,Parent Health Summary,/sponsor/family/:id/health-summary,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-008,SPO,Sponsor,Medication and Lab Activity,/sponsor/family/:id/meds-labs,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-009,SPO,Sponsor,Care Partner Assignment,/sponsor/family/:id/care-partners,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-010,SPO,Sponsor,Monthly Care Report,/sponsor/reports/monthly,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-011,SPO,Sponsor,Emergency Alerts,/sponsor/alerts,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-012,SPO,Sponsor,Sponsor Messages,/sponsor/messages,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-SPO-013,SPO,Sponsor,Sponsor Settings,/sponsor/settings,patient-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-001,COR,Corporate Admin,Corporate Onboarding,/corporate/onboarding,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-002,COR,Corporate Admin,Corporate Dashboard,/corporate/dashboard,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-003,COR,Corporate Admin,Company Profile,/corporate/profile,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-004,COR,Corporate Admin,Employee Import,/corporate/employees/import,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-005,COR,Corporate Admin,Employee Directory,/corporate/employees,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-006,COR,Corporate Admin,Plan Configuration,/corporate/plans/configuration,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-007,COR,Corporate Admin,Utilization Analytics,/corporate/analytics/utilization,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-008,COR,Corporate Admin,Sick-Day and Productivity Insights,/corporate/analytics/productivity,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-009,COR,Corporate Admin,Invoices and Billing,/corporate/billing,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-010,COR,Corporate Admin,Corporate Reports,/corporate/reports,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-COR-011,COR,Corporate Admin,Corporate Settings,/corporate/settings,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-001,HMO,HMO Admin,HMO Onboarding,/hmo/onboarding,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-002,HMO,HMO Admin,HMO Dashboard,/hmo/dashboard,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-003,HMO,HMO Admin,Member Import,/hmo/members/import,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-004,HMO,HMO Admin,Member Directory,/hmo/members,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-005,HMO,HMO Admin,Benefit Plan Setup,/hmo/plans,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-006,HMO,HMO Admin,Utilization Dashboard,/hmo/analytics/utilization,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-007,HMO,HMO Admin,Claims Support Reports,/hmo/reports/claims-support,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-008,HMO,HMO Admin,Provider Network Insights,/hmo/analytics/providers,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-009,HMO,HMO Admin,API Integration Settings,/hmo/integrations/api,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-010,HMO,HMO Admin,HMO Billing,/hmo/billing,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HMO-011,HMO,HMO Admin,HMO Settings,/hmo/settings,organization-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-PHA-001,PHA,Pharmacy Partner,Pharmacy Onboarding,/pharmacy/onboarding,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-PHA-002,PHA,Pharmacy Partner,Pharmacy Dashboard,/pharmacy/dashboard,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-PHA-003,PHA,Pharmacy Partner,Incoming Prescriptions,/pharmacy/prescriptions,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-PHA-004,PHA,Pharmacy Partner,Prescription Detail,/pharmacy/prescriptions/:id,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-PHA-005,PHA,Pharmacy Partner,Inventory Availability,/pharmacy/inventory,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-PHA-006,PHA,Pharmacy Partner,Fulfillment Update,/pharmacy/fulfillment/:id,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-PHA-007,PHA,Pharmacy Partner,Pharmacy Settlements,/pharmacy/settlements,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-PHA-008,PHA,Pharmacy Partner,Pharmacy Settings,/pharmacy/settings,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-LAB-001,LAB,Lab Partner,Lab Onboarding,/lab/onboarding,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-LAB-002,LAB,Lab Partner,Lab Dashboard,/lab/dashboard,provider-web,,partial-consolidated-workspace,provider-web:/diagnostics (local staff workspace),pending: role workflow + all adjoining screen states
+MED-LAB-003,LAB,Lab Partner,Incoming Test Orders,/lab/orders,provider-web,,partial-consolidated-workspace,provider-web:/diagnostics (order workflow),pending: role workflow + all adjoining screen states
+MED-LAB-004,LAB,Lab Partner,Test Order Detail,/lab/orders/:id,provider-web,,partial-consolidated-workspace,provider-web:/diagnostics (order selection/detail within workspace),pending: role workflow + all adjoining screen states
+MED-LAB-005,LAB,Lab Partner,Appointment Scheduling,/lab/appointments,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-LAB-006,LAB,Lab Partner,Result Upload,/lab/results/upload,provider-web,,partial-consolidated-workspace,provider-web:/diagnostics (result workflow),pending: role workflow + all adjoining screen states
+MED-LAB-007,LAB,Lab Partner,Lab Settlements,/lab/settlements,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-LAB-008,LAB,Lab Partner,Lab Settings,/lab/settings,provider-web,,partial-consolidated-workspace,provider-web:/diagnostics/management (local management workflow),pending: role workflow + all adjoining screen states
+MED-HSP-001,HSP,Hospital Partner,Hospital Partner Dashboard,/hospital/dashboard,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HSP-002,HSP,Hospital Partner,Referral Intake,/hospital/referrals,provider-web,,route-present-needs-role-workflow-proof,apps/provider-web/app/referrals/page.tsx,pending: role workflow + all adjoining screen states
+MED-HSP-003,HSP,Authenticated,Specialist Directory,/specialists,provider-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-HSP-004,HSP,Authenticated,Specialist Profile,/specialists/:id,provider-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-HSP-005,HSP,Patient/Doctor,Specialist Booking,/specialists/:id/book,provider-web,preview-only,preview-or-prototype-not-adjoining-runtime,existing patient preview catalog,pending: role workflow + all adjoining screen states
+MED-HSP-006,HSP,Clinical/Admin,Emergency Referral Directory,/emergency/directory,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HSP-007,HSP,Clinical/Admin,Emergency Escalation Case,/emergency/cases/:id,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HSP-008,HSP,Doctor/Care Partner,Post-Hospital Discharge Plan,/hospital/discharge-plans/:id,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-HSP-009,HSP,Admin,Emergency Partner Settings,/emergency/settings,provider-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-001,ADM,Admin,Admin Login,/admin/login,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-002,ADM,Admin,Admin Dashboard,/admin/dashboard,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-003,ADM,Admin,User Management,/admin/users,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-004,ADM,Admin,Patient Management,/admin/patients,admin-web,,partial-consolidated-workspace,admin-web:/operations (patient management panel),pending: role workflow + all adjoining screen states
+MED-ADM-005,ADM,Admin,Doctor Management,/admin/doctors,admin-web,,partial-consolidated-workspace,admin-web:/operations (clinician panel),pending: role workflow + all adjoining screen states
+MED-ADM-006,ADM,Admin,Nurse/Triage Management,/admin/triage-staff,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-007,ADM,Admin,Care Partner Management,/admin/care-partners,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-008,ADM,Admin,Sponsor Management,/admin/sponsors,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-009,ADM,Admin,Guardian and Minor Management,/admin/minors,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-010,ADM,Admin,Corporate Account Management,/admin/corporates,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-011,ADM,Admin,HMO Account Management,/admin/hmos,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-012,ADM,Admin,Pharmacy Partner Management,/admin/pharmacies,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-013,ADM,Admin,Lab Partner Management,/admin/labs,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-014,ADM,Admin,Hospital and Specialist Management,/admin/hospitals-specialists,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-015,ADM,Admin,Consultation Monitor,/admin/consultations,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-016,ADM,Admin,Prescription Monitor,/admin/prescriptions,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-017,ADM,Admin,Lab Order Monitor,/admin/lab-orders,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-018,ADM,Admin,Payments and Subscriptions,/admin/payments,admin-web,,partial-consolidated-workspace,admin-web:/operations (synthetic finance panel),pending: role workflow + all adjoining screen states
+MED-ADM-019,ADM,Admin,Complaints and Disputes,/admin/complaints,admin-web,,partial-consolidated-workspace,admin-web:/operations (exception and complaint routing),pending: role workflow + all adjoining screen states
+MED-ADM-020,ADM,Admin,Clinical Incidents,/admin/clinical-incidents,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-021,ADM,Safeguarding Admin,Safeguarding Cases,/admin/safeguarding,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-022,ADM,Admin,Notifications Manager,/admin/notifications,admin-web,,partial-consolidated-workspace,admin-web:/operations (notification panel),pending: role workflow + all adjoining screen states
+MED-ADM-023,ADM,Admin,Audit Logs,/admin/audit-logs,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states
+MED-ADM-024,ADM,Super Admin,System Settings,/admin/settings,admin-web,,no-direct-route-evidence-review-required,,pending: role workflow + all adjoining screen states

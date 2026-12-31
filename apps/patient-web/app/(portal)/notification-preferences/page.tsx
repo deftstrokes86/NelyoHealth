@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Bell, ShieldCheck } from "lucide-react";
+import styles from "../../account/consents/consents.module.css";
 
 export default function NotificationPreferencesPage() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -51,24 +53,43 @@ export default function NotificationPreferencesPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-h4 font-semibold text-foreground">Notification preferences</h1>
-        <p>
-          Local synthetic rehearsal only. No real emails, text messages or push notifications are
-          sent. Choose whether to include appointment reminders and signed follow-up availability
-          alerts in your test notification inbox.
-        </p>
+    <div id="notification-preferences" className={styles.page}>
+      <header className={styles.hero}>
+        <span>YOUR ACCOUNT · COMMUNICATION</span>
+        <h1>Notification preferences</h1>
+        <p>Choose which updates appear in your care inbox. You can change your mind at any time.</p>
+        <Link href="/account" className={styles.refresh}>
+          Return to your account
+        </Link>
       </header>
-      <section className="rounded border p-4 flex flex-col gap-3" aria-label="Notification opt-in">
-        <h2 className="font-semibold">Appointment and follow-up notifications</h2>
-        <p>This optional preference does not grant clinical consultation consent.</p>
-        {enabled !== null && (
-          <p role="status">
-            {enabled ? "Synthetic notifications enabled." : "Synthetic notifications disabled."}
-          </p>
-        )}
-        {message && <p role="status">{message}</p>}
+      <p className={styles.notice}>
+        <ShieldCheck size={24} aria-hidden />
+        Local synthetic rehearsal only. No real emails, text messages or push notifications are
+        sent.
+      </p>
+      <section className={styles.card} aria-labelledby="appointment-notifications-title">
+        <div className={styles.title}>
+          <Bell aria-hidden />
+          <div>
+            <h2 id="appointment-notifications-title">Appointment and follow-up notifications</h2>
+            <p>
+              Optional appointment reminders and alerts when signed follow-up information becomes
+              available. This does not grant clinical consultation consent.
+            </p>
+          </div>
+        </div>
+        <div className={styles.state} aria-live="polite">
+          {enabled !== null ? (
+            <p role="status">
+              {enabled ? "Synthetic notifications enabled." : "Synthetic notifications disabled."}
+            </p>
+          ) : (
+            <p role="status">
+              {busy ? "Checking your saved preference…" : "Your saved preference is not confirmed."}
+            </p>
+          )}
+          {message && <p role="status">{message}</p>}
+        </div>
         {enabled === null ? (
           <button
             type="button"
@@ -76,7 +97,7 @@ export default function NotificationPreferencesPage() {
             onClick={() => void load()}
             className="nh-button nh-button--secondary"
           >
-            Refresh preference
+            {busy ? "Checking preference…" : "Refresh preference"}
           </button>
         ) : (
           <button
@@ -85,13 +106,17 @@ export default function NotificationPreferencesPage() {
             onClick={() => void change()}
             className="nh-button nh-button--secondary"
           >
-            {enabled ? "Disable synthetic notifications" : "Enable synthetic notifications"}
+            {busy
+              ? "Saving preference…"
+              : enabled
+                ? "Disable synthetic notifications"
+                : "Enable synthetic notifications"}
           </button>
         )}
+        <Link href="/dashboard" className={styles.link}>
+          Return to dashboard
+        </Link>
       </section>
-      <Link href="/dashboard" className="underline">
-        Return to dashboard
-      </Link>
-    </main>
+    </div>
   );
 }

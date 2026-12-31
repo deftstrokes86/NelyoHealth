@@ -125,3 +125,14 @@ export type {
 export * from "./marketing/index.js";
 
 export { LocalVideoPanel } from "./local-video-panel.js";
+export { ProfessionalEntry } from "./professional-entry.js";
+export type { EntryOption, EntryKind } from "./professional-entry.js";
+export { MissingDestination } from "./missing-destination.js";
+export { ProfessionalAccountPreferences } from "./professional-account-preferences.js";
+
+export { ProfessionalAuthenticatorInput } from "./professional-authenticator-input.js";
+
+export {
+  ProfessionalPasswordRecovery,
+  ProfessionalRecoveryLink
+} from "./professional-password-recovery.js";

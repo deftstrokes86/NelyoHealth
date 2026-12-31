@@ -14,9 +14,10 @@ const nextConfig = {
       { source: "/for-hmos", destination: "/hmos", permanent: true },
       {
         source: "/for-hospitals",
-        destination: "/hospitals-and-referrals",
+        destination: "/hospitals",
         permanent: true
       },
+      { source: "/hospitals-and-referrals", destination: "/hospitals", permanent: true },
       { source: "/trust-safety", destination: "/trust-and-safety", permanent: true },
       { source: "/login", destination: "/sign-in", permanent: true },
       { source: "/register", destination: "/create-account", permanent: true },

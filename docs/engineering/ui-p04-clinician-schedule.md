@@ -1,0 +1,7 @@
+# P04/P06 clinician schedule — verified local slice
+
+- Professional assigned-visit workspace with real current/history totals, time-sorted cards and status, clear empty/unavailable/denied states, actual sign-out and refresh. Existing visit start, no-show, completion, private note and approved follow-up actions retained.
+- Independent authorized reads run in parallel for configured adjoining identity/intake reviewers, clinical records and referrals. Their real links appear only after successful scope reads. Referral route is dynamic, checks auth and runtime configuration; the prior static-build referral 404 was reproduced by the existing browser runner and fixed.
+- Visit actions cannot submit before hydration; uncertain failures require deliberate refresh. Server authorization, signed outcome and private record boundaries remain unchanged.
+- Negative schedule grouping assertion failed against old build. First rendered test found narrow viewport overflow; corrected box sizing/wrapping, exact provider build/TypeScript passed. Focused actual appointment test then passed at 1440/768/390 with scoped Axe and no-JavaScript disabled action, plus persisted no-show. All three general care scenarios passed before the layout correction; clinical-record handoff and corrected runtime referral browser journey passed. Unslop reported only inherited generated-token issues.
+- No real care or notifications. Full clinician task, visit, availability and all facility scheduling workflows remain open.

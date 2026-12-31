@@ -15,6 +15,8 @@ import {
   runTransactionalCommand
 } from "../../packages/database/src/index.js";
 
+import { FixtureScopedPgOutboxStore } from "./fixture-scoped-pg-outbox.js";
+
 const shouldRun = process.env.NELYO_RUN_DB_INTEGRATION === "1";
 
 /**
@@ -68,6 +70,18 @@ describe.skipIf(!shouldRun)("unified audit (command intent + dispatched events, 
   it("unifies the command audit and the dispatched-event audit for one aggregate", async () => {
     const ctx = safeContext("unify");
     const aggregateId = `${run}-agg`;
+    // A real FIFO backlog may occupy the entire first production batch.
+    const backlogCorrelation = `corr-${run}-backlog`;
+    correlationIds.push(backlogCorrelation);
+    const backlog = await client.query(
+      `INSERT INTO nelyo_foundation.transactional_outbox
+       (event_id,event_type,aggregate_id,correlation_id,idempotency_key,operation_tag,payload_json,created_at)
+       SELECT gen_random_uuid(),'SyntheticAuditBacklog',$1,$2,$2 || '-' || n,
+         'fixture.audit.backlog','{}'::jsonb,NOW()-INTERVAL '1 day'
+       FROM generate_series(1,60) n`,
+      [`${run}-backlog`, backlogCorrelation]
+    );
+    expect(backlog.rowCount).toBe(60);
 
     await runTransactionalCommand({
       transaction,
@@ -107,14 +121,24 @@ describe.skipIf(!shouldRun)("unified audit (command intent + dispatched events, 
     let trail = await listAuditTrailByCorrelation(client, ctx.correlationId);
     expect(trail.map((r) => r.source)).toEqual(["command"]);
 
-    // Dispatch fans the event out to the audit subscriber.
+    // The ordinary global FIFO batch is full of old events. The integration
+    // fixture dispatches only its own aggregate without mutating that backlog.
+    expect((await outbox.listPending(50)).some((event) => event.aggregateId === aggregateId)).toBe(
+      false
+    );
+    const scoped = new FixtureScopedPgOutboxStore(pool, aggregateId);
     const stats = await dispatchPendingOutboxEvents({
-      outbox,
+      outbox: scoped,
       externalCallPolicy: policy,
       maxAttempts: 3,
       consumers: [auditConsumer]
     });
-    expect(stats.dispatched).toBeGreaterThanOrEqual(1);
+    expect(stats.dispatched).toBe(1);
+    const untouched = await client.query(
+      "SELECT count(*)::int AS count FROM nelyo_foundation.transactional_outbox WHERE correlation_id=$1 AND dispatch_status='pending'",
+      [backlogCorrelation]
+    );
+    expect(untouched.rows[0].count).toBe(60);
 
     // After dispatch: command intent + dispatched-event audit, unified.
     trail = await listAuditTrailByCorrelation(client, ctx.correlationId);

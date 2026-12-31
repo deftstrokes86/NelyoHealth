@@ -71,6 +71,14 @@ const SANCTIONED_PUBLIC_ROUTES = new Set([
   "POST /api/auth/pharmacy-operations-mfa/start",
   "POST /api/auth/pharmacy-operations-mfa/complete",
   "POST /api/auth/pharmacy-operations-mfa/cancel",
+  // Local fixture-only laboratory password and authenticator challenges run before an authenticated session.
+  "POST /api/auth/laboratory-mfa/:role/start",
+  "POST /api/auth/laboratory-mfa/:role/complete",
+  "POST /api/auth/laboratory-mfa/:role/cancel",
+  // Guarded local staff password recovery needs pre-session account proof.
+  "GET /api/auth/staff-password-recovery/:workspace",
+  "POST /api/auth/staff-password-recovery/:workspace/request",
+  "POST /api/auth/staff-password-recovery/:workspace/complete",
   "POST /api/auth/password-reset-requests",
   "POST /api/auth/password-resets"
 ]);

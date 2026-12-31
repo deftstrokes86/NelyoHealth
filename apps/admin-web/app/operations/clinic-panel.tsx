@@ -1,10 +1,17 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { AvailabilityBoard } from "./availability-board";
 
 type ClinicState = "pending" | "active" | "suspended";
-type Clinic = { id: string; fixtureCode: string; state: ClinicState; version: number };
-type Facility = { id: string; displayName: string; status: string };
+type Clinic = {
+  id: string;
+  fixtureCode: string;
+  state: ClinicState;
+  version: number;
+  reviewedAt: string | null;
+};
+type Facility = { id: string; displayName: string; status: string; reviewState?: string };
 type Staff = {
   membershipId: string;
   personId: string;
@@ -28,7 +35,7 @@ const field = { display: "block", maxWidth: 480, width: "100%" };
 const controls = { display: "flex", flexWrap: "wrap" as const, gap: 10, alignItems: "center" };
 function message(status: number) {
   if (status === 409)
-    return "The clinic changed or the action conflicts with its current state. Refresh and try again.";
+    return "The clinic changed, requires an independent reviewer, or the action conflicts with its current state. Refresh and try again.";
   if (status === 404 || status === 403 || status === 401)
     return "This clinic or action is unavailable to your account.";
   if (status === 400) return "Check the fixture code, reference or slot time.";
@@ -183,7 +190,10 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
         setEnds("");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to save clinic operation.");
+      if (command.action === "open-slot" || command.action === "close-slot") {
+        setDetail(null);
+        setError("The slot change could not be confirmed. Refresh clinics before retrying.");
+      } else setError(err instanceof Error ? err.message : "Unable to save clinic operation.");
     } finally {
       setBusy(false);
     }
@@ -215,6 +225,10 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
   return (
     <section aria-labelledby="clinic-operations" style={{ marginBlock: 24 }}>
       <h2 id="clinic-operations">Partner clinics</h2>
+      <p>
+        New synthetic clinic registrations require another authorized operator to review and
+        activate them. No real facility approval is implied.
+      </p>
       <p>
         Manage synthetic clinic fixtures, facilities, non-clinical staff and appointment
         availability. No live partner or clinical credentials are created.
@@ -297,6 +311,11 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
           <p>
             Status: <strong>{detail.state}</strong> · Version {detail.version}
           </p>
+          <p>
+            {detail.reviewedAt
+              ? "Independent fixture review recorded"
+              : "Independent fixture review not recorded"}
+          </p>
           <p style={{ overflowWrap: "anywhere" }}>Clinic reference: {detail.id}</p>
           {canManage && (
             <div style={controls}>
@@ -306,7 +325,7 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
                 </button>
               ) : (
                 <button disabled={disabled} onClick={() => change("activate")}>
-                  Activate clinic
+                  Review and activate clinic
                 </button>
               )}
             </div>
@@ -316,7 +335,25 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
             <ul>
               {detail.facilities.map((item) => (
                 <li key={item.id}>
-                  {item.displayName} — {item.status}
+                  {item.displayName} — {item.status} · Review: {item.reviewState ?? "legacy"}
+                  {canManage &&
+                    active &&
+                    ["pending", "suspended"].includes(item.reviewState ?? "") && (
+                      <button
+                        disabled={disabled}
+                        onClick={() => change("activate-facility", { facilityId: item.id })}
+                      >
+                        Independently approve site
+                      </button>
+                    )}
+                  {canManage && active && item.reviewState === "active" && (
+                    <button
+                      disabled={disabled}
+                      onClick={() => change("suspend-facility", { facilityId: item.id })}
+                    >
+                      Suspend site
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -340,7 +377,7 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
                     disabled={disabled}
                   />
                 </label>
-                <button disabled={disabled}>Add facility</button>
+                <button disabled={disabled}>Submit facility for independent review</button>
               </form>
             )}
           </section>
@@ -404,86 +441,24 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
               </form>
             )}
           </section>
-          <section aria-label="Clinic appointment availability">
-            <h4>Availability ({detail.slots.length})</h4>
-            {detail.slots.length === 0 && <p>No appointment slots.</p>}
-            {detail.slots.map((slot) => (
-              <article key={slot.slotId} style={card}>
-                <p>
-                  {wat(slot.startAt)} – {wat(slot.endAt)}
-                </p>
-                <p>
-                  Status: <strong>{slot.status}</strong>
-                </p>
-                <p style={{ overflowWrap: "anywhere" }}>
-                  Clinician reference: {slot.clinicianPersonId}
-                </p>
-                {canManage && active && slot.status === "open" && (
-                  <button
-                    disabled={disabled}
-                    onClick={() => change("close-slot", { slotId: slot.slotId })}
-                  >
-                    Close open slot
-                  </button>
-                )}
-              </article>
-            ))}
-            {canManage && active && (
-              <form style={form} onSubmit={submitSlot}>
-                <label>
-                  Active clinician
-                  <select
-                    style={field}
-                    value={clinician}
-                    onChange={(e) => setClinician(e.target.value)}
-                    disabled={disabled || clinicianOptions.length === 0}
-                    required
-                  >
-                    <option value="">Choose a clinician</option>
-                    {clinicianOptions.map((c) => (
-                      <option key={c.assignmentId} value={c.personId}>
-                        {c.personId}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {clinicianOptions.length === 0 && (
-                  <small>Approve a synthetic clinician for this clinic first.</small>
-                )}
-                <div style={controls}>
-                  <label>
-                    Slot starts (WAT)
-                    <input
-                      type="datetime-local"
-                      style={field}
-                      value={starts}
-                      onChange={(e) => setStarts(e.target.value)}
-                      required
-                      disabled={disabled}
-                    />
-                  </label>
-                  <label>
-                    Slot ends (WAT)
-                    <input
-                      type="datetime-local"
-                      style={field}
-                      value={ends}
-                      onChange={(e) => setEnds(e.target.value)}
-                      required
-                      disabled={disabled}
-                    />
-                  </label>
-                </div>
-                <button disabled={disabled || clinicianOptions.length === 0}>
-                  Open appointment slot
-                </button>
-                <small>
-                  Future 15–120 minute slot, maximum 90 days ahead. Booked appointments cannot be
-                  closed here.
-                </small>
-              </form>
-            )}
-          </section>
+          <AvailabilityBoard
+            key={detail.id}
+            slots={detail.slots}
+            clinicians={clinicianOptions}
+            canManage={canManage}
+            active={active}
+            disabled={disabled}
+            clinician={clinician}
+            starts={starts}
+            ends={ends}
+            onClinician={setClinician}
+            onStarts={setStarts}
+            onEnds={setEnds}
+            onOpen={submitSlot}
+            onClose={(slotId) => change("close-slot", { slotId })}
+            formatTime={wat}
+            parseWat={utcFromWat}
+          />
         </article>
       )}
     </section>

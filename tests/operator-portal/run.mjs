@@ -42,6 +42,7 @@ try {
     other,
     operator,
     testOperator,
+    handoffOperator,
     readOnly,
     noGrant,
     wrongMember,
@@ -96,6 +97,7 @@ try {
     }
     operator = await fixture("browser", tenant, "platform-admin");
     testOperator = await fixture("api", tenant, "platform-admin");
+    handoffOperator = await fixture("handoff", tenant, "platform-admin");
     readOnly = await fixture("read-only", tenant, "platform-admin");
     noGrant = await fixture("no-grants", tenant, "platform-admin");
     for (const [who, grants] of [
@@ -126,6 +128,7 @@ try {
         ]
       ],
       [testOperator, ["dashboard.read", "exceptions.read", "exceptions.manage"]],
+      [handoffOperator, ["dashboard.read", "exceptions.read", "exceptions.manage"]],
       [readOnly, ["exceptions.read"]]
     ]) {
       for (const capability of grants)
@@ -335,16 +338,25 @@ try {
     )
   );
   assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
+  const handoffSession = await operatorLogin(handoffOperator);
+  const command = (action, reason, version, actor) =>
+    request("/api/local-operator-exceptions/" + caseA, { action, reason, version }, actor);
+  assert.equal((await command("resolve", "fixture-verified", 2, handoffSession)).status, 409);
   assert.equal(
-    (
-      await request(
-        "/api/local-operator-exceptions/" + caseA,
-        { action: "resolve", reason: "fixture-verified", version: 2 },
-        session
-      )
-    ).status,
-    200
+    (await command("reclaim", "previous-owner-unavailable", 2, handoffSession)).status,
+    409
   );
+  assert.equal((await command("resolve", "escalated-to-owner", 2, session)).status, 400);
+  const escalation = await command("escalate", "requires-owner-follow-up", 2, session);
+  assert.equal(escalation.status, 200);
+  assert.equal((await escalation.json()).data.state, "escalated");
+  assert.equal((await command("resolve", "fixture-verified", 3, session)).status, 409);
+  assert.equal((await command("accept-handoff", "owner-handoff-accepted", 3, session)).status, 409);
+  const accepted = await command("accept-handoff", "owner-handoff-accepted", 3, handoffSession);
+  assert.equal(accepted.status, 200);
+  assert.equal((await accepted.json()).data.owner, "mine");
+  assert.equal((await command("resolve", "fixture-verified", 4, session)).status, 409);
+  assert.equal((await command("resolve", "fixture-verified", 4, handoffSession)).status, 200);
   const history = await pool.query(
     "SELECT action,reason,actor_account_id,version FROM nelyo_foundation.synthetic_operator_exception_history WHERE exception_id=$1 ORDER BY version",
     [caseA]
@@ -353,14 +365,16 @@ try {
     history.rows.map((r) => [r.action, r.version, r.actor_account_id]),
     [
       ["acknowledge", 2, testOperator.id],
-      ["resolve", 3, testOperator.id]
+      ["escalate", 3, testOperator.id],
+      ["accept-handoff", 4, handoffOperator.id],
+      ["resolve", 5, handoffOperator.id]
     ]
   );
   const audit = await pool.query(
     "SELECT command_name,outcome FROM nelyo_foundation.audit_event WHERE aggregate_id=$1 AND source='command'",
     [caseA]
   );
-  assert.equal(audit.rows.filter((r) => r.outcome === "committed").length, 2);
+  assert.equal(audit.rows.filter((r) => r.outcome === "committed").length, 4);
   assert.equal(
     (await request("/api/auth/sessions/current", undefined, session, "DELETE")).status,
     204
@@ -376,6 +390,12 @@ try {
   );
   const page = await context.newPage();
   await page.goto(adminOrigin + "/operations");
+  await page.getByLabel("Email address").waitFor();
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    if (width <= 800) assert((await page.locator("main form").first().boundingBox()).y < 440);
+  }
   await page.getByLabel("Email address").fill(operator.loginEmail);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -384,8 +404,37 @@ try {
     .fill(totpAtStep(operator.seed, Math.floor(Date.now() / 30000)));
   await page.getByRole("button", { name: "Verify and sign in" }).click();
   await page.getByRole("heading", { name: "Synthetic exceptions" }).waitFor();
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("heading", { name: "Operations overview" }).waitFor();
   await page.getByRole("heading", { name: "Operator permissions" }).waitFor();
+  if (process.env.NELYO_LOCAL_ACCOUNT_SETTINGS === "1") {
+    await page.getByText("Account preferences", { exact: true }).click();
+    const settings = page.locator(".nh-staff-preferences");
+    await settings.getByLabel("Preferred communication language").selectOption("Hausa");
+    await settings.getByLabel("Preferred display name").fill("Synthetic operator preference");
+    await settings.getByRole("button", { name: "Save preferences" }).click();
+    await settings.getByText("Preferences saved.", { exact: true }).waitFor();
+    await page.reload();
+    await page.getByText("Account preferences", { exact: true }).click();
+    assert.equal(
+      await settings.getByLabel("Preferred display name").inputValue(),
+      "Synthetic operator preference"
+    );
+    assert.equal(
+      await settings.getByLabel("Preferred communication language").inputValue(),
+      "Hausa"
+    );
+    if (process.env.NELYO_LOCAL_SESSION_REVIEW === "1") {
+      await settings.getByText("Sessions and devices", { exact: true }).click();
+      await settings
+        .locator(".nh-staff-security")
+        .getByText("This session", { exact: false })
+        .waitFor();
+      await settings.getByText("Sessions and devices", { exact: true }).click();
+    }
+    await page.getByText("Account preferences", { exact: true }).click();
+  }
+
   if (allPanels) {
     for (const heading of [
       "Clinician applications",
@@ -442,9 +491,9 @@ try {
   );
 
   const row = page.getByRole("listitem").filter({ hasText: "Notification delivery" });
-  await row.getByRole("button", { name: "Acknowledge" }).click();
+  await row.getByRole("button", { name: "Claim and acknowledge" }).click();
   await row.getByRole("button", { name: "Resolve verified fixture" }).click();
-  await row.getByText("State: resolved · Revision 3").waitFor();
+  await row.getByText("State: resolved · Owner: You · Revision 3").waitFor();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("heading", { name: "Operator sign-in" }).waitFor();
   assert.equal(

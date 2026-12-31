@@ -1,5 +1,11 @@
 "use client";
+import {
+  ProfessionalRecoveryLink,
+  ProfessionalAuthenticatorInput
+} from "@nelyohealth/ui-foundation";
+import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import { useEffect, useState, useRef, type FormEvent } from "react";
+import { SecureProfessionalForm } from "../../src/components/secure-professional-form";
 import { InventoryOperationsPanel } from "./inventory-operations-panel";
 type Branch = { branchId: string; name: string; branchLabel?: string };
 type Stock = {
@@ -81,10 +87,27 @@ export function PharmacyWorkspace({ clinical }: { clinical: boolean }) {
       cache: "no-store"
     });
   }
+  function clearAccess(status: number) {
+    refreshSeq.current++;
+    setBranches([]);
+    setBranch("");
+    setStock([]);
+    setOrders([]);
+    setEdit(null);
+    setProof({});
+    if (status === 401 || status === 403) {
+      if (step === "workspace")
+        setError("Your session ended or your access changed. Sign in again.");
+      setStep("sign-in");
+    } else {
+      setError("Workspace unavailable. Your private information is hidden.");
+      setStep("unavailable");
+    }
+  }
   async function workspace() {
     const r = await api("branches");
     if (!r.ok) {
-      setStep("sign-in");
+      clearAccess(r.status);
       return;
     }
     const data: Branch[] = (await r.json()).data;
@@ -98,9 +121,9 @@ export function PharmacyWorkspace({ clinical }: { clinical: boolean }) {
     const [s, o] = await Promise.all([api("inventory", b), api("orders", b)]);
     if (request !== refreshSeq.current) return;
     if (!s.ok || !o.ok) {
-      setError("Branch access unavailable.");
-      setStock([]);
-      setOrders([]);
+      clearAccess(
+        [401, 403].includes(s.status) ? s.status : [401, 403].includes(o.status) ? o.status : 503
+      );
       return;
     }
     const [stocks, orderRows] = await Promise.all([s.json(), o.json()]);
@@ -110,11 +133,10 @@ export function PharmacyWorkspace({ clinical }: { clinical: boolean }) {
     setInventoryRevision((x) => x + 1);
   }
   useEffect(() => {
-    void workspace().catch(() => setStep("sign-in"));
+    void workspace().catch(() => clearAccess(503));
   }, []);
   useEffect(() => {
-    if (step === "workspace")
-      void refresh(branch).catch(() => setError("Unable to refresh branch."));
+    if (step === "workspace") void refresh(branch).catch(() => clearAccess(503));
   }, [branch, step]);
   async function post(body: Record<string, unknown>) {
     setBusy(true);
@@ -126,12 +148,17 @@ export function PharmacyWorkspace({ clinical }: { clinical: boolean }) {
         body: JSON.stringify(body)
       });
       if (!r.ok) {
+        if (step === "workspace" && [401, 403].includes(r.status)) {
+          clearAccess(r.status);
+          return;
+        }
         setError(
           r.status === 409 ? "Order or stock changed; refresh and verify." : "Action not accepted."
         );
         return;
       }
       if (body.action === "start") setStep("authenticator");
+      else if (body.action === "cancel-challenge") setStep("sign-in");
       else if (body.action === "complete") await workspace();
       else if (body.action === "sign-out") {
         refreshSeq.current++;
@@ -145,7 +172,8 @@ export function PharmacyWorkspace({ clinical }: { clinical: boolean }) {
         await refresh();
       }
     } catch {
-      setError("Unable to confirm action.");
+      if (step === "workspace") clearAccess(503);
+      else setError("Unable to confirm action.");
     } finally {
       setBusy(false);
     }
@@ -203,32 +231,63 @@ export function PharmacyWorkspace({ clinical }: { clinical: boolean }) {
       </header>
       {step === "loading" && <p role="status">Opening secure pharmacy workspace…</p>}
       {error && <p role="alert">{error}</p>}
+      {step === "unavailable" && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setError("");
+            void workspace().catch(() => clearAccess(503));
+          }}
+        >
+          Retry workspace access
+        </button>
+      )}
       {(step === "sign-in" || step === "authenticator") && (
-        <form className="ph-login" onSubmit={login}>
+        <SecureProfessionalForm className="ph-login" onSubmit={login} busy={busy}>
           <h2>{step === "sign-in" ? "Secure sign-in" : "Verify your authenticator"}</h2>
           <p>Use your individual account; permissions are branch-specific.</p>
           {step === "sign-in" ? (
             <>
               <label>
                 Email address
-                <input name="email" type="email" required />
+                <input name="email" type="email" autoComplete="username" required />
               </label>
               <label>
                 Password
-                <input name="password" type="password" required />
+                <input name="password" type="password" autoComplete="current-password" required />
               </label>
             </>
           ) : (
-            <label>
-              Authenticator code
-              <input name="code" inputMode="numeric" required />
-            </label>
+            <ProfessionalAuthenticatorInput
+              availabilityEndpoint={
+                "/api/staff-settings?view=recovery-mode&workspace=" +
+                (clinical ? "pharmacist" : "pharmacyOperations")
+              }
+            />
+          )}
+          {step === "sign-in" && (
+            <ProfessionalRecoveryLink workspace={clinical ? "pharmacist" : "pharmacyOperations"} />
           )}
           <button disabled={busy}>{step === "sign-in" ? "Sign in" : "Verify authenticator"}</button>
-        </form>
+          {step === "authenticator" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void post({ action: "cancel-challenge" })}
+            >
+              Start sign-in again
+            </button>
+          )}
+        </SecureProfessionalForm>
       )}
       {step === "workspace" && (
         <>
+          <ProfessionalAccountPreferences
+            endpoint={
+              "/api/staff-settings?workspace=" + (clinical ? "pharmacist" : "pharmacyOperations")
+            }
+          />
           <div className="ph-toolbar">
             <button onClick={() => void post({ action: "sign-out" })} disabled={busy}>
               Sign out
@@ -257,7 +316,7 @@ export function PharmacyWorkspace({ clinical }: { clinical: boolean }) {
                 ))}
               </select>
             </label>
-            <button onClick={() => void refresh()} disabled={busy}>
+            <button onClick={() => void refresh().catch(() => clearAccess(503))} disabled={busy}>
               Refresh workspace
             </button>
           </div>

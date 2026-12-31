@@ -1,0 +1,210 @@
+.page {
+  display: grid;
+  gap: var(--care-space-lg);
+  max-width: 68rem;
+  margin: 0 auto;
+  color: var(--care-ink);
+  width: 100%;
+}
+.hero {
+  display: grid;
+  gap: var(--care-space);
+  padding: var(--care-space-2xl);
+  border-radius: var(--care-radius);
+  background: var(--care-ink);
+  color: var(--care-surface);
+}
+.hero span {
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+.hero h1 {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.1;
+  font-weight: 650;
+}
+.hero p {
+  font-size: 1.125rem;
+  line-height: 1.55;
+  max-width: 54ch;
+}
+.hero a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  text-decoration: underline;
+  color: var(--care-surface);
+}
+.notice,
+.info,
+.empty {
+  padding: var(--care-space);
+  border: 1px solid var(--care-border);
+  border-radius: var(--care-radius-sm);
+  background: var(--care-soft);
+  line-height: 1.55;
+}
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--care-space-lg);
+  align-items: start;
+}
+.card {
+  display: grid;
+  gap: var(--care-space-lg);
+  background: var(--care-surface);
+  border: 1px solid var(--care-border);
+  padding: var(--care-space-lg);
+  border-radius: var(--care-radius);
+  box-shadow: var(--care-shadow);
+}
+.title {
+  display: flex;
+  gap: var(--care-space-md);
+  align-items: flex-start;
+}
+.title svg,
+.empty svg {
+  color: var(--care-action);
+  flex-shrink: 0;
+}
+.title h2 {
+  font-size: 1.375rem;
+  line-height: 1.25;
+  font-weight: 650;
+}
+.title p,
+.case p {
+  line-height: 1.55;
+  color: var(--care-muted);
+  margin-top: var(--care-space-sm);
+}
+.form,
+.case {
+  display: grid;
+  gap: var(--care-space-md);
+}
+.form label {
+  font-weight: 650;
+}
+.form select {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--care-border);
+  border-radius: var(--care-radius-sm);
+  background: var(--care-surface);
+  color: var(--care-ink);
+  padding: var(--care-space-md);
+  font: inherit;
+}
+.case {
+  padding: var(--care-space);
+  border: 1px solid var(--care-border);
+  border-radius: var(--care-radius-sm);
+  background: var(--care-canvas);
+}
+.case h3 {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.case p {
+  margin: 0;
+}
+.case .status {
+  color: var(--care-action);
+  font-weight: 650;
+}
+.check {
+  display: flex;
+  gap: var(--care-space-md);
+  min-height: 44px;
+  align-items: flex-start;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--care-action);
+}
+.info > * + * {
+  margin-top: var(--care-space-md);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--care-space-sm);
+}
+.primary,
+.secondary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--care-space-sm);
+  width: fit-content;
+  padding: var(--care-space-md) var(--care-space);
+  border: 1px solid var(--care-action);
+  border-radius: var(--care-radius-sm);
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.primary {
+  background: var(--care-action);
+  color: var(--care-surface);
+}
+.secondary {
+  color: var(--care-action);
+  background: var(--care-surface);
+}
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.empty {
+  display: flex;
+  gap: var(--care-space-md);
+  align-items: center;
+}
+.dialog {
+  width: calc(100% - 2rem);
+  max-width: 32rem;
+  margin: auto;
+  padding: var(--care-space-lg);
+  border: 1px solid var(--care-border);
+  border-radius: var(--care-radius);
+  color: var(--care-ink);
+  background: var(--care-surface);
+}
+.dialog::backdrop {
+  background: var(--care-ink);
+  opacity: 0.6;
+}
+.dialog h2 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  margin-bottom: var(--care-space);
+}
+.dialog p {
+  line-height: 1.55;
+  margin-bottom: var(--care-space-lg);
+}
+@media (max-width: 900px) {
+  .sections {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .hero,
+  .card {
+    padding: var(--care-space);
+  }
+  .primary,
+  .secondary {
+    width: 100%;
+  }
+}

@@ -1,0 +1,7 @@
+# Stage 25 — dormant privacy and data-rights lifecycle checkpoint
+
+An internal local-only fictional data-rights review supports access, correction, restriction and erasure request categories without fulfilling any real request. Exact tenant/subject scope and independent fixture identity verification precede another independent privacy review. An erasure request under legal hold stays blocked; other reviewed fixtures are only ready for controlled review. No case state authorizes actual export, deletion, disclosure or clinical-history alteration. No actual identity evidence, raw records, retention override, clinical data or external communication is stored.
+
+Migration 0085 uses synthetic references, exact revision/replay binding, immutable history and transactional audit. The internal service has no public route and requires explicit local-only flag and disposable loopback DB. Authority facts come from the internal synthetic runner alone. Actual data-subject rights procedure, identity verification and legal hold authority, retention, records amendment, legal/regulatory deadlines, approved export/minimization, deletion and incident response remain separately governed. No real request is performed.
+
+Verification: two focused rule tests and both the privacy database rehearsal and clinical-record integration scenarios passed. All 63 migrations applied to disposable PostgreSQL; 0085 rolled back and reapplied. API type-check, enforced outbox and tenant-scope gates, and secret scan passed.

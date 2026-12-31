@@ -15,6 +15,18 @@ const e = (slug: string, title: string, body: string, cta?: string): ContentEntr
 
 export const marketingHomeEntries: ContentEntry[] = [
   e(
+    "experience.hero.headline",
+    "Care, without losing the",
+    "A more connected way to understand your care, support loved ones, and follow the next step. Designed around the patient, not the handoff."
+  ),
+  e("experience.hero.accent", "thread.", "Editorial emphasis on coordinated care."),
+  e(
+    "experience.hero.preview",
+    "NelyoHealth is in development.",
+    "This experience does not provide live healthcare or emergency services."
+  ),
+
+  e(
     "hero.eyebrow",
     "One record. One team. Every step of care.",
     "Coordinated care built for Nigeria and the diaspora."

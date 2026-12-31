@@ -503,6 +503,28 @@ describe.skipIf(!shouldRun)(
             ])
           )
         ).toEqual({ clinician: "active", "organization-admin": "active", doctor: "suspended" });
+        expect(
+          await service.change(opCtx, first.id, {
+            version: 8,
+            action: "expire",
+            reason: "fixture-credential-expired"
+          })
+        ).toMatchObject({ state: "suspended", version: 9, credentialExpiredAt: expect.any(Date) });
+        expect(
+          await service.change(opCtx, first.id, {
+            version: 8,
+            action: "reinstate",
+            reason: "fixture-compliance-cleared"
+          })
+        ).toBe("conflict");
+        expect(
+          await service.change(opCtx, first.id, {
+            version: 9,
+            action: "reinstate",
+            reason: "fixture-compliance-cleared"
+          })
+        ).toMatchObject({ state: "approved", version: 10, credentialExpiredAt: null });
+
         // A freshly revoked explicit grant also invalidates an already-resolved request context.
         await pool.query(
           "DELETE FROM nelyo_foundation.synthetic_operator_capability WHERE tenant_id=$1 AND account_id=$2 AND capability='clinicians.manage'",

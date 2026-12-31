@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@nelyohealth/ui-foundation/styles.css";
+import "@nelyohealth/ui-foundation/professional-entry.css";
 import "./portal.css";
 import "./pharmacy-dashboard.css";
 
