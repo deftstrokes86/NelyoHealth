@@ -20,7 +20,7 @@ type Actor = {
   actor: string;
   tenant: string;
   active: boolean;
-  role: "benefit-admin" | "finance-reviewer";
+  role: "benefit-admin" | "finance-reviewer" | "program-admin" | "program-reviewer";
 };
 type Row = {
   plan_id: string;
@@ -28,6 +28,11 @@ type Row = {
   budget_minor: number;
   member_cap_minor: number;
   active: boolean;
+  sponsor_kind: "employer" | "ngo" | "government";
+  scope_ref: string | null;
+  scope_review_state: "pending" | "approved-fixture";
+  submitted_by: string | null;
+  reviewed_by: string | null;
 };
 type MemberRow = {
   plan_id: string;
@@ -51,8 +56,11 @@ const toPlan = (row: Row): Plan => ({
   tenant: row.tenant_ref,
   budgetMinor: row.budget_minor,
   memberCapMinor: row.member_cap_minor,
-  active: row.active
+  active:
+    row.active && (row.sponsor_kind === "employer" || row.scope_review_state === "approved-fixture")
 });
+const managerMatches = (row: Row, actor: Actor) =>
+  row.sponsor_kind === "employer" ? actor.role === "benefit-admin" : actor.role === "program-admin";
 const toAllocation = (row: AllocationRow): Allocation => ({
   planId: row.plan_id,
   memberId: row.member_id,
@@ -128,7 +136,7 @@ export function createEnterpriseBenefitRehearsal(pool: Pool, env: NodeJS.Process
     ): Promise<AllocationResult | null> {
       if (
         !valid(actor, planId) ||
-        actor.role !== "benefit-admin" ||
+        !["benefit-admin", "program-admin"].includes(actor.role) ||
         ![memberId, serviceRef, key].every((x) => localUuid.test(x))
       )
         return null;
@@ -141,7 +149,7 @@ export function createEnterpriseBenefitRehearsal(pool: Pool, env: NodeJS.Process
         command: descriptor(actor, planId, "reserve", key),
         work: async ({ client }) => {
           const row = await loadPlan(client, planId, actor.tenant, true);
-          if (!row)
+          if (!row || !managerMatches(row, actor))
             return {
               result: null,
               audit: { outcome: "noop", safeDetails: { reasonCode: "not-found" } }
@@ -196,7 +204,7 @@ export function createEnterpriseBenefitRehearsal(pool: Pool, env: NodeJS.Process
     ): Promise<ReleaseResult | null> {
       if (
         !valid(actor, planId) ||
-        actor.role !== "benefit-admin" ||
+        !["benefit-admin", "program-admin"].includes(actor.role) ||
         ![memberId, serviceRef].every((x) => localUuid.test(x))
       )
         return null;
@@ -208,7 +216,8 @@ export function createEnterpriseBenefitRehearsal(pool: Pool, env: NodeJS.Process
         ...deps,
         command: descriptor(actor, planId, "release", randomUUID()),
         work: async ({ client }) => {
-          if (!(await loadPlan(client, planId, actor.tenant, true)))
+          const plan = await loadPlan(client, planId, actor.tenant, true);
+          if (!plan || !managerMatches(plan, actor))
             return {
               result: null,
               audit: { outcome: "noop", safeDetails: { reasonCode: "not-found" } }
@@ -242,13 +251,65 @@ export function createEnterpriseBenefitRehearsal(pool: Pool, env: NodeJS.Process
       });
       return result;
     },
+    async reviewProgramScope(
+      actor: Actor,
+      planId: string,
+      scopeRef: string
+    ): Promise<({ status: "approved-fixture" | "conflict" } & typeof boundary) | null> {
+      if (!valid(actor, planId) || actor.role !== "program-reviewer" || !localUuid.test(scopeRef))
+        return null;
+      const { result } = await runTransactionalCommand<
+        PoolClient,
+        Record<string, unknown>,
+        ({ status: "approved-fixture" | "conflict" } & typeof boundary) | null
+      >({
+        ...deps,
+        command: descriptor(actor, planId, "review-program-scope", randomUUID()),
+        work: async ({ client }) => {
+          const row = await loadPlan(client, planId, actor.tenant, true);
+          if (!row || row.sponsor_kind === "employer" || row.scope_ref !== scopeRef)
+            return {
+              result: null,
+              audit: { outcome: "noop", safeDetails: { reasonCode: "not-found" } }
+            };
+          if (
+            !row.active ||
+            row.scope_review_state !== "pending" ||
+            row.submitted_by === actor.actor
+          )
+            return {
+              result: { status: "conflict", ...boundary },
+              audit: {
+                outcome: "noop",
+                safeDetails: { reasonCode: "independent-scope-review-required" }
+              }
+            };
+          const updated = await client.query(
+            "UPDATE nelyo_foundation.synthetic_benefit_plan SET scope_review_state='approved-fixture',reviewed_by=$3 WHERE plan_id=$1 AND tenant_ref=$2 AND scope_ref=$4 AND scope_review_state='pending'",
+            [planId, actor.tenant, actor.actor, scopeRef]
+          );
+          if (updated.rowCount !== 1) throw Error("fixture-program-review-conflict");
+          return {
+            result: { status: "approved-fixture", ...boundary },
+            audit: {
+              outcome: "committed",
+              safeDetails: { scopeState: "approved-fixture", sponsorKind: row.sponsor_kind }
+            }
+          };
+        }
+      });
+      return result;
+    },
     async summary(actor: Actor, planId: string) {
-      if (!valid(actor, planId) || !["benefit-admin", "finance-reviewer"].includes(actor.role))
+      if (
+        !valid(actor, planId) ||
+        !["benefit-admin", "finance-reviewer", "program-admin"].includes(actor.role)
+      )
         return null;
       const client = await pool.connect();
       try {
         const row = await loadPlan(client, planId, actor.tenant);
-        if (!row) return null;
+        if (!row || (actor.role !== "finance-reviewer" && !managerMatches(row, actor))) return null;
         return aggregateBenefits(
           toPlan(row),
           (await allocations(client, planId, actor.tenant)).map(toAllocation)
