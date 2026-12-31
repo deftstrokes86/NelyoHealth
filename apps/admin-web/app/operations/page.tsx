@@ -9,7 +9,8 @@ import { useEffect, useState, type FormEvent } from "react";
 type Exception = {
   id: string;
   kind: string;
-  state: "open" | "acknowledged" | "resolved";
+  state: "open" | "acknowledged" | "escalated" | "resolved";
+  owner: "unassigned" | "mine" | "assigned" | "unavailable";
   version: number;
   updatedAt: string;
 };
@@ -210,6 +211,7 @@ export default function OperationsPage() {
                 {[
                   ["Open exceptions", dashboard.exceptionCounts.open],
                   ["In review", dashboard.exceptionCounts.acknowledged],
+                  ["Escalated, not resolved", dashboard.exceptionCounts.escalated],
                   ["Resolved", dashboard.exceptionCounts.resolved],
                   ["Active operators", dashboard.activeOperators]
                 ].map(([label, val]) => (
@@ -355,7 +357,8 @@ export default function OperationsPage() {
               >
                 <h3>{names[row.kind] ?? "Operational exception"}</h3>
                 <p>
-                  State: {row.state} · Revision {row.version}
+                  State: {row.state} · Owner: {row.owner === "mine" ? "You" : row.owner} · Revision{" "}
+                  {row.version}
                 </p>
                 <p>Last updated: {new Date(row.updatedAt).toLocaleString()}</p>
                 {row.state === "open" && capabilities.includes("exceptions.manage") && (
@@ -370,39 +373,75 @@ export default function OperationsPage() {
                       })
                     }
                   >
-                    Acknowledge
+                    Claim and acknowledge
                   </button>
                 )}
-                {row.state === "acknowledged" && capabilities.includes("exceptions.manage") && (
-                  <>
+                {row.state === "acknowledged" &&
+                  row.owner === "mine" &&
+                  capabilities.includes("exceptions.manage") && (
+                    <>
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          void send({
+                            action: "resolve",
+                            reason: "fixture-verified",
+                            id: row.id,
+                            version: row.version
+                          })
+                        }
+                      >
+                        Resolve verified fixture
+                      </button>{" "}
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          void send({
+                            action: "escalate",
+                            reason: "requires-owner-follow-up",
+                            id: row.id,
+                            version: row.version
+                          })
+                        }
+                      >
+                        Escalate without closing
+                      </button>
+                    </>
+                  )}
+                {row.state === "escalated" &&
+                  row.owner !== "mine" &&
+                  capabilities.includes("exceptions.manage") && (
                     <button
                       disabled={busy}
                       onClick={() =>
                         void send({
-                          action: "resolve",
-                          reason: "fixture-verified",
+                          action: "accept-handoff",
+                          reason: "owner-handoff-accepted",
                           id: row.id,
                           version: row.version
                         })
                       }
                     >
-                      Resolve verified fixture
-                    </button>{" "}
-                    <button
-                      disabled={busy}
-                      onClick={() =>
-                        void send({
-                          action: "resolve",
-                          reason: "escalated-to-owner",
-                          id: row.id,
-                          version: row.version
-                        })
-                      }
-                    >
-                      Mark for owner follow-up and close fixture
+                      Accept escalated handoff
                     </button>
-                  </>
-                )}
+                  )}
+                {row.state === "acknowledged" &&
+                  (row.owner === "unavailable" || row.owner === "unassigned") &&
+                  capabilities.includes("exceptions.manage") && (
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void send({
+                          action: "reclaim",
+                          reason: "previous-owner-unavailable",
+                          id: row.id,
+                          version: row.version
+                        })
+                      }
+                    >
+                      Reclaim unavailable assignment
+                    </button>
+                  )}
               </li>
             ))}
           </ul>

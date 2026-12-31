@@ -1,4 +1,9 @@
-export const supportKinds = ["account-help", "identity-review-help", "lost-authenticator"] as const;
+export const supportKinds = [
+  "account-help",
+  "identity-review-help",
+  "lost-authenticator",
+  "service-complaint"
+] as const;
 export type SupportKind = (typeof supportKinds)[number];
 export const supportStates = [
   "open",

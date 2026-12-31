@@ -187,7 +187,9 @@ export async function POST(req: NextRequest) {
       );
     }
     if (
-      (data.action === "acknowledge" || data.action === "resolve") &&
+      ["acknowledge", "resolve", "escalate", "accept-handoff", "reclaim"].includes(
+        String(data.action)
+      ) &&
       typeof data.id === "string" &&
       /^[0-9a-f-]{36}$/i.test(data.id)
     ) {
