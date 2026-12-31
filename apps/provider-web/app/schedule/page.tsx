@@ -64,6 +64,11 @@ export default async function ClinicianSchedulePage() {
           <h1>Clinician schedule</h1>
           <p>Only appointments assigned to you appear here. All times are WAT.</p>
           {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+            process.env.NELYO_LOCAL_REFERRALS === "1" &&
+            !process.env.RENDER && (
+              <Link href="/referrals">Synthetic referral and acute follow-up</Link>
+            )}
+          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
             process.env.NELYO_LOCAL_PATIENT_INTAKE === "1" &&
             !process.env.RENDER && <Link href="/intake-review">Synthetic intake review</Link>}
           {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
@@ -142,6 +147,14 @@ export default async function ClinicianSchedulePage() {
                       process.env.NELYO_LOCAL_DIAGNOSTICS === "1" &&
                       !process.env.RENDER &&
                       canComplete && <DiagnosticAction appointmentId={row.appointmentId} />}
+                    {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+                      process.env.NELYO_LOCAL_REFERRALS === "1" &&
+                      !process.env.RENDER &&
+                      canComplete && (
+                        <Link href={"/referrals?appointment=" + row.appointmentId}>
+                          Issue a fictional referral
+                        </Link>
+                      )}
                     <VisitActions
                       appointmentId={row.appointmentId}
                       canStart={canStart}
