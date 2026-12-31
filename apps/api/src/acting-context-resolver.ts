@@ -11,6 +11,7 @@ import {
   getSessionById,
   getUserAccountById,
   listMembershipsForPerson,
+  listFacilitiesForOrganization,
   listRoleAssignmentsForMembership
 } from "@nelyohealth/database";
 import { isKnownPersona } from "@nelyohealth/platform-registry";
@@ -110,7 +111,19 @@ export function createPgActingContextPorts(pool: Pool): ActingContextPorts {
     listMembershipsForPerson: (personId) =>
       withClient((c) => listMembershipsForPerson(c, personId)),
     listRoleAssignmentsForMembership: (membershipId) =>
-      withClient((c) => listRoleAssignmentsForMembership(c, membershipId)),
+      withClient(async (c) => {
+        const assignments = await listRoleAssignmentsForMembership(c, membershipId);
+        const scopedOrganizations = [
+          ...new Set(assignments.filter((a) => a.facilityId).map((a) => a.organizationId))
+        ];
+        const activeFacilities = new Set<string>();
+        for (const org of scopedOrganizations)
+          for (const facility of await listFacilitiesForOrganization(c, org))
+            if (facility.status === "active") activeFacilities.add(facility.id);
+        // Historical assignments remain in the authoritative repository. Only the
+        // current acting context excludes suspended/offboarded/missing facilities.
+        return assignments.filter((a) => !a.facilityId || activeFacilities.has(a.facilityId));
+      }),
     getOrganizationById: (tenantId) => withClient((c) => getOrganizationById(c, tenantId))
   };
 }
@@ -128,7 +141,11 @@ function toRoleScopes(assignments: RoleAssignment[]): RoleScope[] {
     if (assignment.status === "active") {
       scope.status = "active";
     }
-    if (assignment.facilityId && !scope.facilityIds.includes(assignment.facilityId)) {
+    if (
+      assignment.status === "active" &&
+      assignment.facilityId &&
+      !scope.facilityIds.includes(assignment.facilityId)
+    ) {
       scope.facilityIds.push(assignment.facilityId);
     }
   }

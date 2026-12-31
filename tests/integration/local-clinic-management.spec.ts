@@ -163,6 +163,10 @@ describe.skipIf(!shouldRun)("synthetic partner clinic operations", () => {
     );
     // No PHI, visits, or real fixtures touched. Remove only this test's refs.
     await pool.query(
+      "DELETE FROM nelyo_tenancy.synthetic_clinic_facility_review WHERE organization_id=ANY($1::uuid[])",
+      [orgs]
+    );
+    await pool.query(
       "DELETE FROM nelyo_tenancy.synthetic_clinic_staff WHERE organization_id=ANY($1::uuid[])",
       [orgs]
     );
@@ -266,6 +270,70 @@ describe.skipIf(!shouldRun)("synthetic partner clinic operations", () => {
       })
     ).toBe("conflict");
     expect((await service.detail(ctx, clinicId))?.facilities).toHaveLength(2);
+    const site = String(added.facilityId);
+    expect((await service.detail(ctx, clinicId))?.facilities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: site, status: "suspended", reviewState: "pending" })
+      ])
+    );
+    expect(
+      await service.change(ctx, clinicId, {
+        action: "activate-facility",
+        version,
+        facilityId: site
+      })
+    ).toBe("conflict");
+    version = Number(
+      record(
+        await service.change(reviewerCtx, clinicId, {
+          action: "activate-facility",
+          version,
+          facilityId: site
+        })
+      ).version
+    );
+    expect((await service.detail(ctx, clinicId))?.facilities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: site, status: "active", reviewState: "active" })
+      ])
+    );
+    expect(
+      await service.change(reviewerCtx, clinicId, {
+        action: "suspend-facility",
+        version: version - 1,
+        facilityId: site
+      })
+    ).toBe("conflict");
+    version = Number(
+      record(
+        await service.change(ctx, clinicId, {
+          action: "suspend-facility",
+          version,
+          facilityId: site
+        })
+      ).version
+    );
+    expect((await service.detail(ctx, clinicId))?.facilities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: site, status: "suspended", reviewState: "suspended" })
+      ])
+    );
+    expect(
+      await service.change(ctx, clinicId, {
+        action: "activate-facility",
+        version,
+        facilityId: site
+      })
+    ).toBe("conflict");
+    version = Number(
+      record(
+        await service.change(reviewerCtx, clinicId, {
+          action: "activate-facility",
+          version,
+          facilityId: site
+        })
+      ).version
+    );
   });
   it("only assigns a least-scoped admin role to a synthetic unassigned staff fixture; manages status", async () => {
     expect(
@@ -484,7 +552,21 @@ describe.skipIf(!shouldRun)("synthetic partner clinic operations", () => {
         [operatorTenant, [ctx.identity.accountId, reviewerCtx.identity.accountId]]
       )
     ).rows;
-    expect(audit.filter((r) => r.outcome === "committed")).toHaveLength(11);
+    expect(audit.filter((r) => r.outcome === "committed")).toHaveLength(14);
+    expect(
+      audit.filter(
+        (r) =>
+          r.outcome === "committed" &&
+          r.command_name === "operations.synthetic-clinic.activate-facility"
+      )
+    ).toHaveLength(2);
+    expect(
+      audit.filter(
+        (r) =>
+          r.outcome === "committed" &&
+          r.command_name === "operations.synthetic-clinic.suspend-facility"
+      )
+    ).toHaveLength(1);
     expect(
       audit.some(
         (r) =>

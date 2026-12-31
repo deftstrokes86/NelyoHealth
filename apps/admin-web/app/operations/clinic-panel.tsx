@@ -10,7 +10,7 @@ type Clinic = {
   version: number;
   reviewedAt: string | null;
 };
-type Facility = { id: string; displayName: string; status: string };
+type Facility = { id: string; displayName: string; status: string; reviewState?: string };
 type Staff = {
   membershipId: string;
   personId: string;
@@ -331,7 +331,25 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
             <ul>
               {detail.facilities.map((item) => (
                 <li key={item.id}>
-                  {item.displayName} — {item.status}
+                  {item.displayName} — {item.status} · Review: {item.reviewState ?? "legacy"}
+                  {canManage &&
+                    active &&
+                    ["pending", "suspended"].includes(item.reviewState ?? "") && (
+                      <button
+                        disabled={disabled}
+                        onClick={() => change("activate-facility", { facilityId: item.id })}
+                      >
+                        Independently approve site
+                      </button>
+                    )}
+                  {canManage && active && item.reviewState === "active" && (
+                    <button
+                      disabled={disabled}
+                      onClick={() => change("suspend-facility", { facilityId: item.id })}
+                    >
+                      Suspend site
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -355,7 +373,7 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
                     disabled={disabled}
                   />
                 </label>
-                <button disabled={disabled}>Add facility</button>
+                <button disabled={disabled}>Submit facility for independent review</button>
               </form>
             )}
           </section>

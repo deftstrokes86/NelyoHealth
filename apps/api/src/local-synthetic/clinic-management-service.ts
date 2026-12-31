@@ -185,7 +185,16 @@ export function createClinicManagementService(pool: Pool) {
       try {
         const clinic = await registry(client, id);
         if (!clinic) return null;
-        const facilities = await listFacilitiesForOrganization(client, id);
+        const sourceFacilities = await listFacilitiesForOrganization(client, id);
+        const reviewStates = await client.query<{ facility_id: string; state: string }>(
+          "SELECT facility_id,state FROM nelyo_tenancy.synthetic_clinic_facility_review WHERE organization_id=$1",
+          [id]
+        );
+        const reviewMap = new Map(reviewStates.rows.map((row) => [row.facility_id, row.state]));
+        const facilities = sourceFacilities.map((site) => ({
+          ...site,
+          reviewState: reviewMap.get(site.id) ?? "legacy"
+        }));
         // Deliberately project only synthetic membership/role identifiers, not identity details.
         const staff = (
           await client.query(
@@ -266,6 +275,8 @@ export function createClinicManagementService(pool: Pool) {
           "activate",
           "suspend",
           "add-facility",
+          "activate-facility",
+          "suspend-facility",
           "assign-admin",
           "suspend-admin",
           "reactivate-admin",
@@ -279,6 +290,8 @@ export function createClinicManagementService(pool: Pool) {
         activate: [],
         suspend: [],
         "add-facility": ["facilityCode"],
+        "activate-facility": ["facilityId"],
+        "suspend-facility": ["facilityId"],
         "assign-admin": ["accountId"],
         "suspend-admin": ["assignmentId"],
         "reactivate-admin": ["assignmentId"],
@@ -290,6 +303,8 @@ export function createClinicManagementService(pool: Pool) {
         action === "add-facility" &&
         !(typeof body.facilityCode === "string" && facilityCode.test(body.facilityCode))
       )
+        return "invalid";
+      if (["activate-facility", "suspend-facility"].includes(action) && !isId(body.facilityId))
         return "invalid";
       if (action === "assign-admin" && !isId(body.accountId)) return "invalid";
       if (["suspend-admin", "reactivate-admin"].includes(action) && !isId(body.assignmentId))
@@ -368,11 +383,56 @@ export function createClinicManagementService(pool: Pool) {
             ).rowCount
           )
             return noop("conflict", "facility-exists");
-          const site = await createFacility(client, { organizationId: id, displayName: name });
+          const site = await createFacility(client, {
+            organizationId: id,
+            displayName: name,
+            status: "suspended"
+          });
+          await client.query(
+            "INSERT INTO nelyo_tenancy.synthetic_clinic_facility_review(facility_id,organization_id,submitted_by_account_id) VALUES($1,$2,$3)",
+            [site.id, id, ctx.identity.accountId]
+          );
           const result = await bump(client, clinic);
           return committed(
             { ...result, facilityId: site.id },
             { organizationRef: id, facilityRef: site.id }
+          );
+        }
+        if (action === "activate-facility" || action === "suspend-facility") {
+          const site = await client.query<{
+            state: string;
+            submitted_by_account_id: string;
+            site_status: string;
+          }>(
+            "SELECT r.state,r.submitted_by_account_id,f.status AS site_status FROM nelyo_tenancy.synthetic_clinic_facility_review r JOIN nelyo_tenancy.facility f ON f.id=r.facility_id AND f.organization_id=r.organization_id WHERE r.facility_id=$1 AND r.organization_id=$2 FOR UPDATE OF r,f",
+            [body.facilityId, id]
+          );
+          const current = site.rows[0];
+          if (!current) return noop(null, "facility-not-available");
+          const activate = action === "activate-facility";
+          if (
+            activate &&
+            (current.submitted_by_account_id === ctx.identity.accountId ||
+              !["pending", "suspended"].includes(current.state) ||
+              current.site_status !== "suspended")
+          )
+            return noop("conflict", "independent-facility-review-required");
+          if (!activate && (current.state !== "active" || current.site_status !== "active"))
+            return noop("conflict", "facility-state-conflict");
+          const next = activate ? "active" : "suspended";
+          const changed = await client.query(
+            "UPDATE nelyo_tenancy.facility SET status=$3,updated_at=NOW() WHERE id=$1 AND organization_id=$2",
+            [body.facilityId, id, next]
+          );
+          if (changed.rowCount !== 1) throw Error("fixture-facility-missing");
+          await client.query(
+            "UPDATE nelyo_tenancy.synthetic_clinic_facility_review SET state=$3,reviewed_by_account_id=CASE WHEN $3='active' THEN $4::uuid ELSE reviewed_by_account_id END,reviewed_at=CASE WHEN $3='active' THEN NOW() ELSE reviewed_at END WHERE facility_id=$1 AND organization_id=$2",
+            [body.facilityId, id, next, ctx.identity.accountId]
+          );
+          const result = await bump(client, clinic);
+          return committed(
+            { ...result, facilityId: body.facilityId, facilityState: next },
+            { organizationRef: id, facilityRef: body.facilityId }
           );
         }
         if (action === "assign-admin") {
