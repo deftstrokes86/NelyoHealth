@@ -33,3 +33,8 @@ export function portalNavigation(env: Env, context: PortalContext): PortalNavIte
     : [];
   return [overview, appointments, ...allowed.filter(item=>item.group==="care"), account, ...allowed.filter(item=>item.group==="account")];
 }
+
+const authEntryPaths = new Set(["/sign-in", "/create-account", "/forgot-password", "/reset-password", "/verify-email"]);
+export function isAuthEntryPath(path: string): boolean {
+  return authEntryPaths.has(path.replace(/\/+$/, "") || "/");
+}

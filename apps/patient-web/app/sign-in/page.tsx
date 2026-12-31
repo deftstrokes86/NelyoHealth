@@ -2,26 +2,20 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Fingerprint, Chrome, LifeBuoy, Lock, Mail } from "lucide-react";
+import { LifeBuoy, Mail } from "lucide-react";
 import { Button, useContent } from "@nelyohealth/ui-foundation";
 import { AuthCard } from "../../src/components/auth/AuthCard";
 import { AuthFooter } from "../../src/components/auth/AuthFooter";
 import { AuthInput } from "../../src/components/auth/AuthInput";
 import { AuthLayout } from "../../src/components/auth/AuthLayout";
+import styles from "../../src/components/auth/auth-experience.module.css";
 import { PasswordInput } from "../../src/components/auth/PasswordInput";
-import { SecurityBadge } from "../../src/components/auth/SecurityBadge";
-import { SocialAuthButton } from "../../src/components/auth/SocialAuthButton";
 import { signInSchema } from "../../src/lib/auth-schemas";
 
 type SubmitState = "idle" | "submitting" | "success";
 
 export default function SignInPage() {
   const router = useRouter();
-  const brand = useContent("marketing-microcopy.brand.name");
-  const hero = useContent("auth-signin.hero.headline");
-  const trustControl = useContent("auth-signin.trust.control");
-  const trustRoleAware = useContent("auth-signin.trust.role-aware");
-  const trustSecure = useContent("auth-signin.trust.secure");
   const card = useContent("auth-signin.card.title");
   const fieldEmail = useContent("auth-signin.field.email");
   const fieldPassword = useContent("auth-signin.field.password");
@@ -29,15 +23,8 @@ export default function SignInPage() {
   const forgotPassword = useContent("auth-signin.link.forgot-password");
   const ctaSignIn = useContent("auth-signin.cta.sign-in");
   const ctaSigningIn = useContent("auth-signin.cta.signing-in");
-  const divider = useContent("auth-signin.divider.or-continue-with");
-  const socialGoogle = useContent("auth-signin.social.google");
-  const socialApple = useContent("auth-signin.social.apple");
-  const socialMicrosoft = useContent("auth-signin.social.microsoft");
-  const socialComingSoon = useContent("auth-signin.social.coming-soon");
   const footerNoAccount = useContent("auth-signin.footer.no-account");
-  const footerCreateAccount = useContent("auth-signin.footer.create-account");
   const notePrivacy = useContent("auth-signin.note.privacy");
-  const badgeEncrypted = useContent("auth-signin.badge.encrypted");
   const noteRecovery = useContent("auth-signin.note.recovery");
   const linkContactSupport = useContent("auth-signin.link.contact-support");
   const errorCredentialsInvalid = useContent("auth-signin.error.credentials-invalid");
@@ -105,18 +92,22 @@ export default function SignInPage() {
 
   return (
     <AuthLayout
-      image={{
-        src: "/assets/sign-in-hero.png",
-        alt: `${brand.title} — ${hero.title}`,
-        width: 608,
-        height: 1404
-      }}
-      srOnlyDescription={
-        <>
-          {hero.body} {trustControl.title} {trustControl.body} {trustRoleAware.title}{" "}
-          {trustRoleAware.body} {trustSecure.title} {trustSecure.body}
-        </>
-      }
+      contextTitle="Your next step in care is here."
+      contextDescription="Return to your own care workspace. Family and professional access follows the permissions associated with your account."
+      trustPoints={[
+        {
+          title: "One care identity",
+          body: "Follow your own care appointments and updates in one place."
+        },
+        {
+          title: "Access follows your role",
+          body: "Your account context determines which views and actions are available."
+        },
+        {
+          title: "Your permissions matter",
+          body: "Protected actions are checked against your current access and consent."
+        }
+      ]}
     >
       <AuthCard title={card.title} subtitle={card.body}>
         <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
@@ -148,10 +139,7 @@ export default function SignInPage() {
             onChange={handleAuthenticatorChange}
           />
           <div className="flex justify-end">
-            <a
-              href="/forgot-password"
-              className="text-body-sm font-medium text-primary hover:underline"
-            >
+            <a href="/forgot-password" className={styles.supportLink}>
               {forgotPassword.title}
             </a>
           </div>
@@ -165,46 +153,18 @@ export default function SignInPage() {
           <Button type="submit" disabled={isSubmitting} className="w-full justify-center">
             {isSubmitting ? ctaSigningIn.title : ctaSignIn.title}
           </Button>
-
-          <div className="flex items-center gap-3 py-1">
-            <span className="h-px flex-1 bg-border" />
-            <span className="text-caption uppercase text-muted-foreground">{divider.title}</span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
-
-          <div className="flex flex-col gap-2.5">
-            <SocialAuthButton
-              icon={<Chrome size={17} strokeWidth={1.9} aria-hidden />}
-              label={socialGoogle.title}
-              comingSoonLabel={socialComingSoon.title}
-            />
-            <SocialAuthButton
-              icon={<Fingerprint size={17} strokeWidth={1.9} aria-hidden />}
-              label={socialApple.title}
-              comingSoonLabel={socialComingSoon.title}
-            />
-            <SocialAuthButton
-              icon={<Building2 size={17} strokeWidth={1.9} aria-hidden />}
-              label={socialMicrosoft.title}
-              comingSoonLabel={socialComingSoon.title}
-            />
-          </div>
         </form>
 
         <AuthFooter
           prompt={footerNoAccount.title}
-          linkLabel={footerCreateAccount.title}
+          linkLabel="Create account"
           href="/create-account"
         />
 
         <div className="mt-6 flex flex-col gap-3 border-t border-border pt-5">
           <p className="text-caption text-muted-foreground">{notePrivacy.title}</p>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <SecurityBadge icon={Lock} label={badgeEncrypted.title} />
-            <a
-              href="/contact"
-              className="inline-flex items-center gap-1.5 text-caption font-medium text-muted-foreground hover:text-primary"
-            >
+            <a href="/contact" className={styles.supportLink}>
               <LifeBuoy size={14} strokeWidth={1.9} aria-hidden />
               {noteRecovery.title} {linkContactSupport.title}
             </a>

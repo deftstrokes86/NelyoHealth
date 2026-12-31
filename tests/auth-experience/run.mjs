@@ -1,0 +1,198 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm, mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium } from "@playwright/test";
+import { localDatabaseConfigFromEnv } from "../../packages/database/lib/index.js";
+const cfg = localDatabaseConfigFromEnv();
+if (
+  process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
+  cfg.host !== "127.0.0.1" ||
+  cfg.ssl ||
+  !/^nelyohealth_synthetic_[a-z0-9_]+$/.test(cfg.database) ||
+  process.env.RENDER
+)
+  throw Error("Disposable synthetic database required");
+const root = process.cwd(),
+  api = "http://127.0.0.1:4482",
+  web = "http://127.0.0.1:4392";
+const temp = await mkdtemp(join(tmpdir(), "nelyo-auth-ui-"));
+const mailFile = join(temp, "mail.jsonl");
+const children = [];
+let browser;
+const email = "synthetic-auth-" + randomUUID() + "@example.test";
+const password = "Synthetic-Original-" + randomUUID() + "!",
+  changed = "Synthetic-Recovery-" + randomUUID() + "!";
+const env = {
+  ...process.env,
+  HOST: "127.0.0.1",
+  NELYO_API_BASE_URL: api,
+  NELYO_PATIENT_EMAIL_ORIGIN: web,
+  NELYO_SYNTHETIC_AUTH_MAIL_FILE: mailFile
+};
+delete env.NELYO_AUTH_MAIL_ENDPOINT;
+delete env.NELYO_AUTH_MAIL_BEARER;
+function start(args, cwd, extra = {}) {
+  children.push(
+    spawn(process.execPath, args, {
+      cwd,
+      env: { ...env, ...extra },
+      stdio: ["ignore", "ignore", "inherit"]
+    })
+  );
+}
+async function ready(url) {
+  for (let i = 0; i < 120; i++) {
+    try {
+      if ((await fetch(url, { redirect: "manual" })).status < 400) return;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw Error("Readiness timeout");
+}
+async function mailLink(template) {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const entries = (await readFile(mailFile, "utf8"))
+        .trim()
+        .split("\n")
+        .map((s) => JSON.parse(s));
+      const entry = entries.findLast((m) => m.to === email && m.template === template);
+      if (entry) {
+        const url = new URL(entry.actionUrl);
+        assert.equal(url.origin, web);
+        return url.toString();
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw Error("Expected local-only synthetic email missing");
+}
+try {
+  start(["apps/api/lib/nest/main.js"], root, { PORT: "4482" });
+  start(
+    ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "4392"],
+    join(root, "apps/patient-web")
+  );
+  await ready(api + "/api/health");
+  await ready(web + "/sign-in");
+  browser = await chromium.launch({ executablePath: process.env.NELYO_TEST_CHROMIUM });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce"
+  });
+  const page = await context.newPage();
+  await page.goto(web + "/sign-in");
+  const form = page.locator("form").first();
+  await form.waitFor();
+  assert.equal(
+    await page.locator(".nh-site-header").count(),
+    0,
+    "auth must not show public marketing chrome"
+  );
+  assert.equal(await page.locator("main").count(), 1);
+  assert.ok(
+    (await form.boundingBox()).y < 320,
+    "mobile account form must be immediately accessible"
+  );
+  assert.equal(
+    await page.getByRole("button", { name: /google|apple|microsoft/i }).count(),
+    0,
+    "unconfigured login options must not look like actions"
+  );
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  if (process.env.NELYO_AUTH_UI_SCREENSHOT_DIR) {
+    await mkdir(process.env.NELYO_AUTH_UI_SCREENSHOT_DIR, { recursive: true });
+    await page.screenshot({
+      path: join(process.env.NELYO_AUTH_UI_SCREENSHOT_DIR, "sign-in-mobile.png"),
+      fullPage: true
+    });
+  }
+  const createLink = page.locator('a[href="/create-account"]').first();
+  assert.ok((await createLink.boundingBox()).height >= 44);
+  await page
+    .getByRole("link", { name: /create.*account/i })
+    .first()
+    .click();
+  await page.waitForURL("**/create-account");
+  await page.getByRole("textbox", { name: /name/i }).fill("Synthetic UI Applicant");
+  await page.getByRole("textbox", { name: /email/i }).fill(email);
+  const consent = page.getByRole("checkbox");
+  await consent.focus();
+  await consent.press("Space");
+  assert.equal(await consent.isChecked(), true, "keyboard consent must update the actual checkbox");
+  await page.getByRole("button", { name: /create.*account/i }).click();
+  const activation = await mailLink("activate");
+  console.log("Synthetic registration and local activation email accepted.");
+  await page.goto(activation);
+  await page.getByLabel("Choose a password").fill(password);
+  await page.getByLabel("Confirm password").fill(password + "different");
+  await page.getByRole("button", { name: "Verify and activate" }).click();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: /passwords don’t match/i })
+    .waitFor();
+  await page.getByLabel("Confirm password").fill(password);
+  await page.getByRole("button", { name: "Verify and activate" }).click();
+  await page.getByText("Email verified. You can now sign in.", { exact: true }).waitFor();
+  console.log("Activation and password mismatch workflow passed.");
+  await page.getByRole("link", { name: "Go to sign in" }).click();
+  await page.waitForURL("**/sign-in");
+  async function signIn(pw) {
+    await page.getByRole("textbox", { name: /email/i }).fill(email);
+    await page
+      .getByLabel(/password/i, { exact: false })
+      .first()
+      .fill(pw);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  }
+  await signIn("wrong-" + password);
+  await page.getByRole("alert").waitFor();
+  assert.ok(page.url().endsWith("/sign-in"));
+  await signIn(password);
+  await page.waitForURL(/\/(dashboard|account)$/);
+  await page.getByRole("button", { name: "Open care navigation" }).click();
+  await page.getByRole("navigation", { name: "Care workspace navigation" }).waitFor();
+  await page.getByRole("button", { name: "Close care navigation" }).click();
+  console.log("Invalid password, successful sign-in and mobile workspace verified.");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.waitForURL("**/sign-in");
+  const forgot = page.getByRole("link", { name: /forgot.*password/i });
+  assert.ok((await forgot.boundingBox()).height >= 44);
+  await forgot.click();
+  await page.waitForURL("**/forgot-password");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Send email link" }).click();
+  const reset = await mailLink("password-reset");
+  console.log("Local account recovery email accepted.");
+  await page.goto(reset);
+  await page.getByLabel("New password").fill(changed);
+  await page.getByLabel("Confirm password").fill(changed);
+  await page.getByRole("button", { name: "Set new password" }).click();
+  await page
+    .getByText("Password changed. Sign in with your new password.", { exact: true })
+    .waitFor();
+  await page.getByRole("link", { name: "Go to sign in" }).click();
+  await page.waitForURL("**/sign-in");
+  await signIn(changed);
+  await page.waitForURL(/\/(dashboard|account)$/);
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.waitForURL("**/sign-in");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  assert.equal(await page.locator("main").count(), 1);
+  if (process.env.NELYO_AUTH_UI_SCREENSHOT_DIR)
+    await page.screenshot({
+      path: join(process.env.NELYO_AUTH_UI_SCREENSHOT_DIR, "sign-in-desktop.png"),
+      fullPage: true
+    });
+  await context.close();
+  console.log(
+    "PASS: actual synthetic account sign-up, local email activation, password mismatch, invalid and valid sign-in, protected workspace/logout, real local reset and changed-password sign-in, mobile-first form and no dormant OAuth buttons."
+  );
+} finally {
+  await browser?.close();
+  for (const p of children) p.kill("SIGTERM");
+  await rm(temp, { recursive: true, force: true });
+}

@@ -1,5 +1,7 @@
 import { marketingContentById } from "@nelyohealth/content-registry";
 import { AccountEmailForm } from "../../src/components/auth/AccountEmailForm";
+import { AuthLayout } from "../../src/components/auth/AuthLayout";
+import { AuthCard } from "../../src/components/auth/AuthCard";
 
 export const metadata = {
   title: "Recover access | NelyoHealth",
@@ -8,11 +10,19 @@ export const metadata = {
 
 export default function ForgotPasswordPage() {
   return (
-    <section className="mx-auto max-w-lg px-6 py-12">
-      <h1 className="mb-4 text-h4 font-semibold">
-        {marketingContentById.get("auth-forgot-password.hero.headline")?.title}
-      </h1>
-      <AccountEmailForm mode="password-reset-requests" />
-    </section>
+    <AuthLayout
+      contextTitle="Recover your account"
+      contextDescription="We will help you safely return to your account. Use the email address associated with it."
+    >
+      <AuthCard
+        title={
+          marketingContentById.get("auth-forgot-password.hero.headline")?.title ??
+          "Recover your account"
+        }
+        subtitle="We will help you safely return to your account. Use the email address associated with it."
+      >
+        <AccountEmailForm mode="password-reset-requests" />
+      </AuthCard>
+    </AuthLayout>
   );
 }

@@ -1,5 +1,7 @@
 import { marketingContentById } from "@nelyohealth/content-registry";
 import { AccountEmailForm } from "../../src/components/auth/AccountEmailForm";
+import { AuthLayout } from "../../src/components/auth/AuthLayout";
+import { AuthCard } from "../../src/components/auth/AuthCard";
 
 export const metadata = {
   title: "Reset your password | NelyoHealth",
@@ -8,11 +10,19 @@ export const metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <section className="mx-auto max-w-lg px-6 py-12">
-      <h1 className="mb-4 text-h4 font-semibold">
-        {marketingContentById.get("auth-reset-password.hero.headline")?.title}
-      </h1>
-      <AccountEmailForm mode="password-resets" />
-    </section>
+    <AuthLayout
+      contextTitle="Set a new password"
+      contextDescription="Use your verified recovery link. Never share your password or recovery link."
+    >
+      <AuthCard
+        title={
+          marketingContentById.get("auth-reset-password.hero.headline")?.title ??
+          "Set a new password"
+        }
+        subtitle="Use your verified recovery link. Never share your password or recovery link."
+      >
+        <AccountEmailForm mode="password-resets" />
+      </AuthCard>
+    </AuthLayout>
   );
 }

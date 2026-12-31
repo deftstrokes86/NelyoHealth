@@ -12,11 +12,6 @@ import { registrationRequestSchema } from "../../src/lib/auth-schemas";
 type SubmitState = "idle" | "submitting" | "success";
 
 export default function CreateAccountPage() {
-  const brand = useContent("marketing-microcopy.brand.name");
-  const hero = useContent("auth-create-account.hero.headline");
-  const trustEssentials = useContent("auth-create-account.trust.essentials");
-  const trustControl = useContent("auth-create-account.trust.control");
-  const trustEveryRole = useContent("auth-create-account.trust.every-role");
   const card = useContent("auth-create-account.card.title");
   const fieldName = useContent("auth-create-account.field.name");
   const fieldEmail = useContent("auth-create-account.field.email");
@@ -93,22 +88,26 @@ export default function CreateAccountPage() {
 
   const isSubmitting = state === "submitting" || state === "success";
 
-  const heroImage = {
-    src: "/assets/create-account-hero.png",
-    alt: `${brand.title} — ${hero.title}`,
-    width: 597,
-    height: 1402
-  };
-  const srOnlyDescription = (
-    <>
-      {hero.body} {trustEssentials.title} {trustEssentials.body} {trustControl.title}{" "}
-      {trustControl.body} {trustEveryRole.title} {trustEveryRole.body}
-    </>
-  );
-
   if (state === "success") {
     return (
-      <AuthLayout image={heroImage} srOnlyDescription={srOnlyDescription}>
+      <AuthLayout
+        contextTitle="Start with one connected care account."
+        contextDescription="Create your account, verify your email, and return to the care workspace available to you."
+        trustPoints={[
+          {
+            title: "One care identity",
+            body: "Your own care journey stays linked to your account."
+          },
+          {
+            title: "Clear next steps",
+            body: "Verify your email before setting your password and signing in."
+          },
+          {
+            title: "Permissions, not assumptions",
+            body: "Family or professional access is subject to the relevant account checks."
+          }
+        ]}
+      >
         <AuthCard title={successCheckEmail.title} subtitle={successCheckEmail.body}>
           <div className="flex flex-col items-center gap-4 py-6 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ds-brand-50 text-ds-brand-600">
@@ -129,7 +128,21 @@ export default function CreateAccountPage() {
   }
 
   return (
-    <AuthLayout image={heroImage} srOnlyDescription={srOnlyDescription}>
+    <AuthLayout
+      contextTitle="Start with one connected care account."
+      contextDescription="Create your account, verify your email, and return to the care workspace available to you."
+      trustPoints={[
+        { title: "One care identity", body: "Your own care journey stays linked to your account." },
+        {
+          title: "Clear next steps",
+          body: "Verify your email before setting your password and signing in."
+        },
+        {
+          title: "Permissions, not assumptions",
+          body: "Family or professional access is subject to the relevant account checks."
+        }
+      ]}
+    >
       <AuthCard title={card.title} subtitle={card.body}>
         <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
           <AuthInput

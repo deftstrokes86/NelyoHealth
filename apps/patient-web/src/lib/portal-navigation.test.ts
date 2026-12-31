@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
-import { isAuthenticatedPortalPath, portalNavigation } from "./portal-navigation";
+import { isAuthEntryPath, isAuthenticatedPortalPath, portalNavigation } from "./portal-navigation";
 const patient = { workspace: "personal", actorRole: "patient" };
 describe("authenticated workspace navigation", () => {
   it("places only actual private routes in the private shell", () => {
@@ -28,4 +28,9 @@ describe("authenticated workspace navigation", () => {
     expect(portalNavigation({...flags,NELYO_DEPLOYMENT_ENV:"staging"},patient).map(i=>i.href)).toEqual(base.map(i=>i.href));
     expect(portalNavigation(flags,{workspace:"organization",actorRole:"member"}).map(i=>i.href)).toEqual(["/account"]);
   });
+});
+
+it("isolates the real account entry routes without hiding ordinary public or protected routes",()=>{
+  for(const path of ["/sign-in","/create-account","/forgot-password","/reset-password","/verify-email","/sign-in/"]) expect(isAuthEntryPath(path)).toBe(true);
+  for(const path of ["/","/account","/dashboard","/patient/sign-in","/not-sign-in"]) expect(isAuthEntryPath(path)).toBe(false);
 });

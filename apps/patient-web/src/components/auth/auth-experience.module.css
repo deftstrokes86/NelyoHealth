@@ -1,0 +1,324 @@
+/* New, scoped semantic account-entry visual system. No decorative UI is a fake control. */
+.experience {
+  --auth-canvas: #f7f8f4;
+  --auth-surface: #fff;
+  --auth-ink: #142d39;
+  --auth-muted: #344f59;
+  --auth-action: #0c6156;
+  --auth-soft: #e9f3ef;
+  --auth-border: #c9d9d3;
+  --auth-danger: #b42318;
+  --auth-story: #142d39;
+  --auth-story-ink: #f7f8f4;
+  --auth-thread: #9bddd2;
+  --auth-radius: 16px;
+  --auth-radius-sm: 8px;
+  --auth-xs: 4px;
+  --auth-sm: 8px;
+  --auth-md: 12px;
+  --auth-space: 16px;
+  --auth-lg: 24px;
+  --auth-xl: 32px;
+  --auth-2xl: 48px;
+  --auth-text-caption: 0.75rem;
+  --auth-text-small: 0.875rem;
+  --auth-text-body: 1rem;
+  --auth-text-brand: 1.125rem;
+  --auth-text-heading: 2rem;
+  --auth-text-display: 3rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  min-height: 100dvh;
+  color-scheme: light;
+  font-size: var(--auth-text-body);
+  background: var(--auth-canvas);
+  color: var(--auth-ink);
+}
+.experience :is(a, button, input):focus-visible {
+  outline: 2px solid var(--auth-action);
+  outline-offset: 2px;
+}
+.formSide {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--auth-xl) var(--auth-2xl);
+}
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--auth-space);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--auth-md);
+  color: var(--auth-ink);
+  text-decoration: none;
+  min-width: 0;
+}
+.brand strong {
+  display: block;
+  font-size: var(--auth-text-brand);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.brand small {
+  display: block;
+  font-size: var(--auth-text-caption);
+  color: var(--auth-muted);
+}
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: var(--auth-radius);
+  color: var(--auth-surface);
+  background: var(--auth-action);
+}
+.help {
+  color: var(--auth-action);
+  display: flex;
+  align-items: center;
+  gap: var(--auth-xs);
+  font-weight: 600;
+  font-size: var(--auth-text-small);
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.formContent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: var(--auth-2xl) 0;
+}
+.card {
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+}
+.cardIntro {
+  display: grid;
+  gap: var(--auth-sm);
+  margin-bottom: var(--auth-xl);
+}
+.cardIntro h1 {
+  margin: 0;
+  font-size: var(--auth-text-heading);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--auth-ink);
+}
+.cardIntro p {
+  margin: 0;
+  color: var(--auth-muted);
+  line-height: 1.55;
+  font-size: var(--auth-text-body);
+}
+.legalLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--auth-lg);
+  color: var(--auth-muted);
+  font-size: var(--auth-text-caption);
+}
+.legalLinks a {
+  color: inherit;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.story {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--auth-2xl);
+  background: var(--auth-story);
+  color: var(--auth-story-ink);
+}
+.eyebrow {
+  color: var(--auth-thread);
+  font-size: var(--auth-text-small);
+  font-weight: 600;
+  margin-bottom: var(--auth-space);
+}
+.story h2 {
+  font-size: clamp(2rem, 4vw, var(--auth-text-display));
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+  margin: 0;
+  max-width: 14ch;
+}
+.storyLead {
+  font-size: var(--auth-text-brand);
+  line-height: 1.55;
+  margin: var(--auth-space) 0 0;
+  max-width: 44ch;
+}
+.threadArt {
+  width: 100%;
+  height: auto;
+  max-width: 460px;
+  margin: var(--auth-xl) 0;
+  color: var(--auth-thread);
+}
+.trustPoints {
+  display: grid;
+  gap: var(--auth-lg);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  max-width: 46ch;
+}
+.trustPoints li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--auth-md);
+}
+.trustPoints svg {
+  flex: 0 0 22px;
+  color: var(--auth-thread);
+}
+.trustPoints strong {
+  font-size: var(--auth-text-body);
+  font-weight: 600;
+}
+.trustPoints p,
+.storyNote {
+  font-size: var(--auth-text-small);
+  line-height: 1.5;
+  margin: var(--auth-xs) 0 0;
+}
+.formContent :global(.nh-button--primary) {
+  background: var(--auth-action);
+  border-color: var(--auth-action);
+  color: var(--auth-surface);
+  min-height: 48px;
+  border-radius: var(--auth-radius-sm);
+}
+.formContent :global(.nh-input) {
+  background: var(--auth-surface);
+  border-color: var(--auth-border);
+  min-height: 48px;
+  border-radius: var(--auth-radius-sm);
+}
+.formContent :global(.nh-input__control) {
+  color: var(--auth-ink);
+}
+.formContent :global(.nh-input--error) {
+  border-color: var(--auth-danger);
+}
+.formContent :global(.nh-input__trailing) button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+.formContent input:not(:global(.nh-input__control)):not([type="checkbox"]) {
+  background: var(--auth-surface);
+  color: var(--auth-ink);
+  border-color: var(--auth-border);
+  min-height: 46px;
+  padding: var(--auth-md);
+  border-radius: var(--auth-radius-sm);
+}
+.formContent a {
+  color: var(--auth-action);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .formContent :global(.nh-button--primary),
+  .help {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+}
+@media (max-width: 767px) {
+  .experience {
+    display: flex;
+    flex-direction: column;
+  }
+  .formSide {
+    padding: var(--auth-space);
+    min-height: min(100dvh, 780px);
+  }
+  .formContent {
+    padding: var(--auth-xl) 0 var(--auth-lg);
+    align-items: flex-start;
+  }
+  .cardIntro {
+    margin-bottom: var(--auth-lg);
+  }
+  .cardIntro h1 {
+    font-size: var(--auth-text-heading);
+  }
+  .brandMark {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+  .story {
+    padding: var(--auth-xl) var(--auth-lg);
+  }
+  .story h2 {
+    font-size: var(--auth-text-heading);
+  }
+  .storyLead {
+    font-size: var(--auth-text-body);
+  }
+}
+
+.authFooter {
+  padding-top: var(--auth-space);
+  text-align: center;
+  font-size: var(--auth-text-small);
+  color: var(--auth-muted);
+}
+.authFooterLink,
+.supportLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--auth-action);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  gap: var(--auth-sm);
+}
+.supportLink {
+  font-size: var(--auth-text-small);
+}
+.formContent :global(.nh-input__control) {
+  font-size: var(--auth-text-body);
+}
+.formContent :global(.nh-label),
+.formContent :global(.text-body-sm),
+.formContent :global(.nh-button) {
+  font-size: var(--auth-text-small);
+}
+.formContent :global(.text-caption),
+.formContent :global(.nh-helper-text),
+.formContent :global(.nh-error-text) {
+  font-size: var(--auth-text-caption);
+}
+.formContent :global(.nh-button),
+.formContent :global(.nh-label) {
+  font-weight: 600;
+}
+.formContent :global(.nh-input) {
+  gap: var(--auth-sm);
+}
+.experience ::selection {
+  background: var(--auth-soft);
+  color: var(--auth-ink);
+}

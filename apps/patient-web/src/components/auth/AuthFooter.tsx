@@ -1,4 +1,5 @@
 import { Link } from "@nelyohealth/ui-foundation";
+import styles from "./auth-experience.module.css";
 
 export interface AuthFooterProps {
   prompt: string;
@@ -8,9 +9,9 @@ export interface AuthFooterProps {
 
 export function AuthFooter({ prompt, linkLabel, href }: AuthFooterProps) {
   return (
-    <p className="pt-6 text-center text-body-sm text-muted-foreground">
+    <p className={styles.authFooter}>
       {prompt}{" "}
-      <Link href={href} className="font-semibold text-primary hover:underline">
+      <Link href={href} className={styles.authFooterLink}>
         {linkLabel}
       </Link>
     </p>
