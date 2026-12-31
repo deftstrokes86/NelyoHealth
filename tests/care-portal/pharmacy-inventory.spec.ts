@@ -99,6 +99,69 @@ test("patient pharmacy search and reservation through actual portal, pharmacist 
     );
     await pharmacist.getByRole("button", { name: "Verify authenticator" }).click();
     expect((await verified).status()).toBe(200);
+    if (process.env.NELYO_LOCAL_ACCOUNT_SETTINGS === "1") {
+      await pharmacist.getByText("Account preferences", { exact: true }).click();
+      const settings = pharmacist.locator(".nh-staff-preferences");
+      const settingsUrl = providerOrigin + "/api/staff-settings?workspace=pharmacist";
+      const ownCookie = (await staff.cookies()).find(
+        (c) => c.name === "__Host-nelyo_pharmacist_session"
+      );
+      expect(ownCookie).toBeTruthy();
+      expect(
+        (
+          await pharmacist.request.post(settingsUrl, {
+            headers: {
+              origin: "https://untrusted.example.invalid",
+              cookie: ownCookie!.name + "=" + ownCookie!.value
+            },
+            data: {}
+          })
+        ).status()
+      ).toBe(403);
+      expect(
+        (
+          await pharmacist.request.get(
+            providerOrigin + "/api/staff-settings?workspace=pharmacyManagement"
+          )
+        ).status()
+      ).toBe(401);
+
+      await settings.getByLabel("Preferred display name").fill("Synthetic pharmacist");
+      await settings.getByLabel("Preferred communication language").selectOption("Igbo");
+      await settings.getByLabel("Larger text").check();
+      await settings.getByLabel("Reduce animation").check();
+      await settings.getByRole("button", { name: "Save preferences" }).click();
+      await expect(settings.getByText("Preferences saved.", { exact: true })).toBeVisible();
+      expect(
+        await pharmacist.evaluate(() => getComputedStyle(document.documentElement).fontSize)
+      ).toBe("18px");
+      expect(await pharmacist.locator("html").getAttribute("data-nh-staff-motion")).toBe("true");
+      await pharmacist.reload();
+      await pharmacist.getByText("Account preferences", { exact: true }).click();
+      await expect(settings.getByLabel("Preferred display name")).toHaveValue(
+        "Synthetic pharmacist"
+      );
+      await expect(settings.getByLabel("Preferred communication language")).toHaveValue("Igbo");
+      await expect(settings.getByLabel("Larger text")).toBeChecked();
+      for (const width of [390, 768, 1440]) {
+        await pharmacist.setViewportSize({ width, height: 900 });
+        expect(await settings.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        const audit = await new AxeBuilder({ page: pharmacist })
+          .include(".nh-staff-preferences")
+          .analyze();
+        expect(audit.violations.map((v) => v.id)).toEqual([]);
+      }
+      await settings.getByLabel("Preferred display name").fill("Discard me");
+      await settings.getByRole("button", { name: "Discard changes" }).click();
+      await expect(settings.getByLabel("Preferred display name")).toHaveValue(
+        "Synthetic pharmacist"
+      );
+      await settings.getByLabel("Larger text").uncheck();
+      await settings.getByLabel("Reduce animation").uncheck();
+      await settings.getByRole("button", { name: "Save preferences" }).click();
+      await expect(settings.getByText("Preferences saved.", { exact: true })).toBeVisible();
+      await pharmacist.getByText("Account preferences", { exact: true }).click();
+    }
     await pharmacist.getByRole("textbox", { name: "Medication SKU", exact: true }).fill(sku);
     await pharmacist.getByLabel("Strength").fill("SYN-Strength");
     await pharmacist.getByLabel("Dosage form").fill("SYN-Tablet");
@@ -630,9 +693,13 @@ test("patient pharmacy search and reservation through actual portal, pharmacist 
         )
       ).rows[0].count
     ).toBe(1);
-    await pharmacist.getByRole("navigation", { name: "Pharmacy work areas" })
-      .getByRole("button", { name: "Inventory", exact: true }).click();
-    await expect(pharmacist.getByRole("textbox", { name: "Medication SKU", exact: true })).toBeVisible();
+    await pharmacist
+      .getByRole("navigation", { name: "Pharmacy work areas" })
+      .getByRole("button", { name: "Inventory", exact: true })
+      .click();
+    await expect(
+      pharmacist.getByRole("textbox", { name: "Medication SKU", exact: true })
+    ).toBeVisible();
     await pharmacist.route("**/api/pharmacist?view=inventory&branch=*", (route) =>
       route.abort("failed")
     );
@@ -646,7 +713,9 @@ test("patient pharmacy search and reservation through actual portal, pharmacist 
     await expect(
       pharmacist.getByRole("textbox", { name: "Medication SKU", exact: true })
     ).toBeVisible();
-    await expect(pharmacist.getByRole("button", { name: "Edit " + sku, exact: true })).toBeVisible();
+    await expect(
+      pharmacist.getByRole("button", { name: "Edit " + sku, exact: true })
+    ).toBeVisible();
     if (opsPage && opsSession) {
       await pool.query(
         "UPDATE nelyo_identity.session SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1",

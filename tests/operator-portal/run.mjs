@@ -407,6 +407,26 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("heading", { name: "Operations overview" }).waitFor();
   await page.getByRole("heading", { name: "Operator permissions" }).waitFor();
+  if (process.env.NELYO_LOCAL_ACCOUNT_SETTINGS === "1") {
+    await page.getByText("Account preferences", { exact: true }).click();
+    const settings = page.locator(".nh-staff-preferences");
+    await settings.getByLabel("Preferred communication language").selectOption("Hausa");
+    await settings.getByLabel("Preferred display name").fill("Synthetic operator preference");
+    await settings.getByRole("button", { name: "Save preferences" }).click();
+    await settings.getByText("Preferences saved.", { exact: true }).waitFor();
+    await page.reload();
+    await page.getByText("Account preferences", { exact: true }).click();
+    assert.equal(
+      await settings.getByLabel("Preferred display name").inputValue(),
+      "Synthetic operator preference"
+    );
+    assert.equal(
+      await settings.getByLabel("Preferred communication language").inputValue(),
+      "Hausa"
+    );
+    await page.getByText("Account preferences", { exact: true }).click();
+  }
+
   if (allPanels) {
     for (const heading of [
       "Clinician applications",

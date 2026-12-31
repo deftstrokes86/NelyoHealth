@@ -1,6 +1,6 @@
 import { DiagnosticAction } from "./diagnostic-action";
 import { PrescriptionAction } from "./prescription-action";
-import { LocalVideoPanel } from "@nelyohealth/ui-foundation";
+import { LocalVideoPanel, ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -107,6 +107,9 @@ export default async function ClinicianSchedulePage() {
         <form action="/api/auth/sign-out" method="post">
           <button type="submit">Sign out</button>
         </form>
+        {access === "allowed" && process.env.NELYO_LOCAL_ACCOUNT_SETTINGS === "1" && (
+          <ProfessionalAccountPreferences endpoint="/api/staff-settings?workspace=clinician" />
+        )}
         {links.length > 0 && (
           <nav aria-label="Available clinical workspaces" className={styles.links}>
             {links.map((item) => (

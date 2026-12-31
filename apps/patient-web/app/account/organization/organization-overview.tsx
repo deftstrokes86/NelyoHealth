@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Building2, ShieldCheck, MapPin, RefreshCw, ArrowRightLeft } from "lucide-react";
@@ -74,6 +75,7 @@ export function OrganizationOverview({ switchEnabled }: { switchEnabled: boolean
       )}
       {data && (
         <>
+          <ProfessionalAccountPreferences endpoint="/api/local-account-settings" />
           <section className={styles.identity} aria-labelledby="context-title">
             <div className={styles.icon}>
               <Building2 size={36} aria-hidden />

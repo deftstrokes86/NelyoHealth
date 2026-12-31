@@ -24,9 +24,19 @@ import { createMeta } from "../api-envelope.js";
 import { Authorize } from "./authorization-metadata.js";
 import type { AuthenticatedRequest } from "./authorization.guard.js";
 import { DATABASE_POOL } from "./authorization-tokens.js";
-function scope(req: AuthenticatedRequest) {
+function scope(req: AuthenticatedRequest, allowStaff = false) {
   const c = req.actingContext!;
-  return { accountId: c.identity.accountId, sessionId: c.sessionId };
+  const own = { accountId: c.identity.accountId, sessionId: c.sessionId };
+  if (
+    allowStaff &&
+    c.workspace === "organization" &&
+    c.activeTenantValid &&
+    c.activeTenantId &&
+    c.authLevel === "elevated"
+  ) {
+    return { ...own, staff: { tenantId: c.activeTenantId, role: c.persona.actorRole } };
+  }
+  return own;
 }
 function envelope(req: AuthenticatedRequest, data: unknown, tag: string) {
   return {
@@ -53,7 +63,7 @@ export class AccountSettingsController {
   @Authorize()
   @Header("Cache-Control", "no-store")
   async read(@Req() req: AuthenticatedRequest) {
-    const data = await this.service.read(scope(req));
+    const data = await this.service.read(scope(req, true));
     if (!data) throw new NotFoundException();
     return envelope(req, data, "api.session.local-account-settings");
   }
@@ -64,7 +74,7 @@ export class AccountSettingsController {
   async save(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     if (!validAccountPreferences(body))
       throw new BadRequestException("Invalid account preferences");
-    const result = await this.service.save(scope(req), body);
+    const result = await this.service.save(scope(req, true), body);
     if (!result) throw new NotFoundException();
     if (result.status === "denied") throw new ForbiddenException();
     if (result.status === "conflict")

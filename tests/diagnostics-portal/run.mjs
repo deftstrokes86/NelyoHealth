@@ -214,6 +214,18 @@ try {
         .fill(totpAtStep(who.seed, Math.floor(Date.now() / 30000)));
       await page.getByRole("button", { name: "Verify", exact: true }).click();
       await page.getByRole("button", { name: "Sign out" }).waitFor();
+      if (process.env.NELYO_LOCAL_ACCOUNT_SETTINGS === "1") {
+        await page.getByText("Account preferences", { exact: true }).click();
+        const settings = page.locator(".nh-staff-preferences");
+        await settings.getByLabel("Preferred display name").fill("Synthetic laboratory preference");
+        await settings.getByRole("button", { name: "Save preferences" }).click();
+        await settings.getByText("Preferences saved.", { exact: true }).waitFor();
+        assert.equal(
+          await settings.getByLabel("Preferred display name").inputValue(),
+          "Synthetic laboratory preference"
+        );
+        await page.getByText("Account preferences", { exact: true }).click();
+      }
     }
     return { context, page };
   }

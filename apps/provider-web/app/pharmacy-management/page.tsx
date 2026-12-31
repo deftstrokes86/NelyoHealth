@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import { useEffect, useState, type FormEvent } from "react";
 import { SecureProfessionalForm } from "../../src/components/secure-professional-form";
 type Branch = {
@@ -208,6 +209,7 @@ export default function PharmacyManagement() {
       )}
       {step === "workspace" && (
         <>
+          <ProfessionalAccountPreferences endpoint="/api/staff-settings?workspace=pharmacyManagement" />
           <div className="ph-toolbar">
             <button disabled={busy} onClick={() => void post({ action: "sign-out" })}>
               Sign out

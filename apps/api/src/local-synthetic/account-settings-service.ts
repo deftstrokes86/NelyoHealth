@@ -7,6 +7,8 @@ import {
   PgTransactionAdapter,
   runTransactionalCommand
 } from "@nelyohealth/database";
+import { personaIdForRoleCode } from "../acting-context-resolver.js";
+import { isKnownPersona } from "@nelyohealth/platform-registry";
 import { localUuid } from "./synthetic-identity-rules.js";
 
 const languages = ["English", "Yoruba", "Igbo", "Hausa", "Other"] as const;
@@ -17,7 +19,7 @@ type Preferences = {
   largeText: boolean;
   reducedMotion: boolean;
 };
-type Scope = { accountId: string; sessionId: string };
+type Scope = { accountId: string; sessionId: string; staff?: { tenantId: string; role: string } };
 type Current = { person_id: string; login_email: string; display_name: string };
 type Contact = { kind: "email" | "phone"; value: string; verified: boolean };
 type Row = {
@@ -44,6 +46,31 @@ export function validAccountPreferences(value: unknown): value is Preferences {
   );
 }
 export async function currentAccountSettings(db: DB, s: Scope, lock = false) {
+  if (s.staff) {
+    if (
+      !localUuid.test(s.staff.tenantId) ||
+      (!isKnownPersona(s.staff.role) && s.staff.role !== "platform-admin") ||
+      s.staff.role === "patient"
+    )
+      return null;
+    const account = await db.query<Current>(
+      `SELECT a.person_id,a.login_email,p.display_name FROM nelyo_identity.user_account a
+      JOIN nelyo_identity.person p ON p.id=a.person_id JOIN nelyo_identity.session s ON s.user_account_id=a.id
+      WHERE a.id=$1 AND s.id=$2 AND s.active_tenant_id=$3 AND s.auth_level='elevated' AND s.status='active' AND s.expires_at>NOW()
+      AND a.status='active' AND (a.login_email LIKE '%@example.invalid' OR a.login_email LIKE '%@example.test') ${lock ? "FOR UPDATE OF a,s" : ""}`,
+      [s.accountId, s.sessionId, s.staff.tenantId]
+    );
+    const row = account.rows[0];
+    if (!row) return null;
+    const roles = await db.query<{ role_code: string }>(
+      `SELECT r.role_code FROM nelyo_tenancy.role_assignment r
+      JOIN nelyo_tenancy.organization_membership m ON m.id=r.membership_id AND m.organization_id=r.organization_id
+      JOIN nelyo_tenancy.organization o ON o.id=m.organization_id
+      WHERE m.person_id=$1 AND o.id=$2 AND m.status='active' AND o.status='active' AND r.status='active' ${lock ? "FOR SHARE OF r,m,o" : ""}`,
+      [row.person_id, s.staff.tenantId]
+    );
+    return roles.rows.some((r) => personaIdForRoleCode(r.role_code) === s.staff!.role) ? row : null;
+  }
   const q = await db.query<Current>(
     `SELECT a.person_id,a.login_email,p.display_name FROM nelyo_identity.user_account a
  JOIN nelyo_identity.person p ON p.id=a.person_id JOIN nelyo_identity.session s ON s.user_account_id=a.id
@@ -100,7 +127,7 @@ export function createLocalAccountSettingsService(
         loginEmail: account.login_email,
         contacts: contacts.rows,
         canRequestPasswordReset:
-          !!env.NELYO_SYNTHETIC_AUTH_MAIL_FILE && !!env.NELYO_PATIENT_EMAIL_ORIGIN,
+          !s.staff && !!env.NELYO_SYNTHETIC_AUTH_MAIL_FILE && !!env.NELYO_PATIENT_EMAIL_ORIGIN,
         preferences: row
           ? {
               version: row.version,
@@ -131,9 +158,9 @@ export function createLocalAccountSettingsService(
           action: "save",
           actor: {
             accountRef: s.accountId,
-            personaKind: "personal",
-            actorRole: "patient",
-            tenantRef: null
+            personaKind: s.staff ? "staff" : "personal",
+            actorRole: s.staff?.role ?? "patient",
+            tenantRef: s.staff?.tenantId ?? null
           },
           safeContext: {
             requestId,

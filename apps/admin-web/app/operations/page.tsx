@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import styles from "./operator-entry.module.css";
 import { NotificationsPanel } from "./notifications-panel";
 import { FinancePanel } from "./finance-panel";
@@ -247,6 +248,7 @@ export default function OperationsPage() {
       )}
       {stage === "queue" && (
         <section aria-label="Operator workspace">
+          <ProfessionalAccountPreferences endpoint="/api/staff-settings" />
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <button onClick={() => void refresh()} disabled={busy}>
               Refresh workspace

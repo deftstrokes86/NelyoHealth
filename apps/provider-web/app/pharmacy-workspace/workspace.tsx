@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { SecureProfessionalForm } from "../../src/components/secure-professional-form";
 import { InventoryOperationsPanel } from "./inventory-operations-panel";
@@ -280,6 +281,11 @@ export function PharmacyWorkspace({ clinical }: { clinical: boolean }) {
       )}
       {step === "workspace" && (
         <>
+          <ProfessionalAccountPreferences
+            endpoint={
+              "/api/staff-settings?workspace=" + (clinical ? "pharmacist" : "pharmacyOperations")
+            }
+          />
           <div className="ph-toolbar">
             <button onClick={() => void post({ action: "sign-out" })} disabled={busy}>
               Sign out

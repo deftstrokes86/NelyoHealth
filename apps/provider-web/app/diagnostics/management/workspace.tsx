@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import { LaboratorySignIn } from "../sign-in";
 import { useEffect, useState, type FormEvent } from "react";
 type Dashboard = {
@@ -101,6 +102,7 @@ export function Management() {
       <p role="status">{notice}</p>
       {data && (
         <>
+          <ProfessionalAccountPreferences endpoint="/api/staff-settings?workspace=labManagement" />
           {data.reviewer ? (
             <form
               onSubmit={(e) =>

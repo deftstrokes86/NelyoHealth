@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
+import {
+  isAuthEntryPath,
+  isAuthenticatedPortalPath,
+  isPrivatePathDescendant
+} from "../../apps/patient-web/src/lib/portal-navigation.js";
 
 const APP_ROOT = join(__dirname, "..", "..", "apps", "patient-web", "app");
 
@@ -13,6 +18,11 @@ const collectRouteFiles = (dir: string, acc: string[] = []) => {
       // not marketing — it carries functional UI labels, not content-registry copy,
       // and is deliberately outside this marketing boundary (ADR-0014 Ruling 3).
       if (entry.name === "(portal)") continue;
+      // Follow the same actual route boundary as the application; functional account
+      // and authentication pages have deliberately moved outside the route group.
+      const path = "/" + relative(APP_ROOT, full).replaceAll("\\", "/");
+      if (isAuthEntryPath(path) || isAuthenticatedPortalPath(path) || isPrivatePathDescendant(path))
+        continue;
       collectRouteFiles(full, acc);
       continue;
     }
@@ -52,6 +62,25 @@ describe("marketing pages boundary — no inline strings", () => {
     expect(routeFiles.filter((path) => path.endsWith("page.tsx")).length).toBeGreaterThanOrEqual(
       15
     );
+  });
+
+  it("includes public marketing content while excluding functional authentication and private account pages", () => {
+    for (const path of [
+      "page.tsx",
+      "doctors/page.tsx",
+      "hospitals/page.tsx",
+      "pricing/page.tsx",
+      "trust-and-safety/page.tsx"
+    ])
+      expect(routeFiles).toContain(join(APP_ROOT, path));
+    for (const path of [
+      "create-account/page.tsx",
+      "sign-in/page.tsx",
+      "account/page.tsx",
+      "account/settings/page.tsx",
+      "account/security/sessions/page.tsx"
+    ])
+      expect(routeFiles).not.toContain(join(APP_ROOT, path));
   });
 
   for (const file of routeFiles) {

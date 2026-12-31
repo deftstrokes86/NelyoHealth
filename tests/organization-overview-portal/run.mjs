@@ -155,6 +155,15 @@ try {
   await page.getByRole("heading", { name: org.displayName, level: 1 }).waitFor();
   assert.equal(await page.getByRole("heading", { name: first.displayName }).count(), 1);
   assert.equal(await page.getByRole("heading", { name: second.displayName }).count(), 1);
+  if (process.env.NELYO_LOCAL_ACCOUNT_SETTINGS === "1") {
+    await page.getByText("Account preferences", { exact: true }).click();
+    const settings = page.locator(".nh-staff-preferences");
+    await settings.getByLabel("Preferred communication language").selectOption("Yoruba");
+    await settings.getByRole("button", { name: "Save preferences" }).click();
+    await settings.getByText("Preferences saved.", { exact: true }).waitFor();
+    await page.getByText("Account preferences", { exact: true }).click();
+  }
+
   assert.equal(await page.getByText("Synthetic suspended site").count(), 0);
   const dto = await page.evaluate(async () => {
     const r = await fetch("/api/organization-overview");

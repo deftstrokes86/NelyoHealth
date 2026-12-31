@@ -1,0 +1,42 @@
+import type { NextRequest } from "next/server";
+import {
+  portalResponse,
+  portalSameOrigin,
+  providerApi,
+  providerSessionCookie
+} from "../../../src/lib/portal";
+const sessions: Record<string, string> = {
+  clinician: providerSessionCookie,
+  pharmacist: "__Host-nelyo_pharmacist_session",
+  pharmacyOperations: "__Host-nelyo_pharmacy_operations_session",
+  pharmacyManagement: "__Host-nelyo_pharmacy_admin_session",
+  labStaff: "__Host-nelyo_diagnostic_staff_session",
+  labManagement: "__Host-nelyo_diagnostic_management_session"
+};
+async function relay(req: NextRequest, method: "GET" | "POST") {
+  if (
+    process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
+    process.env.RENDER ||
+    process.env.NELYO_LOCAL_ACCOUNT_SETTINGS !== "1"
+  )
+    return portalResponse(404, { data: null });
+  const role = req.nextUrl.searchParams.get("workspace") ?? "";
+  if (!Object.hasOwn(sessions, role)) return portalResponse(400, { data: null });
+  const token = req.cookies.get(sessions[role]!)?.value;
+  if (!token) return portalResponse(401, { data: null });
+  if (method === "POST" && !portalSameOrigin(req)) return portalResponse(403, { data: null });
+  try {
+    const body = method === "POST" ? await req.json().catch(() => null) : undefined;
+    if (method === "POST" && !body) return portalResponse(400, { data: null });
+    const result = await providerApi("/api/session/local-account-settings", token, {
+      method,
+      body
+    });
+    if (!result) return portalResponse(503, { data: null });
+    return portalResponse(result.status, result.ok ? await result.json() : { data: null });
+  } catch {
+    return portalResponse(503, { data: null });
+  }
+}
+export const GET = (req: NextRequest) => relay(req, "GET");
+export const POST = (req: NextRequest) => relay(req, "POST");

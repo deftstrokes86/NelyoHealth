@@ -1,0 +1,49 @@
+import { NextResponse, type NextRequest } from "next/server";
+const response = (status: number, body: unknown) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+async function relay(req: NextRequest, method: "GET" | "POST") {
+  if (
+    process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
+    process.env.RENDER ||
+    process.env.NELYO_LOCAL_ACCOUNT_SETTINGS !== "1" ||
+    process.env.NELYO_LOCAL_OPERATOR_MFA !== "1"
+  )
+    return response(404, { data: null });
+  const token = req.cookies.get("__Host-nelyo_operator_session")?.value;
+  if (!token) return response(401, { data: null });
+  if (method === "POST") {
+    try {
+      const origin = req.headers.get("origin") ?? req.headers.get("referer");
+      if (
+        !origin ||
+        new URL(origin).origin !== req.nextUrl.protocol + "//" + req.headers.get("host")
+      )
+        return response(403, { data: null });
+    } catch {
+      return response(403, { data: null });
+    }
+  }
+  try {
+    const base = new URL(process.env.NELYO_API_BASE_URL ?? "http://127.0.0.1:4000");
+    if (base.protocol !== "http:" || base.hostname !== "127.0.0.1")
+      return response(503, { data: null });
+    const body = method === "POST" ? await req.json().catch(() => null) : undefined;
+    if (method === "POST" && !body) return response(400, { data: null });
+    const result = await fetch(new URL("/api/session/local-account-settings", base), {
+      method,
+      headers: {
+        "x-nelyo-session": token,
+        ...(body ? { "content-type": "application/json" } : {})
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(8000)
+    });
+    return response(result.status, result.ok ? await result.json() : { data: null });
+  } catch {
+    return response(503, { data: null });
+  }
+}
+export const GET = (req: NextRequest) => relay(req, "GET");
+export const POST = (req: NextRequest) => relay(req, "POST");

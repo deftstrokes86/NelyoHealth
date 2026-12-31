@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import { LaboratorySignIn } from "./sign-in";
 import { useEffect, useState } from "react";
 type Request = {
@@ -99,6 +100,9 @@ export function DiagnosticsWorkspace() {
             })
           }
         />
+      )}
+      {view === "staff" && accessState === "authorized" && (
+        <ProfessionalAccountPreferences endpoint="/api/staff-settings?workspace=labStaff" />
       )}
       <p role="status">{error}</p>
       {requests.map((r) => (
