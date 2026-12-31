@@ -8,6 +8,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
 import {
   createDatabasePool,
   localDatabaseConfigFromEnv,
@@ -222,6 +223,7 @@ try {
   console.log("Patient MFA login confirmed.");
   await p.goto(patientOrigin + "/account/support");
   await p.getByRole("heading", { name: "Account support", exact: true }).waitFor();
+  await p.getByRole("heading", { name: "Support case timeline" }).waitFor();
   await p.getByText("No support requests yet.").waitFor();
   await p.getByLabel("Category").selectOption("lost-authenticator");
   await p.getByRole("button", { name: "Create support request" }).click();
@@ -229,6 +231,17 @@ try {
     has: p.getByRole("heading", { name: "Lost authenticator assistance", exact: true })
   });
   await patientCase.getByText("open · revision 1").waitFor();
+  assert.ok(await p.getByRole("button", { name: "Create support request" }).isDisabled());
+  for (const width of [390, 768, 1440]) {
+    await p.setViewportSize({ width, height: 900 });
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const audit = await new AxeBuilder({ page: p }).include("main").analyze();
+    assert.deepEqual(
+      audit.violations.map((v) => v.id),
+      []
+    );
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
   console.log("Patient browser created support case.");
 
   await a.goto(adminOrigin + "/operations");
@@ -334,6 +347,31 @@ try {
       )
     ).rows[0].count,
     5
+  );
+  await p.getByLabel("Category").selectOption("account-help");
+  await p.getByRole("button", { name: "Create support request" }).click();
+  const cancellation = p
+    .locator("article")
+    .filter({ has: p.getByRole("heading", { name: "Account assistance", exact: true }) });
+  await cancellation.getByText("open · revision 1").waitFor();
+  await cancellation.getByRole("button", { name: "Cancel support case" }).click();
+  const dlg = p.getByRole("dialog", { name: "Confirm support cancellation" });
+  await dlg.getByRole("button", { name: "Keep request" }).click();
+  await cancellation.getByText("open · revision 1").waitFor();
+  await cancellation.getByRole("button", { name: "Cancel support case" }).click();
+  await dlg.getByRole("button", { name: "Confirm cancellation" }).click();
+  await cancellation.getByText("cancelled · revision 2").waitFor();
+  assert.deepEqual(
+    (
+      await pool.query(
+        "SELECT state,version FROM nelyo_foundation.synthetic_patient_support_case WHERE account_id=$1 AND kind='account-help'",
+        [patient.id]
+      )
+    ).rows,
+    [{ state: "cancelled", version: 2 }]
+  );
+  console.log(
+    "Support cancellation confirmation, duplicate control and responsive accessibility passed."
   );
   console.log(
     "PASS: patient mobile-size browser sign-in+MFA, self intake, operator MFA/triage, route blocked without independent identity review, existing reviewer authentication+approval, patient consent acknowledgement, operator close, persistence/audit history, no MFA bypass."

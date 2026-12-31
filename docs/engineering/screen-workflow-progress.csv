@@ -38,3 +38,7 @@ NUI-P03-04-02,TESTED_LOCAL,Actual consultation grant and persisted state; initia
 NUI-P03-04-03,PARTIAL,Scope cards distinguish consultation reviewer visit and relationship access,Complete per-role data grants remain
 NUI-P03-04-05,TESTED_LOCAL,Actual confirmed consultation withdrawal and clinician denial plus intake withdrawal state and booking denial,Other permission domains remain
 NUI-P03-04-06,PARTIAL,Server-confirmed mutation and unavailable status plus actual backend denial verified,Full receipt and access history remain
+NUI-P03-06-01,PARTIAL,Real closed-category support request and actual next action descriptions,Broader contextual help and real support activation remain
+NUI-P03-06-02,PARTIAL,Actual account case creation and duplicate category control,Resource-linked case request remains
+NUI-P03-06-03,PARTIAL,Actual case status revision timestamp and verified close history,Full event timeline receipts remain
+NUI-P03-06-04,PARTIAL,Actual closure and confirmed cancellation with durable audit verified,Real resolution and reopening remain unsupported

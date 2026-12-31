@@ -1,33 +1,49 @@
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import Link from "next/link";
+import { createPatientApiClient } from "@nelyohealth/api-client";
 import { SESSION_COOKIE_NAME } from "../../../src/lib/session-cookie";
+import { nestApiBaseUrl } from "../../../src/lib/api-base";
 import { PatientSupport } from "./support-client";
-
-export const metadata = { title: "Account support — NelyoHealth" };
-// The local opt-in is determined at request time, not in the static build.
+import styles from "./support.module.css";
+export const metadata = {
+  title: "Account support — NelyoHealth",
+  robots: { index: false, follow: false }
+};
 export const dynamic = "force-dynamic";
-const title = "Account support";
-const back = "Back to account";
-const warning =
-  "Local synthetic support rehearsal. Do not enter real personal, medical, identity or sign-in details.";
-
 export default async function AccountSupportPage() {
   if (
     process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
     process.env.NELYO_LOCAL_PATIENT_SUPPORT !== "1" ||
     process.env.RENDER
   )
-    notFound();
-  const cookieStore = await cookies();
-  if (!cookieStore.get(SESSION_COOKIE_NAME)?.value) redirect("/sign-in");
+    redirect("/account");
+  const id = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  if (!id) redirect("/sign-in");
+  const response = await createPatientApiClient({ baseUrl: nestApiBaseUrl(), sessionToken: id })
+    .getSessionContext()
+    .catch(() => null);
+  if (response?.status === 401 || response?.status === 403) redirect("/sign-in");
+  if (
+    !response?.data ||
+    response.data.workspace !== "personal" ||
+    response.data.persona.actorRole !== "patient"
+  )
+    redirect("/account");
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-12">
-      <Link href="/account" className="nh-button nh-button--secondary">
-        {back}
-      </Link>
-      <h1 className="text-h4 font-semibold">{title}</h1>
-      <p>{warning}</p>
+    <div className={styles.page}>
+      <header className={styles.hero}>
+        <span>YOUR ACCOUNT · SUPPORT</span>
+        <h1>Account support</h1>
+        <p>
+          Get help with your account, follow your request, and see what needs your attention next.
+        </p>
+        <Link href="/account">Back to account</Link>
+      </header>
+      <p className={styles.notice}>
+        Local synthetic support rehearsal. Do not enter real personal, medical, identity or sign-in
+        details.
+      </p>
       <PatientSupport />
     </div>
   );
