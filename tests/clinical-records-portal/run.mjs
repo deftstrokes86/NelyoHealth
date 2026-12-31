@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
+import { mkdir } from "node:fs/promises";
+import AxeBuilder from "@axe-core/playwright";
 import { join } from "node:path";
 import {
   createDatabaseClient,
@@ -189,8 +191,11 @@ try {
   const desktop = await open(patient, patientWeb, { width: 1440, height: 900 });
   const tablet = await open(clinician, providerWeb, { width: 834, height: 1194 });
   const mobile = await open(patient, patientWeb, { width: 390, height: 844 });
+  await desktop.page.bringToFront();
   await desktop.page.getByText("SYN-BROWSER SUMMARY", { exact: true }).waitFor();
+  await tablet.page.bringToFront();
   await tablet.page.getByText("No authorized signed visits.", { exact: true }).waitFor();
+  await mobile.page.bringToFront();
   await mobile.page.getByRole("button", { name: "Authorize this visit's sharing" }).focus();
   assert.equal(
     await mobile.page
@@ -202,6 +207,7 @@ try {
   await mobile.page.getByRole("button", { name: "Withdraw this visit's sharing" }).waitFor();
   await mobile.page.getByRole("button", { name: "Record fictional follow-up question" }).click();
   await mobile.page.getByText(/patient: question-fixture/).waitFor();
+  await tablet.page.bringToFront();
   await tablet.page.getByRole("button", { name: "Refresh authorized visits" }).click();
   await tablet.page.getByText("SYN-BROWSER SUMMARY", { exact: true }).waitFor();
   await tablet.page.getByLabel("Corrected summary").fill("SYN-BROWSER CORRECTED");
@@ -212,12 +218,37 @@ try {
   await tablet.page.getByRole("heading", { name: "Signed version 2 · current" }).waitFor();
   await tablet.page.getByRole("button", { name: "Record fictional acknowledgement" }).click();
   await tablet.page.getByText(/clinician: acknowledged-fixture/).waitFor();
+  await desktop.page.bringToFront();
   await desktop.page.getByRole("button", { name: "Refresh care history" }).click();
   await desktop.page.getByText("SYN-BROWSER CORRECTED", { exact: true }).waitFor();
   await desktop.page.getByText("Earlier signed releases", { exact: true }).click();
   await desktop.page.getByText("SYN-BROWSER SUMMARY", { exact: true }).waitFor();
   await desktop.page.getByText(/clinician: acknowledged-fixture/).waitFor();
-  for (const { context, page, errors, network } of [desktop, tablet, mobile]) {
+  for (const [name, { context, page, errors, network }] of [
+    ["desktop", desktop],
+    ["tablet", tablet],
+    ["mobile", mobile]
+  ]) {
+    await page.bringToFront();
+    const access = await new AxeBuilder({ page })
+      .include("main")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    assert.deepEqual(
+      access.violations.map((v) => ({ id: v.id, targets: v.nodes.map((n) => n.target) })),
+      []
+    );
+    assert.equal(
+      await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches),
+      true
+    );
+    if (process.env.NELYO_STAGE8_SCREENSHOT_DIR) {
+      await mkdir(process.env.NELYO_STAGE8_SCREENSHOT_DIR, { recursive: true });
+      await page.screenshot({
+        path: join(process.env.NELYO_STAGE8_SCREENSHOT_DIR, name + ".png"),
+        fullPage: true
+      });
+    }
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       true
@@ -237,11 +268,14 @@ try {
     );
     assert.equal(blocked.status(), 403);
   }
+  await desktop.page.bringToFront();
   await desktop.page.getByRole("button", { name: "Withdraw this visit's sharing" }).click();
   await desktop.page.getByRole("button", { name: "Authorize this visit's sharing" }).waitFor();
+  await tablet.page.bringToFront();
   await tablet.page.getByRole("button", { name: "Refresh authorized visits" }).click();
   await tablet.page.getByText("No authorized signed visits.", { exact: true }).waitFor();
   assert.equal(await tablet.page.getByText("SYN-BROWSER CORRECTED", { exact: true }).count(), 0);
+  await desktop.page.bringToFront();
   await desktop.page.getByText("SYN-BROWSER CORRECTED", { exact: true }).waitFor();
   const actual = (
     await db.query(

@@ -25,4 +25,4 @@ Real authorization, clinical documentation semantics, correction signoff policy,
 
 ## Verification checkpoint
 
-The disposable PostgreSQL/Nest suite passed 26 tests across seven files; the migration was applied, rolled back, and reapplied. API, patient and provider type checks and initial production builds passed. Final responsive browser verification is a separate pending checkpoint, not a claimed pass.
+The disposable PostgreSQL/Nest suite passed 26 tests across seven files; the migration was applied, rolled back, and reapplied. API, patient and provider type checks and initial production builds passed. Final production builds and actual Next/Nest/PostgreSQL desktop patient, mobile patient and tablet clinician browser journeys passed, with scoped Axe WCAG2/2.1 A/AA zero violations, no private clinical marker in payloads, no browser storage/cache, CSRF denial, signed correction and consent-withdrawal access denial. This remains local synthetic evidence.
