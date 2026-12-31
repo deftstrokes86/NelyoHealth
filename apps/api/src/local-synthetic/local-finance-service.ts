@@ -32,6 +32,13 @@ export type FinanceCommand =
       amountMinor: number;
       currency: "NGN";
     })
+  | (Existing & {
+      action: "record-dispute";
+      orderId: string;
+      eventId: string;
+      amountMinor: number;
+      reason: "processor-dispute" | "suspected-duplicate";
+    })
   | (Existing & { action: "request-refund"; amountMinor: number })
   | (Existing & { action: "refund-transition"; refundId: string; toStatus: RefundDraft["status"] })
   | (Existing & { action: "reconcile"; observedMinor: number })
@@ -92,6 +99,21 @@ export function parseFinanceCommand(input: unknown): FinanceCommand | null {
             eventId: row.eventId.toLowerCase(),
             amountMinor: row.amountMinor,
             currency: row.currency
+          }
+        : null;
+    case "record-dispute":
+      return hasOnly(...existingKeys, "orderId", "eventId", "amountMinor", "reason") &&
+        uuid(row.orderId) &&
+        uuid(row.eventId) &&
+        numberIn(row.amountMinor) &&
+        (row.reason === "processor-dispute" || row.reason === "suspected-duplicate")
+        ? {
+            ...existing,
+            action: row.action,
+            orderId: row.orderId.toLowerCase(),
+            eventId: row.eventId.toLowerCase(),
+            amountMinor: row.amountMinor,
+            reason: row.reason
           }
         : null;
     case "payment-transition":
@@ -183,6 +205,12 @@ export interface FinanceSnapshot {
   reservedRefundMinor: number;
   netMinor: number;
   ledger: { capturedMinor: number; refundedMinor: number; netMinor: number; balanced: boolean };
+  disputes: Array<{
+    amountMinor: number;
+    state: "review-required";
+    reason: "processor-dispute" | "suspected-duplicate";
+    recordedAt: string;
+  }>;
   refunds: Array<{
     refundId: string;
     amountMinor: number;
@@ -300,12 +328,27 @@ async function reconciliationFor(client: PoolClient, id: string) {
     )
   ).rows[0];
 }
+type DisputeRow = {
+  amount_minor: string;
+  state: "review-required";
+  reason: "processor-dispute" | "suspected-duplicate";
+  recorded_at: Date;
+};
+async function disputesFor(client: PoolClient, paymentId: string) {
+  return (
+    await client.query<DisputeRow>(
+      "SELECT amount_minor,state,reason,recorded_at FROM nelyo_foundation.synthetic_finance_dispute WHERE payment_id=$1 ORDER BY recorded_at,event_id",
+      [paymentId]
+    )
+  ).rows;
+}
 async function snapshot(client: PoolClient, p: PaymentRow): Promise<FinanceSnapshot> {
   const refunds = await refundsFor(client, p);
   const t = totals(p, refunds);
   const ledger = await ledgerFor(client, p, refunds);
   const r = await reconciliationFor(client, p.payment_id);
   const payout = await payoutFor(client, p.payment_id);
+  const disputes = await disputesFor(client, p.payment_id);
   // Reconciliation remains current after payout tracking changes, but never after
   // payment/refund changes (those invalidate the stored observation explicitly).
   return {
@@ -322,6 +365,12 @@ async function snapshot(client: PoolClient, p: PaymentRow): Promise<FinanceSnaps
     reservedRefundMinor: t.reserved,
     netMinor: ledger.netMinor,
     ledger,
+    disputes: disputes.map((row) => ({
+      amountMinor: Number(row.amount_minor),
+      state: row.state,
+      reason: row.reason,
+      recordedAt: row.recorded_at.toISOString()
+    })),
     refunds: refunds.map((row) => ({
       refundId: row.refund_id,
       amountMinor: Number(row.amount_minor),
@@ -334,7 +383,7 @@ async function snapshot(client: PoolClient, p: PaymentRow): Promise<FinanceSnaps
           expectedMinor: Number(r.expected_minor),
           observedMinor: Number(r.observed_minor),
           state: r.state,
-          current: r.revision === p.version,
+          current: r.revision === p.version && disputes.length === 0,
           recordedAt: r.recorded_at.toISOString()
         }
       : null,
@@ -398,7 +447,69 @@ async function mutate(
     )
   ).rows[0];
   if (!p) return null;
+  if (command.action === "capture-fixture" || command.action === "record-dispute")
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext('synthetic-finance-event'),hashtext($1))",
+      [command.eventId]
+    );
+  if (command.action === "record-dispute") {
+    if (
+      (
+        await client.query(
+          "SELECT event_id FROM nelyo_foundation.synthetic_finance_capture_receipt WHERE event_id=$1",
+          [command.eventId]
+        )
+      ).rowCount
+    )
+      return "conflict";
+    const existing = (
+      await client.query<{
+        payment_id: string;
+        order_id: string;
+        amount_minor: string;
+        reason: string;
+      }>(
+        "SELECT payment_id,order_id,amount_minor,reason FROM nelyo_foundation.synthetic_finance_dispute WHERE event_id=$1",
+        [command.eventId]
+      )
+    ).rows[0];
+    if (existing) {
+      if (
+        existing.payment_id === p.payment_id &&
+        existing.order_id === command.orderId &&
+        Number(existing.amount_minor) === command.amountMinor &&
+        existing.reason === command.reason
+      ) {
+        replayState.replayed = true;
+        return snapshot(client, p);
+      }
+      return "conflict";
+    }
+    // A reported discrepancy is not a chargeback/refund or a ledger posting.
+    if (
+      p.state !== "settled" ||
+      p.version !== command.expectedVersion ||
+      p.version >= 2147483647 ||
+      p.order_id !== command.orderId ||
+      command.amountMinor > Number(p.amount_minor)
+    )
+      return "conflict";
+    await client.query(
+      "INSERT INTO nelyo_foundation.synthetic_finance_dispute(event_id,payment_id,order_id,amount_minor,reason,recorded_by) VALUES($1,$2,$3,$4,$5,$6)",
+      [command.eventId, p.payment_id, p.order_id, command.amountMinor, command.reason, actor]
+    );
+    return snapshot(client, await bump(client, p));
+  }
   if (command.action === "capture-fixture") {
+    if (
+      (
+        await client.query(
+          "SELECT event_id FROM nelyo_foundation.synthetic_finance_dispute WHERE event_id=$1",
+          [command.eventId]
+        )
+      ).rowCount
+    )
+      return "conflict";
     const receipt = await client.query(
       `INSERT INTO nelyo_foundation.synthetic_finance_capture_receipt(event_id,payment_id,order_id,amount_minor,currency)
        VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
@@ -579,6 +690,7 @@ async function mutate(
     );
     return snapshot(client, updated);
   }
+  if ((await disputesFor(client, p.payment_id)).length) return "conflict";
   const r = await reconciliationFor(client, p.payment_id);
   if (
     !r ||

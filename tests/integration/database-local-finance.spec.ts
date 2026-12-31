@@ -31,6 +31,18 @@ describe("finance command validation", () => {
       idempotencyKey: randomUUID()
     };
     expect(parseFinanceCommand(good)?.action).toBe("quote");
+    expect(
+      parseFinanceCommand({
+        action: "record-dispute",
+        paymentId: randomUUID(),
+        orderId: randomUUID(),
+        eventId: randomUUID(),
+        expectedVersion: 1,
+        amountMinor: 1000,
+        reason: "processor-dispute",
+        idempotencyKey: randomUUID()
+      })
+    ).toMatchObject({ action: "record-dispute", reason: "processor-dispute" });
     for (const value of [
       null,
       {},
@@ -691,5 +703,73 @@ describe.skipIf(!shouldRun)(
         await app.close();
       }
     }, 30_000);
+
+    it("records a fixture dispute hold without posting money and blocks even a pending independently reviewed payout", async () => {
+      payment = snapshot(
+        (await service.list(reviewer))?.find((row) => row.orderId === appointment2)
+      );
+      await pool.query(
+        "UPDATE nelyo_appointment.appointment SET status='completed' WHERE appointment_id=$1",
+        [appointment2]
+      );
+      payment = snapshot(await execute("reconcile", { observedMinor: 40500 }, reviewer));
+      payment = snapshot(await execute("record-payout", { amountMinor: 30000 }, reviewer));
+      const existing = (
+        await pool.query(
+          "SELECT event_id FROM nelyo_foundation.synthetic_finance_capture_receipt WHERE payment_id=$1 AND accepted",
+          [payment.paymentId]
+        )
+      ).rows[0];
+      const command = {
+        action: "record-dispute",
+        paymentId: payment.paymentId,
+        orderId: payment.orderId,
+        eventId: randomUUID(),
+        expectedVersion: payment.version,
+        amountMinor: 1000,
+        reason: "processor-dispute",
+        idempotencyKey: randomUUID()
+      };
+      expect(
+        await service.execute(reviewer, {
+          ...command,
+          eventId: existing.event_id,
+          idempotencyKey: randomUUID()
+        })
+      ).toBe("conflict");
+      const before = payment.ledger;
+      payment = snapshot(await service.execute(reviewer, command));
+      expect(payment.disputes).toMatchObject([
+        { amountMinor: 1000, state: "review-required", reason: "processor-dispute" }
+      ]);
+      expect(payment.ledger).toEqual(before);
+      expect(payment.reconciliation?.current).toBe(false);
+      const second = await actor(["finance.read", "finance.manage"]);
+      expect(await execute("review-payout", {}, second)).toBe("conflict");
+      expect(
+        await service.execute(reviewer, { ...command, idempotencyKey: randomUUID() })
+      ).toMatchObject({ version: payment.version, disputes: payment.disputes });
+      expect(
+        await service.execute(reviewer, {
+          ...command,
+          idempotencyKey: randomUUID(),
+          amountMinor: 1001
+        })
+      ).toBe("conflict");
+      expect(
+        (
+          await pool.query(
+            "SELECT count(*)::int AS count FROM nelyo_foundation.synthetic_finance_dispute WHERE payment_id=$1",
+            [payment.paymentId]
+          )
+        ).rows[0]?.count
+      ).toBe(1);
+      await expect(
+        pool.query(
+          "UPDATE nelyo_foundation.synthetic_finance_dispute SET state='resolved' WHERE payment_id=$1",
+          [payment.paymentId]
+        )
+      ).rejects.toThrow();
+    });
   }
 );

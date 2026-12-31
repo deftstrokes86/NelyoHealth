@@ -21,6 +21,7 @@ type Payment = {
   reservedRefundMinor: number;
   netMinor: number;
   ledger: { capturedMinor: number; refundedMinor: number; netMinor: number; balanced: boolean };
+  disputes: { amountMinor: number; reason: string; state: "review-required" }[];
   refunds: { refundId: string; amountMinor: number; status: RefundState }[];
   reconciliation: {
     expectedMinor: number;
@@ -253,6 +254,36 @@ function FinanceCard({
               onSubmit={(observedMinor) => change({ action: "reconcile", observedMinor })}
             />
           )}
+          <h4>Disputes and suspected duplicate receipts</h4>
+          {p.disputes?.length ? (
+            <div role="status">
+              <strong>Settlement held for independent review.</strong>
+              {p.disputes.map((item, i) => (
+                <p key={i}>
+                  {money(item.amountMinor)} · {item.reason} · {item.state}. No ledger posting or
+                  money moved.
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p>No fixture dispute hold.</p>
+          )}
+          {canManage && (
+            <AmountForm
+              label="Reported fictional dispute amount"
+              button="Record dispute hold only"
+              disabled={busy}
+              onSubmit={(amountMinor) =>
+                change({
+                  action: "record-dispute",
+                  eventId: crypto.randomUUID(),
+                  orderId: p.orderId,
+                  amountMinor,
+                  reason: "processor-dispute"
+                })
+              }
+            />
+          )}
           <h4>Clinician payout tracking only</h4>
           {p.payoutTracking ? (
             <>
@@ -263,16 +294,18 @@ function FinanceCard({
               <p>
                 Clinician reference: <code>{p.payoutTracking.clinicianRef}</code>
               </p>
-              {canManage && p.payoutTracking.state === "recorded-fixture" && (
-                <button
-                  type="button"
-                  className="nh-button"
-                  disabled={busy}
-                  onClick={() => change({ action: "review-payout" })}
-                >
-                  Review fixture record (second operator)
-                </button>
-              )}
+              {canManage &&
+                !p.disputes?.length &&
+                p.payoutTracking.state === "recorded-fixture" && (
+                  <button
+                    type="button"
+                    className="nh-button"
+                    disabled={busy}
+                    onClick={() => change({ action: "review-payout" })}
+                  >
+                    Review fixture record (second operator)
+                  </button>
+                )}
             </>
           ) : (
             <p>
@@ -282,6 +315,7 @@ function FinanceCard({
           )}
           {canManage &&
             !p.payoutTracking &&
+            !p.disputes?.length &&
             p.ledger.balanced &&
             p.reconciliation?.current &&
             p.reconciliation.state === "matched" &&

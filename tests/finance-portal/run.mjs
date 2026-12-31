@@ -220,6 +220,10 @@ try {
     ).rows[0].state,
     "reviewed-fixture"
   );
+  const disputed = b.page.getByRole("article", { name: "Synthetic payment for " + appointment });
+  await disputed.getByLabel("Reported fictional dispute amount").fill("1000");
+  await disputed.getByRole("button", { name: "Record dispute hold only" }).click();
+  await disputed.getByText("Settlement held for independent review.").waitFor();
   await b.context.close();
 
   const c = await login(readOnly);
@@ -227,6 +231,8 @@ try {
     .getByRole("article", { name: "Synthetic payment for " + appointment })
     .getByText(/reviewed-fixture/)
     .waitFor();
+  await c.page.getByText("Settlement held for independent review.").waitFor();
+  assert.equal(await c.page.getByRole("button", { name: "Record dispute hold only" }).count(), 0);
   assert.equal(
     await c.page.getByRole("button", { name: "Record fixture quote", exact: true }).count(),
     0
@@ -254,9 +260,9 @@ try {
     "SELECT command_name,outcome FROM nelyo_foundation.audit_event WHERE command_name LIKE 'finance.synthetic.%' AND actor_account_ref=ANY($1::text[])",
     [[manager.id, reviewer.id]]
   );
-  assert.equal(history.rows.filter((r) => r.outcome === "committed").length, 13);
+  assert.equal(history.rows.filter((r) => r.outcome === "committed").length, 14);
   console.log(
-    "Finance browser: MFA, scoped read/manage, exact fixture capture, balanced ledger, partial refund, discrepancy/matched reconciliation, distinct reviewer, read-only controls, audit, desktop/tablet/mobile layout and no clinical marker passed."
+    "Finance browser: MFA, scoped read/manage, exact fixture capture, balanced ledger, partial refund, discrepancy/matched reconciliation, distinct reviewer, open dispute settlement hold, read-only controls, audit, desktop/tablet/mobile layout and no clinical marker passed."
   );
 } finally {
   await browser?.close();
