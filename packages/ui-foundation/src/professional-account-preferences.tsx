@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalContactVerification } from "./professional-contact-verification.js";
 import { ProfessionalSessionReview } from "./professional-session-review.js";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
@@ -178,6 +179,13 @@ export function ProfessionalAccountPreferences({ endpoint }: { endpoint: string 
             </div>
           </fieldset>
         </form>
+        <ProfessionalContactVerification
+          endpoint={
+            endpoint === "/api/local-account-settings"
+              ? "/api/local-account-settings/contact"
+              : endpoint + (endpoint.includes("?") ? "&" : "?") + "view=contact"
+          }
+        />
         <ProfessionalSessionReview
           endpoint={
             endpoint === "/api/local-account-settings"

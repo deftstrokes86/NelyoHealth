@@ -108,7 +108,7 @@ export class AccountSettingsController {
   @Authorize()
   @Header("Cache-Control", "no-store")
   async contactStatus(@Req() req: AuthenticatedRequest) {
-    const data = await this.contact.status(scope(req));
+    const data = await this.contact.status(scope(req, true));
     if (!data) throw new NotFoundException();
     return envelope(req, data, "api.session.local-account-settings.contact");
   }
@@ -122,9 +122,9 @@ export class AccountSettingsController {
     const v = body as Record<string, unknown>;
     const result =
       v.action === "start" && Object.keys(v).length === 3
-        ? await this.contact.start(scope(req), v.email, v.password)
+        ? await this.contact.start(scope(req, true), v.email, v.password)
         : v.action === "verify" && Object.keys(v).length === 2
-          ? await this.contact.verify(scope(req), v.token)
+          ? await this.contact.verify(scope(req, true), v.token)
           : undefined;
     if (result === undefined) throw new BadRequestException("Invalid contact request");
     if (!result) throw new NotFoundException();

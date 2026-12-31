@@ -3,11 +3,11 @@ const response = (status: number, body: unknown) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 async function relay(req: NextRequest, method: "GET" | "POST") {
   const view = req.nextUrl.searchParams.get("view") ?? "preferences";
-  if (!["preferences", "security"].includes(view)) return response(400, { data: null });
+  if (!["preferences", "security", "contact"].includes(view)) return response(400, { data: null });
   const security = view === "security";
   const path = security
     ? "/api/session/review" + (method === "POST" ? "/remove" : "")
-    : "/api/session/local-account-settings";
+    : "/api/session/local-account-settings" + (view === "contact" ? "/contact" : "");
   if (
     process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
     process.env.RENDER ||

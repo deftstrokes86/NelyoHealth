@@ -15,7 +15,7 @@ import {
 import { verifyPassword } from "../password-hashing.js";
 import { currentAccountSettings } from "./account-settings-service.js";
 import { localUuid } from "./synthetic-identity-rules.js";
-type Scope = { accountId: string; sessionId: string };
+type Scope = { accountId: string; sessionId: string; staff?: { tenantId: string; role: string } };
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 export function createLocalContactVerificationService(
   pool: Pool,
@@ -66,23 +66,32 @@ export function createLocalContactVerificationService(
       action,
       actor: {
         accountRef: s.accountId,
-        personaKind: "personal",
-        actorRole: "patient",
-        tenantRef: null
+        personaKind: s.staff ? "staff" : "personal",
+        actorRole: s.staff?.role ?? "patient",
+        tenantRef: s.staff?.tenantId ?? null
       } as const,
       safeContext: { requestId: id, correlationId: id, idempotencyKey: id, operationTag: tag }
     };
   };
   return {
     async status(s: Scope) {
-      if (!mail() || !valid(s) || !(await currentAccountSettings(pool, s))) return null;
+      if (!mail() || !valid(s)) return null;
+      const account = await currentAccountSettings(pool, s);
+      if (!account) return null;
       const r = await pool.query<{ email: string; expires_at: Date }>(
         "SELECT email,expires_at FROM nelyo_identity.local_contact_verification WHERE account_id=$1 AND consumed_at IS NULL AND expires_at>NOW()",
         [s.accountId]
       );
       const row = r.rows[0];
+      const contacts = s.staff
+        ? await pool.query<{ kind: string; value: string; verified: boolean }>(
+            "SELECT kind,value,verified FROM nelyo_identity.contact_point WHERE person_id=$1 ORDER BY created_at",
+            [account.person_id]
+          )
+        : null;
       return {
-        pending: row ? { email: row.email, expiresAt: row.expires_at.toISOString() } : null
+        pending: row ? { email: row.email, expiresAt: row.expires_at.toISOString() } : null,
+        ...(contacts ? { contacts: contacts.rows } : {})
       };
     },
     async start(s: Scope, email: unknown, password: unknown) {
@@ -172,15 +181,10 @@ export function createLocalContactVerificationService(
       try {
         const url = new URL("/account/settings", config.origin);
         url.hash = new URLSearchParams({ contactToken: token }).toString();
-        await appendFile(
-          config.file,
-          JSON.stringify({
-            to: normalized,
-            template: "verify-secondary-contact",
-            actionUrl: url.toString()
-          }) + "\n",
-          { mode: 0o600 }
-        );
+        const message = s.staff
+          ? { to: normalized, template: "verify-staff-secondary-contact", verificationCode: token }
+          : { to: normalized, template: "verify-secondary-contact", actionUrl: url.toString() };
+        await appendFile(config.file, JSON.stringify(message) + "\n", { mode: 0o600 });
       } catch {
         return { status: "unconfirmed" };
       }

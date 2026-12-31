@@ -15,7 +15,10 @@ const input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("verify"), token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict()
 ]);
 const output = z.object({
-  pending: z.object({ email: z.string(), expiresAt: z.string() }).nullable()
+  pending: z.object({ email: z.string(), expiresAt: z.string() }).nullable(),
+  contacts: z
+    .array(z.object({ kind: z.enum(["email", "phone"]), value: z.string(), verified: z.boolean() }))
+    .optional()
 });
 const headers = { "Cache-Control": "no-store" };
 const fail = (status: number) => NextResponse.json({ data: null }, { status, headers });

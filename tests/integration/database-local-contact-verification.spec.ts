@@ -9,7 +9,10 @@ import {
   createUserAccount,
   createSession,
   createPasswordCredential,
-  listContactPoints
+  listContactPoints,
+  createOrganization,
+  createMembership,
+  assignRole
 } from "../../packages/database/src/index.js";
 import { hashPassword } from "../../apps/api/src/password-hashing.js";
 import { createLocalContactVerificationService } from "../../apps/api/src/local-synthetic/contact-verification-service.js";
@@ -22,6 +25,92 @@ const enabled =
 describe.skipIf(!enabled)("synthetic own-account secondary email verification", () => {
   const pool = createDatabasePool();
   afterAll(() => pool.end());
+  it("verifies a professional secondary email using scoped current-password proof and a synthetic mail code", async () => {
+    const temp = await mkdtemp(join(tmpdir(), "nelyo-staff-contact-"));
+    try {
+      const file = join(temp, "staff-mail.jsonl");
+      const person = await createPerson(pool, { displayName: "Synthetic Staff" });
+      const account = await createUserAccount(pool, {
+        personId: person.id,
+        loginEmail: randomUUID() + "@example.invalid",
+        status: "active"
+      });
+      const org = await createOrganization(pool, {
+        legalName: "Synthetic Staff Contact Org",
+        displayName: "Synthetic Staff Contact Org",
+        organizationType: "hospital",
+        status: "active"
+      });
+      const membership = await createMembership(pool, {
+        organizationId: org.id,
+        personId: person.id,
+        status: "active"
+      });
+      const role = await assignRole(pool, {
+        organizationId: org.id,
+        membershipId: membership.id,
+        roleCode: "clinician"
+      });
+      const password = "Synthetic-" + randomUUID() + "!";
+      const hashed = await hashPassword(password);
+      await createPasswordCredential(pool, {
+        userAccountId: account.id,
+        passwordHash: hashed.hash,
+        algorithm: hashed.algorithm
+      });
+      const session = await createSession(pool, {
+        userAccountId: account.id,
+        activeTenantId: org.id,
+        authLevel: "elevated",
+        expiresAtIso: new Date(Date.now() + 3600000).toISOString()
+      });
+      const scope = {
+        accountId: account.id,
+        sessionId: session.id,
+        staff: { tenantId: org.id, role: "clinician" }
+      };
+      const svc = createLocalContactVerificationService(pool, {
+        NELYO_DEPLOYMENT_ENV: "local",
+        NELYO_LOCAL_ACCOUNT_SETTINGS: "1",
+        NELYO_SYNTHETIC_AUTH_MAIL_FILE: file,
+        NELYO_PATIENT_EMAIL_ORIGIN: "http://127.0.0.1:4273"
+      });
+      const email = randomUUID() + "@example.invalid";
+      expect(await svc.status({ accountId: account.id, sessionId: session.id })).toBeNull();
+      expect(await svc.start(scope, email, "wrong-password")).toEqual({ status: "denied" });
+      expect(await svc.start(scope, email, password)).toEqual({ status: "accepted" });
+      const entry = JSON.parse((await readFile(file, "utf8")).trim());
+      expect(entry).toMatchObject({
+        to: email,
+        template: "verify-staff-secondary-contact",
+        verificationCode: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/)
+      });
+      expect(entry.actionUrl).toBeUndefined();
+      expect(
+        await svc.verify(
+          { ...scope, staff: { tenantId: randomUUID(), role: "clinician" } },
+          entry.verificationCode
+        )
+      ).toEqual({ status: "denied" });
+      expect(await svc.verify(scope, entry.verificationCode)).toEqual({ status: "verified" });
+      expect(await svc.verify(scope, entry.verificationCode)).toEqual({ status: "denied" });
+      expect(await listContactPoints(pool, person.id)).toEqual([
+        expect.objectContaining({ kind: "email", value: email, verified: true })
+      ]);
+      const saved = (
+        await pool.query("SELECT login_email FROM nelyo_identity.user_account WHERE id=$1", [
+          account.id
+        ])
+      ).rows[0];
+      expect(saved.login_email).toBe(account.loginEmail);
+      await pool.query("UPDATE nelyo_tenancy.role_assignment SET status='revoked' WHERE id=$1", [
+        role.id
+      ]);
+      expect(await svc.status(scope)).toBeNull();
+    } finally {
+      await rm(temp, { recursive: true, force: true });
+    }
+  });
   it("binds proof to the authenticated account and expiry; does not change login or clinical identity", async () => {
     const tmp = await mkdtemp(join(tmpdir(), "nelyo-contact-test-"));
     const password = "Fictional-" + randomUUID() + "!",

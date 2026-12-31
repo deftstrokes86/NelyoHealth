@@ -228,6 +228,47 @@ test("patient pharmacy search and reservation through actual portal, pharmacist 
         await expect(security.getByText("This session", { exact: false })).toBeVisible();
         await settings.getByText("Sessions and devices", { exact: true }).click();
       }
+      if (process.env.NELYO_TEST_STAFF_CONTACT === "1") {
+        const contact = settings.locator(".nh-staff-contact");
+        await settings.getByText("Contact methods", { exact: true }).click();
+        const secondary = randomUUID() + "@example.invalid";
+        await contact.getByLabel("Secondary email address").fill(secondary);
+        await contact.getByLabel("Current account password").fill(fixture.password);
+        await contact.getByRole("button", { name: "Request verification code" }).click();
+        await expect(
+          contact.getByText(
+            "Verification code requested. Check the secondary email. Local rehearsal only."
+          )
+        ).toBeVisible();
+        const entries = (await readFile(process.env.NELYO_SYNTHETIC_AUTH_MAIL_FILE!, "utf8"))
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line));
+        const verification = entries.find(
+          (entry) => entry.to === secondary && entry.template === "verify-staff-secondary-contact"
+        );
+        expect(verification?.verificationCode).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        await contact.getByLabel("Contact verification code").fill("a".repeat(43));
+        await contact.getByRole("button", { name: "Verify secondary email" }).click();
+        await expect(
+          contact.getByText("Verification code not accepted. Check the code or request another.")
+        ).toBeVisible();
+        await contact.getByLabel("Contact verification code").fill(verification.verificationCode);
+        await contact.getByRole("button", { name: "Verify secondary email" }).click();
+        await expect(
+          contact.getByText("Secondary email verified. Your sign-in address has not changed.")
+        ).toBeVisible();
+        await expect(contact.getByRole("listitem").filter({ hasText: secondary })).toContainText(
+          "Verified"
+        );
+        await pharmacist.reload();
+        await pharmacist.getByText("Account preferences", { exact: true }).click();
+        await settings.getByText("Contact methods", { exact: true }).click();
+        await expect(contact.getByRole("listitem").filter({ hasText: secondary })).toContainText(
+          "Verified"
+        );
+        await settings.getByText("Contact methods", { exact: true }).click();
+      }
       await settings.getByLabel("Preferred display name").fill("Discard me");
       await settings.getByRole("button", { name: "Discard changes" }).click();
       await expect(settings.getByLabel("Preferred display name")).toHaveValue(

@@ -4063,3 +4063,28 @@ html[data-nh-staff-motion="true"] body *::after {
   background: var(--nh-color-surface-raised);
   color: var(--nh-color-text);
 }
+
+.nh-staff-contact {
+  margin-block: 1rem;
+  min-width: 0;
+  border-top: 1px solid var(--nh-color-border);
+  padding-block: 0.75rem;
+}
+.nh-staff-contact ul {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+}
+.nh-staff-contact li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--nh-color-border);
+  padding-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.nh-staff-contact form {
+  margin-block: 1rem;
+}
