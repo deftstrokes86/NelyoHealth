@@ -4,6 +4,7 @@ import {
   evaluateLocalSyntheticActivation
 } from "./local-runtime-guard.js";
 const local = {
+  NODE_ENV: "test" as const,
   NELYO_DEPLOYMENT_ENV: "local",
   HOST: "127.0.0.1",
   NELYO_LOCAL_DIAGNOSTICS: "1",
@@ -18,7 +19,7 @@ describe("local synthetic runtime activation boundary", () => {
     });
     expect(
       evaluateLocalSyntheticActivation(
-        { NELYO_DEPLOYMENT_ENV: "staging" },
+        { NODE_ENV: "test", NELYO_DEPLOYMENT_ENV: "staging" },
         { host: "db.example.invalid", database: "staging", ssl: true }
       )
     ).toMatchObject({ safe: true, enabledFeatures: [] });

@@ -22,6 +22,7 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
       const db = await pool.connect();
       const ports = createPgActingContextPorts(pool);
       const env = {
+        NODE_ENV: "test" as const,
         NELYO_DEPLOYMENT_ENV: "local",
         NELYO_LOCAL_REFERRALS: "1",
         NELYO_LOCAL_SYNTHETIC_ID_REVIEW: "1",

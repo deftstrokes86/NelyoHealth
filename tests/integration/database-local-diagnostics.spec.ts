@@ -24,6 +24,7 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
         code = "SYN-LAB-" + randomUUID().slice(0, 8).toUpperCase(),
         restricted = code + "-R";
       const env = {
+        NODE_ENV: "test" as const,
         NELYO_DEPLOYMENT_ENV: "local",
         NELYO_LOCAL_SYNTHETIC_ID_REVIEW: "1",
         NELYO_LOCAL_CARE_JOURNEY_TENANT: care,

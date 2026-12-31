@@ -16,7 +16,11 @@ const authority: AssistanceAuthority = {
   consentCurrent: true,
   profile: "assistive"
 };
-const env = { NELYO_DEPLOYMENT_ENV: "local", NELYO_LOCAL_AI_GOVERNANCE_REHEARSAL: "1" };
+const env = {
+  NODE_ENV: "test" as const,
+  NELYO_DEPLOYMENT_ENV: "local",
+  NELYO_LOCAL_AI_GOVERNANCE_REHEARSAL: "1"
+};
 const request = {
   task: "navigation-help",
   tenantRef: authority.tenant,

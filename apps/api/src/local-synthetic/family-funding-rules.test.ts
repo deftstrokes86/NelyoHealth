@@ -72,6 +72,7 @@ describe("adult financial-only family and diaspora fixture commands", () => {
   });
   it("is independently guarded from deployed, remote, shared or production environments", () => {
     const env = {
+      NODE_ENV: "test" as const,
       NELYO_LOCAL_FAMILY_FUNDING: "1",
       NELYO_DEPLOYMENT_ENV: "local",
       NELYO_LOCAL_SYNTHETIC_ID_REVIEW: "1",
