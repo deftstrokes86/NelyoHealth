@@ -1,0 +1,5 @@
+# Stage 28 — disposable PostgreSQL backup and recovery rehearsal
+
+The guarded local-only tool requires explicit disposable loopback source and a distinct, newly created synthetic target with SSL disabled and a three-row recovery marker. It aborts if the marker or migration proof is absent. It refuses a pre-existing target; it cannot overwrite or drop a database. The private temporary archive is removed even on failure. The rehearsal reads the source and restores into a new isolated database.
+
+The guard test passed. A real PostgreSQL custom archive was dumped and restored into a separate disposable target. The exact 63 migration identifiers/checksums, all three fictional marker rows and the count of 120 Nelyo tables matched. This proves the narrow synthetic backup/restore workflow, not production backup encryption, offsite retention, disaster timing, actual customer data reconciliation, or a live RTO/RPO. Real infrastructure recovery and dependency failover require their own authorization and operational evidence.
