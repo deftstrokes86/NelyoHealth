@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalAuthenticatorInput } from "@nelyohealth/ui-foundation";
 import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { SecureProfessionalForm } from "../../src/components/secure-professional-form";
@@ -255,17 +256,12 @@ export function PharmacyWorkspace({ clinical }: { clinical: boolean }) {
               </label>
             </>
           ) : (
-            <label>
-              Authenticator code
-              <input
-                name="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                required
-              />
-            </label>
+            <ProfessionalAuthenticatorInput
+              availabilityEndpoint={
+                "/api/staff-settings?view=recovery-mode&workspace=" +
+                (clinical ? "pharmacist" : "pharmacyOperations")
+              }
+            />
           )}
           <button disabled={busy}>{step === "sign-in" ? "Sign in" : "Verify authenticator"}</button>
           {step === "authenticator" && (

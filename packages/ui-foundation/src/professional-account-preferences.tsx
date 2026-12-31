@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalAuthenticatorRecovery } from "./professional-authenticator-recovery.js";
 import { ProfessionalContactVerification } from "./professional-contact-verification.js";
 import { ProfessionalSessionReview } from "./professional-session-review.js";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -184,6 +185,13 @@ export function ProfessionalAccountPreferences({ endpoint }: { endpoint: string 
             endpoint === "/api/local-account-settings"
               ? "/api/local-account-settings/contact"
               : endpoint + (endpoint.includes("?") ? "&" : "?") + "view=contact"
+          }
+        />
+        <ProfessionalAuthenticatorRecovery
+          endpoint={
+            endpoint === "/api/local-account-settings"
+              ? "/api/local-account-settings/staff-recovery"
+              : endpoint + (endpoint.includes("?") ? "&" : "?") + "view=recovery"
           }
         />
         <ProfessionalSessionReview

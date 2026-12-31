@@ -4088,3 +4088,5 @@ html[data-nh-staff-motion="true"] body *::after {
 .nh-staff-contact form {
   margin-block: 1rem;
 }
+
+.nh-recovery-key { overflow-wrap: anywhere; max-width: 100%; user-select: all; }

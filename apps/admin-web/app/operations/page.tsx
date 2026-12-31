@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalAuthenticatorInput } from "@nelyohealth/ui-foundation";
 import { ProfessionalAccountPreferences } from "@nelyohealth/ui-foundation";
 import styles from "./operator-entry.module.css";
 import { NotificationsPanel } from "./notifications-panel";
@@ -211,19 +212,11 @@ export default function OperationsPage() {
                 </label>
               </>
             ) : (
-              <label>
-                Authenticator code
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  required
-                  style={{ display: "block", width: "100%" }}
-                />
-              </label>
+              <ProfessionalAuthenticatorInput
+                availabilityEndpoint={"/api/staff-settings?view=recovery-mode"}
+                value={code}
+                onChange={setCode}
+              />
             )}
             <button className={styles.primary} disabled={busy}>
               {stage === "password" ? "Continue" : "Verify and sign in"}

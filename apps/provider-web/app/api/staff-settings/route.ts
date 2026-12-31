@@ -3,6 +3,7 @@ import {
   portalResponse,
   portalSameOrigin,
   providerApi,
+  clinicianMfaChallengeCookie,
   providerSessionCookie
 } from "../../../src/lib/portal";
 const sessions: Record<string, string> = {
@@ -13,22 +14,50 @@ const sessions: Record<string, string> = {
   labStaff: "__Host-nelyo_diagnostic_staff_session",
   labManagement: "__Host-nelyo_diagnostic_management_session"
 };
+const challenges: Record<string, string> = {
+  clinician: clinicianMfaChallengeCookie,
+  pharmacist: "__Host-nelyo_pharmacist_challenge",
+  pharmacyOperations: "__Host-nelyo_pharmacy_operations_challenge",
+  pharmacyManagement: "__Host-nelyo_pharmacy_admin_challenge",
+  labStaff: "__Host-nelyo_diagnostic_staff_challenge",
+  labManagement: "__Host-nelyo_diagnostic_management_challenge"
+};
 async function relay(req: NextRequest, method: "GET" | "POST") {
   const view = req.nextUrl.searchParams.get("view") ?? "preferences";
-  if (!["preferences", "security", "contact"].includes(view))
+  const recovery = view === "recovery" || view === "recovery-mode";
+  const role = req.nextUrl.searchParams.get("workspace") ?? "";
+  if (!Object.hasOwn(sessions, role)) return portalResponse(400, { data: null });
+  if (
+    recovery &&
+    (process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
+      process.env.RENDER ||
+      process.env.NELYO_LOCAL_STAFF_RECOVERY !== "1")
+  )
+    return portalResponse(404, { data: null });
+  if (view === "recovery-mode")
+    return method === "GET" &&
+      /^[A-Za-z0-9_-]{43}$/.test(req.cookies.get(challenges[role]!)?.value ?? "")
+      ? portalResponse(200, { enabled: true })
+      : portalResponse(404, { data: null });
+  if (!["preferences", "security", "contact", "recovery"].includes(view))
     return portalResponse(400, { data: null });
   const security = view === "security";
   const path = security
     ? "/api/session/review" + (method === "POST" ? "/remove" : "")
-    : "/api/session/local-account-settings" + (view === "contact" ? "/contact" : "");
+    : "/api/session/local-account-settings" +
+      (view === "contact" ? "/contact" : recovery ? "/staff-recovery" : "");
   if (
     process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
     process.env.RENDER ||
-    process.env[security ? "NELYO_LOCAL_SESSION_REVIEW" : "NELYO_LOCAL_ACCOUNT_SETTINGS"] !== "1"
+    process.env[
+      security
+        ? "NELYO_LOCAL_SESSION_REVIEW"
+        : recovery
+          ? "NELYO_LOCAL_STAFF_RECOVERY"
+          : "NELYO_LOCAL_ACCOUNT_SETTINGS"
+    ] !== "1"
   )
     return portalResponse(404, { data: null });
-  const role = req.nextUrl.searchParams.get("workspace") ?? "";
-  if (!Object.hasOwn(sessions, role)) return portalResponse(400, { data: null });
   const token = req.cookies.get(sessions[role]!)?.value;
   if (!token) return portalResponse(401, { data: null });
   if (method === "POST" && !portalSameOrigin(req)) return portalResponse(403, { data: null });

@@ -1,4 +1,5 @@
 "use client";
+import { ProfessionalAuthenticatorInput } from "@nelyohealth/ui-foundation";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -131,21 +132,12 @@ export function ClinicianSignInForm({
           <h2>Verify it’s you</h2>
           <p>Enter the six-digit code shown in your enrolled authenticator app.</p>
         </div>
-        <label className="nh-field">
-          <span className="nh-field__label">Authenticator code</span>
-          <input
-            ref={clinicianCode}
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            className="nh-field__input"
-            pattern="[0-9]{6}"
-            minLength={6}
-            maxLength={6}
-            disabled={!ready}
-            required
-          />
-        </label>
+        <ProfessionalAuthenticatorInput
+          availabilityEndpoint={"/api/staff-settings?view=recovery-mode&workspace=clinician"}
+          inputRef={clinicianCode}
+          className="nh-field__input"
+          disabled={busy || !ready}
+        />
         {errorNode}
         <button type="submit" className="nh-button nh-button--primary" disabled={busy || !ready}>
           {busy ? "Please wait…" : "Verify and sign in"}
