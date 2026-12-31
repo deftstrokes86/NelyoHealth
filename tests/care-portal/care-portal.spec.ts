@@ -88,7 +88,7 @@ test("books in the patient portal, signs in the clinician portal and reads only 
 }, { project }) => {
   const identityReview =
     project.name === "desktop" && process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1";
-  if (identityReview) test.setTimeout(90_000);
+  if (identityReview) test.setTimeout(180_000);
   const video = project.name === "desktop" && process.env.NELYO_LOCAL_SYNTHETIC_VIDEO === "1";
   const race = process.env.NELYO_CARE_RACE === "1";
   const file = process.env.NELYO_LOCAL_CARE_FIXTURE_FILE;
@@ -285,6 +285,51 @@ test("books in the patient portal, signs in the clinician portal and reads only 
       await patient.getByRole("button", { name: "Refresh review status" }).click();
       await expect(patient.getByText(/reviewer needs more information/i)).toBeVisible();
       const revised = await submit("SYN-ID-CASE0002");
+      const duplicateApplicant = await newPage();
+      await signIn(
+        duplicateApplicant,
+        patientOrigin,
+        "/dashboard",
+        fixture.emails["pending-review"]!,
+        fixture.password
+      );
+      await duplicateApplicant.goto(patientOrigin + "/account/identity-review");
+      await duplicateApplicant.getByLabel("Synthetic ID reference").fill("SYN-ID-CASE0002");
+      await duplicateApplicant.getByRole("button", { name: "Submit for review" }).click();
+      await expect(
+        duplicateApplicant.getByText("Submitted. Booking unlocks after approval.")
+      ).toBeVisible();
+      await clinician.getByRole("button", { name: "Refresh queue" }).click();
+      const duplicateRows = clinician.getByRole("listitem").filter({ hasText: "SYN-ID-CASE0002" });
+      await expect(duplicateRows).toHaveCount(2);
+      for (const item of await duplicateRows.all()) {
+        await expect(item.getByText(/possible duplicate reference/i)).toBeVisible();
+        await expect(item.getByRole("button", { name: "Approve fixture" })).toBeDisabled();
+      }
+      const conflicted = await clinician.evaluate(async () =>
+        (await (await fetch("/api/identity-review")).json()).data.find(
+          (x: { evidenceRef: string; version: number }) =>
+            x.evidenceRef === "SYN-ID-CASE0002" && x.version === 1
+        )
+      );
+      expect(
+        await postFromPage(clinician, "/api/identity-review", {
+          reviewId: conflicted.reviewId,
+          version: conflicted.version,
+          action: "approved"
+        })
+      ).toBe(409);
+      await duplicateRows
+        .filter({ hasText: "Version 1" })
+        .getByRole("button", { name: "Request more information" })
+        .click();
+      await clinician
+        .getByRole("dialog", { name: "Confirm correction request" })
+        .getByRole("button", { name: "Confirm decision" })
+        .click();
+      await expect(duplicateRows).toHaveCount(1);
+      await expect(revised.getByRole("button", { name: "Approve fixture" })).toBeEnabled();
+
       for (const width of [1440, 768, 390]) {
         await clinician.setViewportSize({ width, height: 900 });
         expect(
@@ -301,6 +346,41 @@ test("books in the patient portal, signs in the clinician portal and reads only 
       const approval = clinician.getByRole("dialog", { name: "Confirm fictional approval" });
       await expect(approval).toBeVisible();
       await approval.getByRole("button", { name: "Confirm decision" }).click();
+      await expect(revised).toHaveCount(0);
+      await duplicateApplicant.getByRole("button", { name: "Refresh review status" }).click();
+      await expect(duplicateApplicant.getByText(/reviewer needs more information/i)).toBeVisible();
+      await duplicateApplicant.getByLabel("Synthetic ID reference").fill("SYN-ID-CASE0002");
+      await duplicateApplicant.getByRole("button", { name: "Submit for review" }).click();
+      await expect(
+        duplicateApplicant.getByText("Submitted. Booking unlocks after approval.")
+      ).toBeVisible();
+      await clinician.getByRole("button", { name: "Refresh queue" }).click();
+      const claimed = clinician.getByRole("listitem").filter({ hasText: "SYN-ID-CASE0002" });
+      await expect(claimed.getByText(/possible duplicate reference/i)).toBeVisible();
+      await expect(claimed.getByRole("button", { name: "Approve fixture" })).toBeDisabled();
+      await claimed.getByRole("button", { name: "Request more information" }).click();
+      await clinician
+        .getByRole("dialog", { name: "Confirm correction request" })
+        .getByRole("button", { name: "Confirm decision" })
+        .click();
+      await duplicateApplicant.getByRole("button", { name: "Refresh review status" }).click();
+      await duplicateApplicant.getByLabel("Synthetic ID reference").fill("SYN-ID-CASE0003");
+      await duplicateApplicant.getByRole("button", { name: "Submit for review" }).click();
+      await expect(
+        duplicateApplicant.getByText("Submitted. Booking unlocks after approval.")
+      ).toBeVisible();
+      await clinician.getByRole("button", { name: "Refresh queue" }).click();
+      const corrected = clinician.getByRole("listitem").filter({ hasText: "SYN-ID-CASE0003" });
+      await expect(corrected.getByRole("button", { name: "Approve fixture" })).toBeEnabled();
+      await corrected.getByRole("button", { name: "Approve fixture" }).click();
+      await clinician
+        .getByRole("dialog", { name: "Confirm fictional approval" })
+        .getByRole("button", { name: "Confirm decision" })
+        .click();
+      await expect(corrected).toHaveCount(0);
+      await duplicateApplicant.getByRole("button", { name: "Refresh review status" }).click();
+      await expect(duplicateApplicant.getByText(/identity review approved/i)).toBeVisible();
+
       await expect(revised).toHaveCount(0);
       await expect(clinician.getByText("Fictional reference approved.")).toBeVisible();
       await clinician.setViewportSize({ width: 1440, height: 900 });

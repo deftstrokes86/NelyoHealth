@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import styles from "./identity-queue.module.css";
-type Row = { reviewId: string; version: number; evidenceRef: string };
+type Row = { reviewId: string; version: number; evidenceRef: string; duplicateReference: boolean };
 type Action = "approved" | "needs-information";
 type Decision = { row: Row; action: Action };
 export function ReviewQueue() {
@@ -134,6 +134,11 @@ export function ReviewQueue() {
                   <span>Synthetic reference</span>
                   <h3>{row.evidenceRef}</h3>
                   <p>Version {row.version} · Awaiting assigned review</p>
+                  {row.duplicateReference && (
+                    <p role="status">
+                      A possible duplicate reference needs correction before approval.
+                    </p>
+                  )}
                 </div>
               </div>
               <div className={styles.actions}>
@@ -147,7 +152,7 @@ export function ReviewQueue() {
                 </button>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || row.duplicateReference}
                   className={styles.primary}
                   onClick={() => start(row, "approved")}
                 >

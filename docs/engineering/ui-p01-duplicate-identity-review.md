@@ -1,0 +1,4 @@
+# P01 privacy-safe duplicate identity review
+- Existing duplicate-email registration remains non-enumerating. Different fictional accounts can submit a synthetic reference without exposing any other person's identity. Assigned reviewer sees a possible-duplicate warning and cannot approve while another submitted or previously claimed reference conflicts.
+- A unique hashed claim is created atomically with the identity approval; simultaneous or later approvals cannot verify two accounts from the same reference. No real identity proof, auto-merge, clinical access or provider verification was activated.
+- Actual desktop care browser passed two-applicant collision, UI and direct API approval rejection, correction, one independent approval, subsequent claim collision, corrected different reference approval, patient booking restriction/release, reviewer denial and signed care flow. API/provider build passed; 0089 migration applied, rolled back and reapplied.
