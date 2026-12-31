@@ -110,3 +110,22 @@ it("offers real authorized workspace navigation only inside the synthetic local 
     ).toBe(false);
   }
 });
+
+it("offers real session review only in the authorized personal local workspace", () => {
+  const flags = { NELYO_DEPLOYMENT_ENV: "local", NELYO_LOCAL_SESSION_REVIEW: "1" };
+  expect(isAuthenticatedPortalPath("/account/security/sessions")).toBe(true);
+  expect(existsSync("apps/patient-web/app/account/security/sessions/page.tsx")).toBe(true);
+  expect(
+    portalNavigation(flags, patient).some((i) => i.href === "/account/security/sessions")
+  ).toBe(true);
+  expect(
+    portalNavigation({ ...flags, RENDER: "1" }, patient).some(
+      (i) => i.href === "/account/security/sessions"
+    )
+  ).toBe(false);
+  expect(
+    portalNavigation(flags, { workspace: "organization", actorRole: "organization-admin" }).some(
+      (i) => i.href === "/account/security/sessions"
+    )
+  ).toBe(false);
+});

@@ -13,3 +13,6 @@ NUI-P01-03-02,TESTED_LOCAL,Real reset link and changed-password login in browser
 NUI-P01-03-04,PARTIAL,Password mismatch and correction plus recovery success verified,Full invalid/expired/unavailable recovery views remain open
 NUI-P01-04-03,PARTIAL,Actual synthetic mobile return to personal context and prior session denial,Other patient/dependent and proxy contexts require their own journeys
 NUI-P01-04-05,PARTIAL,Database/API reject unauthorized and suspended memberships and UI explains MFA-required context,"Exhaustive role expiry, revocation and recovery across every persona remain open"
+NUI-P01-02-04,PARTIAL,Actual responsive synthetic registered device review and distrust with linked session denial,Other persona and physical device trust and recovery flows remain
+NUI-P01-03-05,PARTIAL,Confirmed separate session revocation and preserved current session in actual browser,Recovery-driven revoke-all journey and other roles remain
+NUI-P01-05-05,PARTIAL,Actual account session and device listing and revocation tested,Other persona-specific sessions and physical devices remain

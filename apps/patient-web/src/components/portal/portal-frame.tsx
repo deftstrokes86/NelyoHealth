@@ -21,6 +21,7 @@ import {
   X,
   LogOut,
   ArrowUpRight,
+  Laptop,
   RefreshCw
 } from "lucide-react";
 import type { PortalContext, PortalNavItem } from "../../lib/portal-navigation";
@@ -40,7 +41,8 @@ const icons = {
   support: LifeBuoy,
   notifications: Bell,
   onboarding: ShieldCheck,
-  workspaces: ArrowRightLeft
+  workspaces: ArrowRightLeft,
+  sessions: Laptop
 };
 export function PortalFrame({
   nav,
