@@ -63,3 +63,6 @@ NUI-P04-06-03,PARTIAL,Actual returned slot reference status time and filter veri
 NUI-P04-06-04,TESTED_LOCAL,Real duplicate overlapping availability rejected; existing slot count unchanged,Other conflict resolution paths remain
 NUI-P04-06-05,PARTIAL,Actual open-slot keep/confirm close; clinic suspension closes open slots,Hold/reopen and booked appointment policies remain
 NUI-P04-06-06,PARTIAL,Actual versioned availability mutation and independent clinic/site approval persisted,Full scheduler change audit interface remains
+NUI-P01-01-01,TESTED_LOCAL,"Actual personal supporter and professional account-purpose choice, eligibility guidance and real links verified",Actual production eligibility and role approvals remain separately gated
+NUI-P01-01-03,PARTIAL,Actual duplicate email submission has identical non-enumerating response and one persisted account; real recovery link,Duplicate-person record review/resolution remains
+NUI-P01-02-02,PARTIAL,Patient authenticator actual enroll/cancel/challenge/disable reverified; prior clinician/operator sign-in evidence,Remaining configured roles and lost-device recovery need their own acceptance

@@ -322,3 +322,92 @@
   background: var(--auth-soft);
   color: var(--auth-ink);
 }
+
+.accountIntent {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--auth-md);
+}
+.accountIntent legend {
+  font-weight: 650;
+  line-height: 1.4;
+  margin-bottom: var(--auth-xs);
+}
+.accountIntent p {
+  color: var(--auth-muted);
+  line-height: 1.5;
+  font-size: var(--auth-text-small);
+  margin: 0;
+}
+.choiceGrid {
+  display: grid;
+  gap: var(--auth-sm);
+}
+.choiceCard {
+  display: flex;
+  gap: var(--auth-md);
+  align-items: flex-start;
+  padding: var(--auth-md);
+  min-height: 44px;
+  box-sizing: border-box;
+  cursor: pointer;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius-sm);
+  background: var(--auth-surface);
+  color: var(--auth-ink);
+}
+.choiceCard:has(input:checked) {
+  border-color: var(--auth-action);
+  background: var(--auth-soft);
+}
+.choiceCard:focus-within {
+  outline: 2px solid var(--auth-action);
+  outline-offset: 2px;
+}
+.choiceCard input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--auth-action);
+  flex-shrink: 0;
+}
+.choiceCard svg {
+  color: var(--auth-action);
+  flex-shrink: 0;
+}
+.choiceCard span {
+  display: grid;
+  gap: var(--auth-xs);
+}
+.choiceCard small {
+  font-size: var(--auth-text-small);
+  color: var(--auth-muted);
+  line-height: 1.4;
+}
+.intentNote {
+  padding: var(--auth-md);
+  background: var(--auth-soft);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius-sm);
+  display: grid;
+  gap: var(--auth-xs);
+  margin-block: var(--auth-sm);
+  color: var(--auth-ink);
+  line-height: 1.5;
+}
+.intentNote p {
+  font-size: var(--auth-text-small);
+  color: var(--auth-muted);
+  margin: 0;
+}
+.intentNote a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  color: var(--auth-action);
+  font-weight: 650;
+  text-decoration: underline;
+}

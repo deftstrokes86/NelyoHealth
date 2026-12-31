@@ -6,7 +6,11 @@ import { mkdtemp, readFile, rm, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
-import { localDatabaseConfigFromEnv } from "../../packages/database/lib/index.js";
+import { AxeBuilder } from "@axe-core/playwright";
+import {
+  localDatabaseConfigFromEnv,
+  createDatabasePool
+} from "../../packages/database/lib/index.js";
 const cfg = localDatabaseConfigFromEnv();
 if (
   process.env.NELYO_DEPLOYMENT_ENV !== "local" ||
@@ -93,7 +97,7 @@ try {
     const secure = fallback.locator("main form").first();
     await secure.waitFor();
     assert.equal(await secure.getAttribute("method"), "post");
-    assert.equal(await secure.locator("fieldset").getAttribute("disabled"), "");
+    assert.equal(await secure.locator("fieldset").first().getAttribute("disabled"), "");
     assert.equal(await secure.locator("input").first().isDisabled(), true);
     assert.equal(await secure.getByRole("button", { name: /Preparing secure/ }).isDisabled(), true);
   }
@@ -136,6 +140,32 @@ try {
     .first()
     .click();
   await page.waitForURL("**/create-account");
+  const intents = page.getByRole("group", { name: "How do you plan to use your account?" });
+  await intents.waitFor();
+  await intents.getByRole("radio", { name: /Support someone else/ }).check();
+  await intents.getByText(/separate consent and relationship authorization/).waitFor();
+  const familyLink = intents.getByRole("link", { name: "Understand family access" });
+  assert.equal(await familyLink.getAttribute("href"), "/family-health");
+  assert.ok((await page.request.get(web + "/family-health")).ok());
+  await intents.getByRole("radio", { name: /Professional or team member/ }).check();
+  await intents.getByText(/does not grant credentials or organization membership/).waitFor();
+  assert.equal(
+    await intents.getByRole("link", { name: "Review professional access" }).getAttribute("href"),
+    "/doctors"
+  );
+  assert.ok((await page.request.get(web + "/doctors")).ok());
+  await intents.getByRole("radio", { name: /For myself/ }).check();
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const audit = await new AxeBuilder({ page }).include("main").analyze();
+    assert.deepEqual(
+      audit.violations.map((v) => v.id),
+      []
+    );
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("link", { name: "Recover an existing account" }).waitFor();
   await page.getByRole("textbox", { name: /name/i }).fill("Synthetic UI Applicant");
   await page.getByRole("textbox", { name: /email/i }).fill(email);
   const consent = page.getByRole("checkbox");
@@ -144,6 +174,8 @@ try {
   assert.equal(await consent.isChecked(), true, "keyboard consent must update the actual checkbox");
   await page.getByRole("button", { name: /create.*account/i }).click();
   const activation = await mailLink("activate");
+  await page.getByRole("heading", { name: "Check your email to continue.", exact: true }).waitFor();
+  const firstRegistrationHeading = await page.getByRole("heading", { level: 1 }).innerText();
   console.log("Synthetic registration and local activation email accepted.");
   await page.goto(activation);
   await page.getByLabel("Choose a password").fill(password);
@@ -159,6 +191,29 @@ try {
   console.log("Activation and password mismatch workflow passed.");
   await page.getByRole("link", { name: "Go to sign in" }).click();
   await page.waitForURL("**/sign-in");
+  await page.goto(web + "/create-account");
+  await page.getByRole("textbox", { name: /name/i }).fill("Synthetic UI Applicant");
+  await page.getByRole("textbox", { name: /email/i }).fill(email);
+  await page.getByRole("checkbox").focus();
+  await page.getByRole("checkbox").press("Space");
+  await page.getByRole("button", { name: /create.*account/i }).click();
+  await page.getByRole("heading", { name: firstRegistrationHeading, exact: true }).waitFor();
+  const duplicatePool = createDatabasePool(cfg);
+  try {
+    const count = (
+      await duplicatePool.query(
+        "SELECT count(*)::int AS count FROM nelyo_identity.user_account WHERE login_email=$1",
+        [email]
+      )
+    ).rows[0].count;
+    assert.equal(count, 1, "duplicate enrollment must not create another account");
+  } finally {
+    await duplicatePool.end();
+  }
+  console.log(
+    "Account pathway eligibility, real links and privacy-safe duplicate registration passed."
+  );
+  await page.goto(web + "/sign-in");
   async function signIn(pw) {
     await page.getByRole("textbox", { name: /email/i }).fill(email);
     await page

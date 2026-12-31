@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CircleCheck, Mail, User } from "lucide-react";
+import { CircleCheck, Mail, User, HeartHandshake, BriefcaseMedical } from "lucide-react";
+import styles from "../../src/components/auth/auth-experience.module.css";
 import { Button, Checkbox, Link, useContent } from "@nelyohealth/ui-foundation";
 import { AuthCard } from "../../src/components/auth/AuthCard";
 import { AuthFooter } from "../../src/components/auth/AuthFooter";
@@ -11,6 +12,34 @@ import { useAuthReady } from "../../src/components/auth/useAuthReady";
 import { registrationRequestSchema } from "../../src/lib/auth-schemas";
 
 type SubmitState = "idle" | "submitting" | "success";
+type Intent = "personal" | "supporter" | "professional";
+const intentOptions = {
+  personal: {
+    label: "For myself",
+    description: "Create your own care account and verify your email.",
+    icon: User,
+    detail:
+      "Your personal care account is the starting point. Any identity or service eligibility review remains separate."
+  },
+  supporter: {
+    label: "Support someone else",
+    description: "Use your own identity to help a family member.",
+    icon: HeartHandshake,
+    detail:
+      "Create your own account first. Family sponsorship or care access requires separate consent and relationship authorization.",
+    href: "/family-health",
+    link: "Understand family access"
+  },
+  professional: {
+    label: "Professional or team member",
+    description: "Start with one identity; professional access is reviewed.",
+    icon: BriefcaseMedical,
+    detail:
+      "Account creation does not grant credentials or organization membership. Existing staff should sign in; new professional access requires the appropriate review.",
+    href: "/doctors",
+    link: "Review professional access"
+  }
+} as const;
 
 export default function CreateAccountPage() {
   const ready = useAuthReady();
@@ -28,6 +57,8 @@ export default function CreateAccountPage() {
   const resendLink = useContent("auth-create-account.verification.resend");
   const errorGeneric = useContent("auth-create-account.error.generic");
 
+  const [intent, setIntent] = useState<Intent>("personal");
+  const entry = intentOptions[intent];
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -120,6 +151,11 @@ export default function CreateAccountPage() {
               {resendLink.title}
             </Link>
           </div>
+          <div className={styles.intentNote}>
+            <strong>Next steps for your account</strong>
+            <p>{entry.detail}</p>
+            {"href" in entry && <Link href={entry.href}>{entry.link}</Link>}
+          </div>
           <AuthFooter
             prompt={footerHaveAccount.title}
             linkLabel={footerSignIn.title}
@@ -149,6 +185,39 @@ export default function CreateAccountPage() {
       <AuthCard title={card.title} subtitle={card.body}>
         <form method="post" action="/api/auth/sign-up" onSubmit={handleSubmit} noValidate>
           <fieldset disabled={!ready} className="flex min-w-0 flex-col gap-5 border-0 p-0 m-0">
+            <fieldset className={styles.accountIntent}>
+              <legend>How do you plan to use your account?</legend>
+              <p>
+                Everyone starts with one identity. This choice guides your next steps, not your
+                permissions.
+              </p>
+              <div className={styles.choiceGrid}>
+                {(Object.keys(intentOptions) as Intent[]).map((key) => {
+                  const option = intentOptions[key],
+                    Icon = option.icon;
+                  return (
+                    <label key={key} className={styles.choiceCard}>
+                      <input
+                        type="radio"
+                        name="account-intent"
+                        value={key}
+                        checked={intent === key}
+                        onChange={() => setIntent(key)}
+                      />
+                      <Icon size={22} aria-hidden />
+                      <span>
+                        <strong>{option.label}</strong>
+                        <small>{option.description}</small>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              <div className={styles.intentNote} aria-live="polite">
+                <p>{entry.detail}</p>
+                {"href" in entry && <Link href={entry.href}>{entry.link}</Link>}
+              </div>
+            </fieldset>
             <AuthInput
               label={fieldName.title}
               icon={<User size={16} strokeWidth={1.9} aria-hidden />}
@@ -218,6 +287,14 @@ export default function CreateAccountPage() {
             </Button>
           </fieldset>
           <noscript>JavaScript is required to submit this form securely.</noscript>
+          <div className={styles.intentNote}>
+            <strong>Not sure whether you already have an account?</strong>
+            <p>
+              For your privacy, registration doesn’t reveal whether an email belongs to an existing
+              account.
+            </p>
+            <Link href="/forgot-password">Recover an existing account</Link>
+          </div>
         </form>
 
         <AuthFooter
