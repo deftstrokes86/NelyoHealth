@@ -57,4 +57,9 @@ NUI-P04-05-04,TESTED_LOCAL,Real replacement selection keep-current and confirmed
 NUI-P04-05-05,TESTED_LOCAL,Actual assigned clinician no-show scenario verified,Staff schedule workspace redesign remains
 NUI-P04-05-06,TESTED_LOCAL,Keep-cancellation confirmation leaves appointment unchanged; confirm cancels via actual API,Other cancellation contexts remain
 NUI-P04-01-04,PARTIAL,Actual reviewer decision confirmation/cancel and patient withdrawal/resubmission with audit,Broader patient edit and real care decision policies remain
-NUI-P04-06-02,PARTIAL,"Actual clinician assigned current and prior schedule groups, scope and responsive checks",Clinic staff schedule administration and other roles remain
+NUI-P04-06-02,PARTIAL,Actual clinician schedule and clinic management slot board verified,Complete facility scheduling and other roles remain
+NUI-P04-06-01,TESTED_LOCAL,Actual approved clinic and clinician WAT open-slot form and preview,Recurrence and complete facility scheduler remain
+NUI-P04-06-03,PARTIAL,Actual returned slot reference status time and filter verified,Calendar/detail record history and scope expansion remain
+NUI-P04-06-04,TESTED_LOCAL,Real duplicate overlapping availability rejected; existing slot count unchanged,Other conflict resolution paths remain
+NUI-P04-06-05,PARTIAL,Actual open-slot keep/confirm close; clinic suspension closes open slots,Hold/reopen and booked appointment policies remain
+NUI-P04-06-06,PARTIAL,Actual versioned availability mutation and independent clinic/site approval persisted,Full scheduler change audit interface remains

@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
 import {
   createDatabasePool,
   createOrganization,
@@ -39,7 +40,7 @@ const processes = [];
 let browser;
 try {
   const client = await pool.connect();
-  let tenant, manager, viewer, staff, clinician;
+  let tenant, manager, reviewer, viewer, staff, clinician;
   try {
     await client.query("BEGIN");
     tenant = await createOrganization(client, {
@@ -84,6 +85,7 @@ try {
       return { ...account, seed };
     }
     manager = await account("clinic-manager", ["clinics.read", "clinics.manage"]);
+    reviewer = await account("clinic-reviewer", ["clinics.read", "clinics.manage"]);
     viewer = await account("clinic-viewer", ["clinics.read"]);
     staff = await account("clinic-staff");
     clinician = await account("clinic-clinician");
@@ -170,11 +172,30 @@ try {
       [tenant.id, fixtureCode]
     )
   ).rows[0].organization_id;
-  await card.getByRole("button", { name: "Activate clinic", exact: true }).click();
+  await card.getByRole("button", { name: "Review and activate clinic", exact: true }).click();
+  await panel.getByRole("alert").filter({ hasText: "independent reviewer" }).waitFor();
+  await card.getByText("pending", { exact: true }).waitFor();
+  const independent = await login(reviewer);
+  await independent.panel.getByLabel("Select partner clinic").selectOption(clinic);
+  const reviewCard = independent.panel.getByRole("article", { name: "Clinic " + fixtureCode });
+  await reviewCard.getByRole("button", { name: "Review and activate clinic", exact: true }).click();
+  await reviewCard.getByText("active", { exact: true }).waitFor();
+  await panel.getByRole("button", { name: "Refresh clinics" }).click();
   await card.getByText("active", { exact: true }).waitFor();
   await card.getByLabel("Additional facility code").fill("FAC-SECOND");
-  await card.getByRole("button", { name: "Add facility" }).click();
-  await card.getByText("Synthetic FAC-SECOND — active").waitFor();
+  await card.getByRole("button", { name: "Submit facility for independent review" }).click();
+  const site = card.getByRole("listitem").filter({ hasText: "Synthetic FAC-SECOND" });
+  await site.getByText(/Review: pending/).waitFor();
+  await site.getByRole("button", { name: "Independently approve site" }).click();
+  await panel.getByRole("alert").filter({ hasText: "independent reviewer" }).waitFor();
+  await independent.panel.getByRole("button", { name: "Refresh clinics" }).click();
+  const reviewSite = reviewCard.getByRole("listitem").filter({ hasText: "Synthetic FAC-SECOND" });
+  await reviewSite.getByRole("button", { name: "Independently approve site" }).click();
+  await reviewSite.getByText(/Review: active/).waitFor();
+  await panel.getByRole("button", { name: "Refresh clinics" }).click();
+  await card.getByText(/Synthetic FAC-SECOND — active/).waitFor();
+  await independent.page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await independent.context.close();
   await card.getByLabel("Preseeded synthetic staff account reference").fill(staff.id);
   await card.getByRole("button", { name: "Assign organization admin" }).click();
   await card.getByRole("button", { name: "Suspend admin" }).waitFor();
@@ -208,6 +229,8 @@ try {
     clinicClient.release();
   }
   await panel.getByRole("button", { name: "Refresh clinics" }).click();
+  await card.getByRole("heading", { name: "Availability schedule" }).waitFor();
+  const board = card.getByRole("region", { name: "Clinic appointment availability" });
   const starts = new Date(Math.ceil((Date.now() + 86400000) / 60000) * 60000);
   const ends = new Date(starts.getTime() + 1800000);
   const wat = (value) => new Date(value.getTime() + 3600000).toISOString().slice(0, 16);
@@ -215,10 +238,29 @@ try {
     await card.getByLabel("Active clinician").selectOption(clinician.personId);
     await card.getByLabel("Slot starts (WAT)").fill(wat(s));
     await card.getByLabel("Slot ends (WAT)").fill(wat(e));
+    await board.getByText("Selected availability", { exact: true }).waitFor();
+    await board.getByText("30 minutes", { exact: true }).waitFor();
     await card.getByRole("button", { name: "Open appointment slot" }).click();
     await card.getByRole("button", { name: "Close open slot", exact: true }).waitFor();
   }
+  await card.getByLabel("Active clinician").selectOption(clinician.personId);
+  await card.getByLabel("Slot starts (WAT)").fill(wat(starts));
+  await card.getByLabel("Slot ends (WAT)").fill(wat(new Date(starts.getTime() + 600000)));
+  assert.ok(await card.getByRole("button", { name: "Open appointment slot" }).isDisabled());
   await openSlot(starts, ends);
+  await card.getByLabel("Slot starts (WAT)").fill(wat(starts));
+  await card.getByLabel("Slot ends (WAT)").fill(wat(ends));
+  await card.getByRole("button", { name: "Open appointment slot" }).click();
+  await panel.getByRole("alert").filter({ hasText: "conflicts with its current state" }).waitFor();
+  assert.equal(
+    (
+      await pool.query(
+        "SELECT count(*)::int AS count FROM nelyo_appointment.availability_slot WHERE organization_ref=$1",
+        [clinic]
+      )
+    ).rows[0].count,
+    1
+  );
   const slot = (
     await pool.query(
       "SELECT slot_id,start_at,end_at,status FROM nelyo_appointment.availability_slot WHERE organization_ref=$1",
@@ -228,8 +270,42 @@ try {
   assert.equal(slot.start_at.toISOString(), starts.toISOString());
   assert.equal(slot.end_at.toISOString(), ends.toISOString());
   assert.equal(slot.status, "open");
-  await card.getByRole("button", { name: "Close open slot", exact: true }).click();
-  await card.getByText("closed", { exact: true }).waitFor();
+  await board.getByLabel("Filter availability").selectOption("booked");
+  await board.getByText("No slots match this filter.").waitFor();
+  await board.getByLabel("Filter availability").selectOption("open");
+  const actualSlot = board.getByRole("article").filter({ hasText: slot.slot_id });
+  await actualSlot.getByRole("button", { name: "Close open slot" }).waitFor();
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const bounds = await board.evaluate((e) => ({
+      scroll: e.scrollWidth,
+      client: e.clientWidth,
+      right: e.getBoundingClientRect().right,
+      viewport: innerWidth
+    }));
+    assert.ok(
+      bounds.scroll <= bounds.client + 1 && bounds.right <= bounds.viewport + 1,
+      JSON.stringify(bounds)
+    );
+    const audit = await new AxeBuilder({ page })
+      .include('[aria-label="Clinic appointment availability"]')
+      .analyze();
+    assert.deepEqual(
+      audit.violations.map((v) => v.id),
+      []
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await actualSlot.getByRole("button", { name: "Close open slot" }).click();
+  const closeDialog = page.getByRole("dialog", { name: "Confirm slot closure" });
+  await closeDialog.getByRole("button", { name: "Keep slot open" }).click();
+  await actualSlot.getByText("open", { exact: true }).waitFor();
+  await actualSlot.getByRole("button", { name: "Close open slot" }).click();
+  await closeDialog.getByRole("button", { name: "Confirm closure" }).click();
+  await board.getByLabel("Filter availability").selectOption("closed");
+  await actualSlot.getByText("closed", { exact: true }).waitFor();
+  assert.equal(await actualSlot.getByRole("button", { name: "Close open slot" }).count(), 0);
+  await board.getByLabel("Filter availability").selectOption("all");
   await openSlot(new Date(starts.getTime() + 3600000), new Date(ends.getTime() + 3600000));
   await card.getByRole("button", { name: "Suspend clinic (close open slots)" }).click();
   await card.getByText("suspended", { exact: true }).waitFor();
@@ -255,7 +331,7 @@ try {
     0
   );
   assert.equal(
-    await readCard.getByRole("button", { name: "Activate clinic", exact: true }).count(),
+    await readCard.getByRole("button", { name: "Review and activate clinic", exact: true }).count(),
     0
   );
   // UI hiding is not authorization; demonstrate backend denial independently.
