@@ -1,0 +1,14 @@
+{
+  "priorities": 24,
+  "screenFamilies": 149,
+  "namedViewsAndStates": 797,
+  "sourceCoverage": {
+    "personas": 30,
+    "stages": 30,
+    "workflows": 25,
+    "journeys": 20,
+    "exceptions": 54
+  },
+  "allViewsRequiringImplementationEvidence": 797,
+  "historicalScreenCountIsNotQuota": true
+}
