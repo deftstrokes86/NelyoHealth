@@ -50,7 +50,7 @@ export function MyReferralWorkspace() {
     }
   }
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-12">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-12">
       <a href="/dashboard">Back to dashboard</a>
       <h1>Fictional care referrals</h1>
       <p>
@@ -93,6 +93,6 @@ export function MyReferralWorkspace() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

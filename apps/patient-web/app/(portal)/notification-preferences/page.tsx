@@ -51,7 +51,7 @@ export default function NotificationPreferencesPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
       <header className="flex flex-col gap-2">
         <h1 className="text-h4 font-semibold text-foreground">Notification preferences</h1>
         <p>
@@ -92,6 +92,6 @@ export default function NotificationPreferencesPage() {
       <Link href="/dashboard" className="underline">
         Return to dashboard
       </Link>
-    </main>
+    </div>
   );
 }

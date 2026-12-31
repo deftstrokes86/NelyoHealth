@@ -95,7 +95,7 @@ export default function CareIntake() {
   }
   const form = (e: FormEvent) => e.preventDefault();
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12 flex flex-col gap-6">
+    <div className="mx-auto max-w-3xl px-6 py-12 flex flex-col gap-6">
       <Link href="/appointments">Back to appointments</Link>
       <h1 className="text-h4 font-semibold">Profile and care intake</h1>
       <p>
@@ -305,6 +305,6 @@ export default function CareIntake() {
           </button>
         </>
       )}
-    </main>
+    </div>
   );
 }

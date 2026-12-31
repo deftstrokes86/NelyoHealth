@@ -85,7 +85,7 @@ export default function ClinicianOnboardingPage() {
     }
   }
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
       <header>
         <h1 className="text-h4 font-semibold">Clinician onboarding</h1>
         <p className="text-body-sm text-muted-foreground">
@@ -171,6 +171,6 @@ export default function ClinicianOnboardingPage() {
           )}
         </section>
       )}
-    </main>
+    </div>
   );
 }

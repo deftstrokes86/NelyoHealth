@@ -70,11 +70,6 @@ export default async function DashboardPage(): Promise<React.JSX.Element> {
             </p>
           </div>
         </div>
-        <form action="/api/auth/sign-out" method="post">
-          <button type="submit" className="nh-button nh-button--secondary text-body-sm">
-            Sign out
-          </button>
-        </form>
       </header>
       <LocalWorkspaceLink screen="dashboard" />
       {process.env.NELYO_DEPLOYMENT_ENV === "local" &&

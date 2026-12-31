@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 import {
   createDatabaseClient,
@@ -144,6 +145,39 @@ try {
   const page = await context.newPage();
   await page.goto(web + "/care-coordination");
   await page.getByRole("heading", { name: "Fictional caregiver coordination" }).waitFor();
+  const nav = page.getByRole("navigation", { name: "Care workspace navigation" });
+  await nav.waitFor({ timeout: 6000 });
+  assert.equal(
+    await nav
+      .getByRole("link", { name: "Care coordination", exact: true })
+      .getAttribute("aria-current"),
+    "page"
+  );
+  assert.equal(await page.locator(".nh-site-header").count(), 0);
+  const routeChecks = await page.evaluate(async () => {
+    const links = [...document.querySelectorAll("#care-workspace-nav a[href]")].map((a) =>
+      a.getAttribute("href")
+    );
+    return Promise.all(
+      links.map(async (href) => {
+        const r = await fetch(href, { redirect: "manual", cache: "no-store" });
+        return { href, status: r.status };
+      })
+    );
+  });
+  assert.ok(
+    routeChecks.every((x) => x.status === 200),
+    JSON.stringify(routeChecks)
+  );
+
+  assert.equal(await nav.getByRole("link", { name: "Diagnostics", exact: true }).count(), 0);
+  const anon = await browser.newContext();
+  const publicPage = await anon.newPage();
+  await publicPage.goto(web + "/");
+  await publicPage.locator(".nh-site-header").waitFor();
+  await publicPage.goto(web + "/pharmacy");
+  await publicPage.waitForURL("**/sign-in");
+  await anon.close();
   await page
     .getByRole("option", { name: "Fictional care recipient 1" })
     .waitFor({ state: "attached" });
@@ -155,6 +189,20 @@ try {
     await page.getByLabel("Care recipient").getAttribute("aria-describedby"),
     "coordination-access-status"
   );
+  if (process.env.NELYO_UI_P01_SCREENSHOT_DIR) {
+    await mkdir(process.env.NELYO_UI_P01_SCREENSHOT_DIR, { recursive: true });
+    await page.screenshot({
+      path: join(process.env.NELYO_UI_P01_SCREENSHOT_DIR, "care-workspace-desktop.png"),
+      fullPage: true
+    });
+  }
+  const sizes = await nav.getByRole("link").evaluateAll((links) =>
+    links.map((link) => ({
+      height: link.getBoundingClientRect().height,
+      width: link.getBoundingClientRect().width
+    }))
+  );
+  assert.ok(sizes.every((x) => x.height >= 44 && x.width >= 24));
   const data = await page.evaluate(async (subject) => {
     const r = await fetch("/api/care-coordination?subject=" + subject);
     return { status: r.status, cache: r.headers.get("cache-control"), body: await r.json() };
@@ -173,6 +221,29 @@ try {
     404
   );
   await page.setViewportSize({ width: 390, height: 844 });
+  const mobileMenu = page.getByRole("button", { name: "Open care navigation" });
+  await mobileMenu.click();
+  if (process.env.NELYO_UI_P01_SCREENSHOT_DIR)
+    await page.screenshot({
+      path: join(process.env.NELYO_UI_P01_SCREENSHOT_DIR, "care-workspace-mobile-nav.png"),
+      fullPage: true
+    });
+  await nav.getByRole("link", { name: "Account", exact: true }).click();
+  await page.waitForURL("**/account");
+  assert.equal(await page.locator("main").count(), 1);
+  await page.getByRole("button", { name: "Open care navigation" }).click();
+  await nav.getByRole("link", { name: "Care coordination", exact: true }).click();
+  await page.waitForURL("**/care-coordination");
+  if (process.env.NELYO_UI_P01_SCREENSHOT_DIR)
+    await page.screenshot({
+      path: join(process.env.NELYO_UI_P01_SCREENSHOT_DIR, "care-workspace-mobile.png"),
+      fullPage: true
+    });
+  await page
+    .getByRole("option", { name: "Fictional care recipient 1" })
+    .waitFor({ state: "attached" });
+  await page.getByLabel("Care recipient").selectOption(patient);
+  await page.getByText("Appointment booked", { exact: true }).waitFor();
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
   );
@@ -232,6 +303,8 @@ try {
     ),
     404
   );
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.waitForURL("**/sign-in");
   await context.close();
   console.log(
     "PASS: actual local caregiver portal; authenticated subject scoping, appointment-only projection, response no-store, mobile layout, consent withdrawal and relationship revocation denied immediately."

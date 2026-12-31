@@ -41,7 +41,6 @@ export default async function AccountPage() {
   const welcomeBody = content("account.welcome.body");
   const fieldWorkspace = content("account.field.workspace");
   const fieldActingAs = content("account.field.acting-as");
-  const ctaSignOut = content("account.cta.sign-out");
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-16">
@@ -66,11 +65,6 @@ export default async function AccountPage() {
             <dd className="capitalize text-foreground">{context.persona.actorRole}</dd>
           </div>
         </dl>
-        <form action="/api/auth/sign-out" method="post">
-          <button type="submit" className="nh-button nh-button--secondary">
-            {ctaSignOut.title}
-          </button>
-        </form>
       </Card>
       {context.workspace === "personal" && <PatientMfaSettings />}
       {context.workspace === "personal" && process.env.NELYO_DEPLOYMENT_ENV === "local" && (

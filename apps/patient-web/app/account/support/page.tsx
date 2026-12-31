@@ -22,13 +22,13 @@ export default async function AccountSupportPage() {
   const cookieStore = await cookies();
   if (!cookieStore.get(SESSION_COOKIE_NAME)?.value) redirect("/sign-in");
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-12">
+    <div className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-12">
       <Link href="/account" className="nh-button nh-button--secondary">
         {back}
       </Link>
       <h1 className="text-h4 font-semibold">{title}</h1>
       <p>{warning}</p>
       <PatientSupport />
-    </main>
+    </div>
   );
 }

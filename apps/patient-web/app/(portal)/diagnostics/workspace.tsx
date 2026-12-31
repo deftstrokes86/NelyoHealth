@@ -83,7 +83,7 @@ export function DiagnosticsWorkspace() {
     }
   }
   return (
-    <main className="mx-auto max-w-4xl space-y-6 p-4">
+    <div className="mx-auto max-w-4xl space-y-6 p-4">
       <h1 className="text-h3 font-semibold">Laboratory and diagnostics</h1>
       <p>
         Local fictional rehearsal only. No real clinical testing, payment, or home collection is
@@ -243,6 +243,6 @@ export function DiagnosticsWorkspace() {
           </article>
         ))}
       </section>
-    </main>
+    </div>
   );
 }

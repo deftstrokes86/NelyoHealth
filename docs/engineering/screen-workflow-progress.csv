@@ -1,0 +1,7 @@
+view_id,status,evidence,remaining
+NUI-P01-04-02,PARTIAL,Authenticated real session persona displayed; pure organization-context navigation tests,Verified organization role switching and authorized transactional UI remain open
+NUI-P01-06-01,PARTIAL,Existing dashboard and workspace paths verified HTTP 200 in caregiver browser,Complete role-specific dashboard content and all roles remain open
+NUI-P01-06-02,PARTIAL,Actual desktop/mobile menu and active route links; 44px targets; no public overlay,Full accessibility and every role's navigation remains open
+NUI-P01-06-03,PARTIAL,Anonymous pharmacy redirects and revoked caregiver access denied by API,All denied/expired/role-specific browser matrices remain open
+NUI-P01-06-04,PARTIAL,Mobile menu account navigation and actual sign-out verified,Recovery and all different entry points remain open
+NUI-P01-06-06,PARTIAL,Workspace unavailability has a real refresh and sign-in route,Real simulated dependency-outage browser verification remains open

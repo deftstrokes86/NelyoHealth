@@ -101,7 +101,7 @@ export default function FamilyFundingWorkspace() {
     }
   }
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-5 px-5 py-10">
+    <div className="mx-auto flex max-w-4xl flex-col gap-5 px-5 py-10">
       <header className="rounded-2xl bg-primary/10 p-5">
         <p className="text-body-sm font-semibold text-primary">
           NelyoHealth · Local funding rehearsal
@@ -420,6 +420,6 @@ export default function FamilyFundingWorkspace() {
           </section>
         </>
       )}
-    </main>
+    </div>
   );
 }
