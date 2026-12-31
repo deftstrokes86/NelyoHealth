@@ -72,6 +72,20 @@
         ]
       }
     },
+    "/api/session/organization-overview": {
+      "get": {
+        "operationId": "OrganizationOverviewController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
     "/api/auth/sessions": {
       "post": {
         "operationId": "AuthSessionsController_createSession",
