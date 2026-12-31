@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { createHmac, randomUUID, randomBytes } from "node:crypto";
 import type { ClientBase, Pool } from "pg";
 import {
   ExternalCallPolicy,
@@ -25,6 +25,19 @@ import {
 const maxFailures = 5;
 const windowMs = 15 * 60_000;
 const enrollmentMs = 10 * 60_000;
+const recoveryEnabled = () => process.env.NELYO_LOCAL_PATIENT_RECOVERY === "1";
+const recoveryDigest = (key: Buffer, id: string, code: string) =>
+  createHmac("sha256", key)
+    .update("patient-recovery:" + id + ":" + code)
+    .digest("hex");
+async function recoverySession(client: ClientBase, id: string, sessionId: string) {
+  return !!(
+    await client.query(
+      "SELECT 1 FROM nelyo_identity.patient_recovery_session WHERE user_account_id=$1 AND session_id=$2 AND expires_at>NOW()",
+      [id, sessionId]
+    )
+  ).rowCount;
+}
 
 function configKey(): Buffer | null {
   const raw = process.env.NELYO_PATIENT_MFA_KEY;
@@ -67,16 +80,45 @@ async function event(
 export async function verifyPatientFactorForLogin(
   client: ClientBase,
   id: string,
-  code?: string
-): Promise<"none" | "verified" | "denied"> {
+  code?: string,
+  recoveryCode?: string
+): Promise<"none" | "verified" | "recovered" | "denied"> {
   const current = await factor(client, id);
-  if (!current) return "none";
+  if (!current) return recoveryCode ? "denied" : "none";
   const key = configKey();
   if (!key) return "denied"; // Existing factors remain enforced even if configuration is disabled.
   const now = Date.now();
   const opened = current.window_started_at?.getTime() ?? 0;
   const failures = now - opened < windowMs ? current.failures : 0;
   if (failures >= maxFailures) return "denied";
+  if (recoveryCode) {
+    if (!recoveryEnabled() || code || !/^[0-9a-f]{32}$/.test(recoveryCode)) return "denied";
+    const local = await client.query<{ name: string }>("SELECT current_database() AS name");
+    if (!/^nelyohealth_synthetic_[a-z0-9_]+$/.test(local.rows[0]?.name ?? "")) return "denied";
+    const proof = await client.query(
+      "UPDATE nelyo_identity.patient_recovery_code SET used_at=NOW() WHERE user_account_id=$1 AND digest=$2 AND used_at IS NULL",
+      [id, recoveryDigest(key, id, recoveryCode)]
+    );
+    if (proof.rowCount === 1) {
+      await client.query(
+        "UPDATE nelyo_identity.patient_totp SET failures=0,window_started_at=NULL WHERE user_account_id=$1",
+        [id]
+      );
+      await client.query(
+        "DELETE FROM nelyo_identity.patient_recovery_session WHERE user_account_id=$1",
+        [id]
+      );
+      await revokeSessionsForAccount(client, id);
+      await event(client, id, "success", "patient-recovery-code-accepted");
+      return "recovered";
+    }
+    await client.query(
+      "UPDATE nelyo_identity.patient_totp SET failures=$2,window_started_at=$3 WHERE user_account_id=$1",
+      [id, failures + 1, new Date(failures ? opened : now)]
+    );
+    await event(client, id, "failure", "patient-authenticator-not-accepted");
+    return "denied";
+  }
   let step: number | null;
   try {
     step = matchPatientCode(
@@ -114,6 +156,7 @@ interface Pending {
   password_binding: string;
   expires_at: Date;
   failures: number;
+  replacing: boolean;
 }
 export function createPatientMfaService(pool: Pool) {
   const localScope =
@@ -129,7 +172,7 @@ export function createPatientMfaService(pool: Pool) {
   async function withAccount<T>(
     context: ActingContext,
     password: string,
-    action: "start" | "confirm" | "disable",
+    action: "start" | "confirm" | "disable" | "recovery-codes" | "recover-start",
     work: (client: ClientBase, key: Buffer, id: string, hash: string) => Promise<T>
   ): Promise<T | null> {
     const key = localScope ? configKey() : null;
@@ -218,7 +261,32 @@ export function createPatientMfaService(pool: Pool) {
         "SELECT EXISTS(SELECT 1 FROM nelyo_identity.patient_totp WHERE user_account_id=$1 AND revoked_at IS NULL) AS active",
         [context.identity.accountId]
       );
-      return { enabled: rows[0]?.active ?? false };
+      const active = rows[0]?.active ?? false;
+      const remaining =
+        recoveryEnabled() && active
+          ? ((
+              await pool.query<{ count: number }>(
+                "SELECT count(*)::int AS count FROM nelyo_identity.patient_recovery_code WHERE user_account_id=$1 AND used_at IS NULL",
+                [context.identity.accountId]
+              )
+            ).rows[0]?.count ?? 0)
+          : 0;
+      const canReplace =
+        recoveryEnabled() &&
+        active &&
+        (await pool.connect().then(async (c) => {
+          try {
+            return await recoverySession(c, context.identity.accountId, context.sessionId);
+          } finally {
+            c.release();
+          }
+        }));
+      return {
+        enabled: active,
+        recoveryAvailable: recoveryEnabled(),
+        remainingRecoveryCodes: remaining,
+        canReplaceLostAuthenticator: canReplace
+      };
     },
     async cancel(context: ActingContext) {
       if (
@@ -279,7 +347,50 @@ export function createPatientMfaService(pool: Pool) {
         await client.query(
           `INSERT INTO nelyo_identity.patient_totp_enrollment(user_account_id,session_id,secret_box,password_binding,expires_at)
            VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_account_id) DO UPDATE SET session_id=EXCLUDED.session_id,secret_box=EXCLUDED.secret_box,
-           password_binding=EXCLUDED.password_binding,issued_at=NOW(),expires_at=EXCLUDED.expires_at,failures=0`,
+           password_binding=EXCLUDED.password_binding,issued_at=NOW(),expires_at=EXCLUDED.expires_at,failures=0,replacing=false`,
+          [
+            id,
+            context.sessionId,
+            sealPatientTotp(seed, key, id),
+            binding(key, hash),
+            new Date(Date.now() + enrollmentMs)
+          ]
+        );
+        return { secret: patientTotpEnrollmentSecret(seed) };
+      });
+    },
+    recoveryCodes(context: ActingContext, password: string, code: string) {
+      return withAccount(context, password, "recovery-codes", async (client, key, id) => {
+        if (
+          !recoveryEnabled() ||
+          (await verifyPatientFactorForLogin(client, id, code)) !== "verified"
+        )
+          return null;
+        const codes = Array.from({ length: 8 }, () => randomBytes(16).toString("hex"));
+        await client.query(
+          "DELETE FROM nelyo_identity.patient_recovery_code WHERE user_account_id=$1",
+          [id]
+        );
+        for (const recovery of codes)
+          await client.query(
+            "INSERT INTO nelyo_identity.patient_recovery_code(user_account_id,digest) VALUES($1,$2)",
+            [id, recoveryDigest(key, id, recovery)]
+          );
+        return { recoveryCodes: codes };
+      });
+    },
+    recoverStart(context: ActingContext, password: string) {
+      return withAccount(context, password, "recover-start", async (client, key, id, hash) => {
+        if (
+          !recoveryEnabled() ||
+          !(await factor(client, id)) ||
+          !(await recoverySession(client, id, context.sessionId))
+        )
+          return null;
+        const seed = createPatientTotpSeed();
+        await client.query(
+          `INSERT INTO nelyo_identity.patient_totp_enrollment(user_account_id,session_id,secret_box,password_binding,expires_at,replacing)
+          VALUES($1,$2,$3,$4,$5,true) ON CONFLICT(user_account_id) DO UPDATE SET session_id=EXCLUDED.session_id,secret_box=EXCLUDED.secret_box,password_binding=EXCLUDED.password_binding,issued_at=NOW(),expires_at=EXCLUDED.expires_at,failures=0,replacing=true`,
           [
             id,
             context.sessionId,
@@ -293,15 +404,20 @@ export function createPatientMfaService(pool: Pool) {
     },
     confirm(context: ActingContext, password: string, code: string) {
       return withAccount(context, password, "confirm", async (client, key, id, hash) => {
-        if (await factor(client, id)) return null;
+        const active = await factor(client, id);
         const pending = (
           await client.query<Pending>(
-            "SELECT secret_box,password_binding,expires_at,failures FROM nelyo_identity.patient_totp_enrollment WHERE user_account_id=$1 AND session_id=$2 FOR UPDATE",
+            "SELECT secret_box,password_binding,expires_at,failures,replacing FROM nelyo_identity.patient_totp_enrollment WHERE user_account_id=$1 AND session_id=$2 FOR UPDATE",
             [id, context.sessionId]
           )
         ).rows[0];
         if (
           !pending ||
+          (active &&
+            (!pending.replacing ||
+              !recoveryEnabled() ||
+              !(await recoverySession(client, id, context.sessionId)))) ||
+          (!active && pending.replacing) ||
           pending.expires_at.getTime() <= Date.now() ||
           pending.failures >= maxFailures ||
           pending.password_binding !== binding(key, hash)
@@ -331,6 +447,14 @@ export function createPatientMfaService(pool: Pool) {
           "DELETE FROM nelyo_identity.patient_totp_enrollment WHERE user_account_id=$1",
           [id]
         );
+        await client.query(
+          "DELETE FROM nelyo_identity.patient_recovery_code WHERE user_account_id=$1",
+          [id]
+        );
+        await client.query(
+          "DELETE FROM nelyo_identity.patient_recovery_session WHERE user_account_id=$1",
+          [id]
+        );
         await revokeSessionsForAccount(client, id);
         await event(client, id, "success", "patient-mfa-enrolled-sessions-revoked");
         return { enabled: true, signInRequired: true };
@@ -341,6 +465,14 @@ export function createPatientMfaService(pool: Pool) {
         if ((await verifyPatientFactorForLogin(client, id, code)) !== "verified") return null;
         await client.query(
           "UPDATE nelyo_identity.patient_totp SET revoked_at=NOW() WHERE user_account_id=$1",
+          [id]
+        );
+        await client.query(
+          "DELETE FROM nelyo_identity.patient_recovery_code WHERE user_account_id=$1",
+          [id]
+        );
+        await client.query(
+          "DELETE FROM nelyo_identity.patient_recovery_session WHERE user_account_id=$1",
           [id]
         );
         await revokeSessionsForAccount(client, id);

@@ -38,6 +38,8 @@ const env = {
   NELYO_SYNTHETIC_AUTH_MAIL_FILE: mailFile
 };
 const exerciseMfa = process.env.NELYO_TEST_PATIENT_MFA === "1";
+const exerciseRecovery = process.env.NELYO_TEST_PATIENT_RECOVERY === "1";
+if (exerciseRecovery) env.NELYO_LOCAL_PATIENT_RECOVERY = "1";
 const exerciseSettings = process.env.NELYO_TEST_ACCOUNT_SETTINGS === "1";
 if (exerciseSettings) env.NELYO_LOCAL_ACCOUNT_SETTINGS = "1";
 if (exerciseMfa) {
@@ -307,7 +309,7 @@ try {
         accumulator &= (1 << bits) - 1;
       }
     }
-    const seed = Buffer.from(decoded);
+    let seed = Buffer.from(decoded);
     const step = Math.floor(Date.now() / 30000);
     await panel.getByLabel("Current password").fill(changed);
     await panel.getByLabel("Authenticator code").fill(totpAtStep(seed, step - 1));
@@ -320,17 +322,135 @@ try {
       .getByLabel(/password/i, { exact: false })
       .first()
       .fill(changed);
-    const loginStep = Math.max(step, Math.floor(Date.now() / 30000));
+    let loginStep = Math.max(step, Math.floor(Date.now() / 30000));
     await page.locator('input[autocomplete="one-time-code"]').fill(totpAtStep(seed, loginStep));
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.waitForURL(/\/(dashboard|account)$/);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(web + "/account");
+    if (exerciseRecovery) {
+      const deniedReplace = await page.evaluate(
+        async (password) =>
+          (
+            await fetch("/api/auth/patient-mfa", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ action: "recover-start", password })
+            })
+          ).status,
+        changed
+      );
+      assert.equal(deniedReplace, 401);
+      await panel.getByRole("button", { name: "Generate recovery codes" }).click();
+      await panel.getByLabel("Current password").fill(changed);
+      const generateStep = Math.max(loginStep + 1, Math.floor(Date.now() / 30000));
+      while (Math.floor(Date.now() / 30000) + 1 < generateStep)
+        await new Promise((r) => setTimeout(r, 250));
+      await panel.getByLabel("Authenticator code").fill(totpAtStep(seed, generateStep));
+      await panel.getByRole("button", { name: "Generate private codes" }).click();
+      const codeList = panel.getByRole("list", { name: "Private recovery codes" });
+      await codeList.waitFor();
+      const codes = await codeList.locator("code").allTextContents();
+      assert.equal(codes.length, 8);
+      assert.ok(codes.every((c) => /^[a-f0-9]{32}$/.test(c)));
+      assert.equal(new Set(codes).size, 8);
+      const digestPool = createDatabasePool(cfg);
+      try {
+        const stored = await digestPool.query(
+          "SELECT digest FROM nelyo_identity.patient_recovery_code c JOIN nelyo_identity.user_account a ON a.id=c.user_account_id WHERE a.login_email=$1",
+          [email]
+        );
+        assert.equal(stored.rows.length, 8);
+        assert.ok(
+          stored.rows.every((r) => /^[a-f0-9]{64}$/.test(r.digest) && !codes.includes(r.digest))
+        );
+      } finally {
+        await digestPool.end();
+      }
+
+      await panel.getByRole("button", { name: "I have saved my codes" }).click();
+      assert.equal(await codeList.count(), 0);
+      const recoveryContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const recovered = await recoveryContext.newPage();
+      await recovered.goto(web + "/sign-in");
+      await recovered.getByLabel(/email address/i).fill(email);
+      await recovered
+        .getByLabel(/password/i, { exact: false })
+        .first()
+        .fill(changed);
+      await recovered.getByRole("button", { name: "Use a recovery code" }).click();
+      await recovered.getByLabel("One-time recovery code").fill(codes[0]);
+      await recovered.getByRole("button", { name: "Sign in", exact: true }).click();
+      await recovered.waitForURL(/\/(dashboard|account)$/);
+      await page.goto(web + "/dashboard");
+      await page
+        .getByRole("status")
+        .filter({ hasText: "Your session ended or your access changed." })
+        .waitFor();
+      const replay = await fetch(api + "/api/auth/sessions", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password: changed, patientRecoveryCode: codes[0] })
+      });
+      assert.equal(replay.status, 401);
+      await recovered.goto(web + "/account");
+      const recoveredPanel = recovered.getByRole("region", { name: "Two-step verification" });
+      await recoveredPanel.getByRole("button", { name: "Replace lost authenticator" }).click();
+      await recoveredPanel.getByLabel("Current password").fill(changed);
+      await recoveredPanel.getByRole("button", { name: "Start replacement" }).click();
+      const replacement = recoveredPanel.getByLabel("Private authenticator setup key");
+      await replacement.waitFor();
+      const replacementSecret = await replacement.textContent();
+      let acc = 0,
+        bits = 0;
+      const bytes = [];
+      for (const c of replacementSecret) {
+        acc = (acc << 5) | "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c);
+        bits += 5;
+        if (bits >= 8) {
+          bits -= 8;
+          bytes.push((acc >> bits) & 255);
+          acc &= (1 << bits) - 1;
+        }
+      }
+      seed = Buffer.from(bytes);
+      const newStep = Math.floor(Date.now() / 30000);
+      await recoveredPanel.getByLabel("Current password").fill(changed);
+      await recoveredPanel.getByLabel("Authenticator code").fill(totpAtStep(seed, newStep - 1));
+      await recoveredPanel.getByRole("button", { name: "Confirm replacement" }).click();
+      await recovered.waitForURL("**/sign-in");
+      await recoveryContext.close();
+      const db = createDatabasePool(cfg);
+      try {
+        const rows = await db.query(
+          "SELECT count(*)::int AS count FROM nelyo_identity.patient_recovery_code c JOIN nelyo_identity.user_account a ON a.id=c.user_account_id WHERE a.login_email=$1",
+          [email]
+        );
+        assert.equal(rows.rows[0].count, 0);
+      } finally {
+        await db.end();
+      }
+      await page.goto(web + "/sign-in");
+      await page.getByLabel(/email address/i).fill(email);
+      await page
+        .getByLabel(/password/i, { exact: false })
+        .first()
+        .fill(changed);
+      loginStep = Math.max(newStep, Math.floor(Date.now() / 30000));
+      await page.locator('input[autocomplete="one-time-code"]').fill(totpAtStep(seed, loginStep));
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await page.waitForURL(/\/(dashboard|account)$/);
+      await page.goto(web + "/account");
+      console.log(
+        "Lost authenticator: private codes generated once, recovered sign-in, old session revoked, replay denied, replacement factor confirmed and fresh-code sign-in passed."
+      );
+    }
     await panel.getByRole("button", { name: "Manage authenticator" }).click();
     await panel.getByLabel("Current password").fill(changed);
-    await panel
-      .getByLabel("Authenticator code")
-      .fill(totpAtStep(seed, Math.max(loginStep + 1, Math.floor(Date.now() / 30000))));
+    const disableStep = Math.max(loginStep + 1, Math.floor(Date.now() / 30000));
+    while (Math.floor(Date.now() / 30000) + 1 < disableStep)
+      await new Promise((r) => setTimeout(r, 250));
+    await panel.getByLabel("Authenticator code").fill(totpAtStep(seed, disableStep));
     await panel.getByRole("button", { name: "Disable authenticator" }).click();
     await page.waitForURL("**/sign-in");
     await signIn(changed);

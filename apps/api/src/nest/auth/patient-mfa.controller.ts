@@ -46,7 +46,7 @@ export class PatientMfaController {
     const allowed =
       value.action === "cancel"
         ? ["action"]
-        : value.action === "start"
+        : value.action === "start" || value.action === "recover-start"
           ? ["action", "password"]
           : ["action", "password", "code"];
     if (Object.keys(value).some((k) => !allowed.includes(k)))
@@ -61,7 +61,11 @@ export class PatientMfaController {
             ? await this.mfa.confirm(ctx, password, code)
             : value.action === "disable"
               ? await this.mfa.disable(ctx, password, code)
-              : null;
+              : value.action === "recovery-codes"
+                ? await this.mfa.recoveryCodes(ctx, password, code)
+                : value.action === "recover-start"
+                  ? await this.mfa.recoverStart(ctx, password)
+                  : null;
     if (!data) throw new UnauthorizedException("patient-authenticator-not-accepted");
     return { data };
   }

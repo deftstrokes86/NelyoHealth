@@ -160,3 +160,21 @@
     width: 100%;
   }
 }
+
+.recoveryCodes {
+  display: grid;
+  gap: var(--care-space);
+  padding: var(--care-space);
+  background: var(--care-soft);
+  border-radius: var(--care-radius-sm);
+  min-width: 0;
+}
+.recoveryCodes ol {
+  display: grid;
+  gap: var(--care-space-sm);
+  padding-inline-start: var(--care-space-lg);
+}
+.recoveryCodes code {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}

@@ -5,6 +5,11 @@ import styles from "./patient-mfa-settings.module.css";
 
 export function PatientMfaSettings() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [recoveryAvailable, setRecoveryAvailable] = useState(false),
+    [recoveryRemaining, setRecoveryRemaining] = useState(0),
+    [canReplace, setCanReplace] = useState(false);
+  const [flow, setFlow] = useState<"manage" | "codes" | "replace">("manage"),
+    [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [secret, setSecret] = useState("");
@@ -23,6 +28,13 @@ export function PatientMfaSettings() {
         const payload = await r.json();
         if (typeof payload.data?.enabled !== "boolean") throw Error("Unavailable");
         setEnabled(payload.data.enabled);
+        setRecoveryAvailable(payload.data.recoveryAvailable === true);
+        setRecoveryRemaining(
+          typeof payload.data.remainingRecoveryCodes === "number"
+            ? payload.data.remainingRecoveryCodes
+            : 0
+        );
+        setCanReplace(payload.data.canReplaceLostAuthenticator === true);
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -38,6 +50,7 @@ export function PatientMfaSettings() {
     if (busy) return;
     if (!secret) {
       setExpanded(false);
+      setFlow("manage");
       clearFields();
       setError("");
       return;
@@ -56,7 +69,12 @@ export function PatientMfaSettings() {
       setSecret("");
       setExpanded(false);
       clearFields();
-      setNotice("Authenticator setup cancelled. No authenticator was enabled.");
+      setNotice(
+        flow === "replace"
+          ? "Replacement cancelled. The existing authenticator remains active."
+          : "Authenticator setup cancelled. No authenticator was enabled."
+      );
+      setFlow("manage");
     } catch {
       setError(
         "We couldn’t confirm cancellation. Try again; don’t use this key until you’ve confirmed your security settings."
@@ -72,11 +90,26 @@ export function PatientMfaSettings() {
     setError("");
     setNotice("");
     try {
-      const action = enabled ? "disable" : secret ? "confirm" : "start";
+      const action =
+        flow === "codes"
+          ? "recovery-codes"
+          : flow === "replace"
+            ? secret
+              ? "confirm"
+              : "recover-start"
+            : enabled
+              ? "disable"
+              : secret
+                ? "confirm"
+                : "start";
       const r = await fetch("/api/auth/patient-mfa", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action, password, ...(action === "start" ? {} : { code }) })
+        body: JSON.stringify({
+          action,
+          password,
+          ...(["start", "recover-start"].includes(action) ? {} : { code })
+        })
       });
       const data = (await r.json()).data;
       if (!r.ok || !data) {
@@ -86,8 +119,20 @@ export function PatientMfaSettings() {
         return;
       }
       clearFields();
-      if (action === "start" && typeof data.secret === "string") {
+      if (["start", "recover-start"].includes(action) && typeof data.secret === "string") {
         setSecret(data.secret);
+        return;
+      }
+      if (
+        action === "recovery-codes" &&
+        Array.isArray(data.recoveryCodes) &&
+        data.recoveryCodes.length === 8 &&
+        data.recoveryCodes.every((v: unknown) => typeof v === "string" && /^[a-f0-9]{32}$/.test(v))
+      ) {
+        setRecoveryCodes(data.recoveryCodes);
+        setRecoveryRemaining(8);
+        setExpanded(false);
+        setFlow("manage");
         return;
       }
       if (data.signInRequired === true) {
@@ -137,11 +182,12 @@ export function PatientMfaSettings() {
           <RefreshCw size={18} aria-hidden /> Retry status
         </button>
       )}
-      {enabled !== null && !expanded && (
+      {enabled !== null && !expanded && recoveryCodes.length === 0 && (
         <button
           className={enabled ? styles.secondary : styles.primary}
           type="button"
           onClick={() => {
+            setFlow("manage");
             setExpanded(true);
             setNotice("");
             setError("");
@@ -151,15 +197,68 @@ export function PatientMfaSettings() {
           <ArrowRight size={18} aria-hidden />
         </button>
       )}
+      {enabled && recoveryAvailable && !expanded && recoveryCodes.length === 0 && (
+        <div className={styles.actions}>
+          <p>
+            {recoveryRemaining} unused recovery codes. Each can be used once with your password.
+            Keep them offline.
+          </p>
+          {canReplace ? (
+            <button
+              type="button"
+              className={styles.primary}
+              onClick={() => {
+                setFlow("replace");
+                setExpanded(true);
+              }}
+            >
+              Replace lost authenticator
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={() => {
+                setFlow("codes");
+                setExpanded(true);
+              }}
+            >
+              Generate recovery codes
+            </button>
+          )}
+        </div>
+      )}
+      {recoveryCodes.length > 0 && (
+        <div className={styles.recoveryCodes}>
+          <strong>Save these recovery codes now</strong>
+          <p>Shown once. Generating another set invalidates the old set.</p>
+          <ol aria-label="Private recovery codes">
+            {recoveryCodes.map((v, i) => (
+              <li key={i}>
+                <code>{v}</code>
+              </li>
+            ))}
+          </ol>
+          <button type="button" className={styles.secondary} onClick={() => setRecoveryCodes([])}>
+            I have saved my codes
+          </button>
+        </div>
+      )}
       {expanded && enabled !== null && (
-        <form className={styles.form} onSubmit={submit}>
+        <form method="post" className={styles.form} onSubmit={submit}>
           <div className={styles.steps} aria-label="Verification steps">
             <span>
-              {enabled
-                ? "Disable method"
-                : secret
-                  ? "Step 2 of 2 · Confirm key"
-                  : "Step 1 of 2 · Verify identity"}
+              {flow === "codes"
+                ? "Generate recovery codes"
+                : flow === "replace"
+                  ? secret
+                    ? "Step 2 of 2 · Confirm replacement"
+                    : "Step 1 of 2 · Verify password"
+                  : enabled
+                    ? "Disable method"
+                    : secret
+                      ? "Step 2 of 2 · Confirm key"
+                      : "Step 1 of 2 · Verify identity"}
             </span>
             <LockKeyhole size={18} aria-hidden />
           </div>
@@ -177,7 +276,19 @@ export function PatientMfaSettings() {
               </div>
             </div>
           )}
-          {enabled && (
+          {flow === "codes" && (
+            <p>
+              Enter your current password and a fresh authenticator code. Any existing recovery
+              codes will be replaced.
+            </p>
+          )}
+          {flow === "replace" && !secret && (
+            <p>
+              Replace the lost authenticator using this recovery session and your password. Your
+              existing factor remains active until the new one is confirmed.
+            </p>
+          )}
+          {enabled && flow === "manage" && (
             <p>
               Disabling requires your password and a fresh authenticator code. You’ll sign in again
               afterwards.
@@ -194,7 +305,7 @@ export function PatientMfaSettings() {
               maxLength={128}
             />
           </label>
-          {(enabled || secret) && (
+          {((enabled && flow !== "replace") || secret) && (
             <label className={styles.field}>
               Authenticator code
               <input
@@ -212,11 +323,17 @@ export function PatientMfaSettings() {
             <button type="submit" className={styles.primary} disabled={busy}>
               {busy
                 ? "Verifying…"
-                : enabled
-                  ? "Disable authenticator"
-                  : secret
-                    ? "Confirm authenticator"
-                    : "Continue setup"}
+                : flow === "codes"
+                  ? "Generate private codes"
+                  : flow === "replace"
+                    ? secret
+                      ? "Confirm replacement"
+                      : "Start replacement"
+                    : enabled
+                      ? "Disable authenticator"
+                      : secret
+                        ? "Confirm authenticator"
+                        : "Continue setup"}
             </button>
             <button type="button" className={styles.secondary} disabled={busy} onClick={cancel}>
               {secret ? "Cancel setup" : "Back"}

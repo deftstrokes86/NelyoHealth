@@ -52,6 +52,7 @@ export interface IdentitySessionPorts {
     activeTenantId?: string;
     expectedPasswordHash?: string;
     patientTotpCode?: string;
+    patientRecoveryCode?: string;
   }): Promise<Session | null>;
   elevateSession(sessionId: string): Promise<Session | null>;
   setDeviceTrusted(deviceId: string, trusted: boolean): Promise<void>;
@@ -146,16 +147,23 @@ export function createPgIdentitySessionPorts(pool: Pool): IdentitySessionPorts {
               ? await verifyPatientFactorForLogin(
                   client,
                   input.userAccountId,
-                  input.patientTotpCode
+                  input.patientTotpCode,
+                  input.patientRecoveryCode
                 )
               : "none";
           const session =
             valid && proof !== "denied"
               ? await createSession(client, {
                   ...input,
-                  authLevel: proof === "verified" ? "elevated" : input.authLevel
+                  authLevel:
+                    proof === "verified" || proof === "recovered" ? "elevated" : input.authLevel
                 })
               : null;
+          if (session && proof === "recovered")
+            await client.query(
+              "INSERT INTO nelyo_identity.patient_recovery_session(session_id,user_account_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '10 minutes')",
+              [session.id, input.userAccountId]
+            );
           return { result: session, audit: { outcome: session ? "committed" : "denied" } };
         }
       });
@@ -287,6 +295,7 @@ export interface LoginAttemptInput {
   sessionTtlMs?: number;
   expectedPasswordHash?: string;
   patientTotpCode?: string;
+  patientRecoveryCode?: string;
   expectedAccountId?: string;
   now?: () => Date;
 }
@@ -368,7 +377,8 @@ export async function executeLoginAttempt(
     trustedDeviceId: input.trustedDeviceId,
     activeTenantId: input.activeTenantId,
     expectedPasswordHash: input.expectedPasswordHash,
-    patientTotpCode: input.patientTotpCode
+    patientTotpCode: input.patientTotpCode,
+    patientRecoveryCode: input.patientRecoveryCode
   });
   if (!session) return { status: "denied", decision: null };
 

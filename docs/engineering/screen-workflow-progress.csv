@@ -10,11 +10,11 @@ NUI-P01-01-04,TESTED_LOCAL,Verified activation handoff into real protected works
 NUI-P01-02-01,TESTED_LOCAL,Invalid password rejected and valid password signed in; actual sign-out,All persona and MFA entry cases remain open
 NUI-P01-03-01,TESTED_LOCAL,Real forgot-password form and local-only recovery email,No external email activated
 NUI-P01-03-02,TESTED_LOCAL,"Actual valid reset, expired links refused, new link accepted, same-tab replay denied; fresh password login verified",Production email and other professional credential recovery approval separate
-NUI-P01-03-04,PARTIAL,"Actual neutral email request, expired and single-use reset rejection, functional request-new-link path; no enumeration",Lost-factor recovery and professional-role status coverage remains
+NUI-P01-03-04,PARTIAL,"Expired/consumed reset and invalid backup-code replay denied; recovered session replacement has expiring proof, old factor remains until new verification",Other configured professional recovery exceptions remain
 NUI-P01-04-03,PARTIAL,Actual synthetic mobile return to personal context and prior session denial,Other patient/dependent and proxy contexts require their own journeys
 NUI-P01-04-05,PARTIAL,Organization membership revocation removes previously visible overview on actual refresh; protected API denies,Full expiry and recovery matrix across all personas remains
 NUI-P01-02-04,PARTIAL,Actual responsive synthetic registered device review and distrust with linked session denial,Other persona and physical device trust and recovery flows remain
-NUI-P01-03-05,PARTIAL,Password recovery revokes actual old session; stale dashboard denied and new password signs in; existing selective device/session revoke retained,Professional-role recovery and lost-device recovery remain
+NUI-P01-03-05,PARTIAL,"Actual password reset and backup-code login revoke prior sessions; verified factor replacement again revokes sessions, removes old recovery codes; selective devices retained",Professional-role recovery remains
 NUI-P01-05-05,PARTIAL,Actual account session and device listing and revocation tested,Other persona-specific sessions and physical devices remain
 NUI-P02-01-01,TESTED_LOCAL,Actual independent new homepage visible in browser across five sizes,Further public journeys and global shared chrome refinement remain
 NUI-P02-01-02,TESTED_LOCAL,Real keyboard and click patient/supporter selector with verified hrefs,Complete subsequent patient and sponsor pathways remain
@@ -65,7 +65,7 @@ NUI-P04-06-05,PARTIAL,Actual open-slot keep/confirm close; clinic suspension clo
 NUI-P04-06-06,PARTIAL,Actual versioned availability mutation and independent clinic/site approval persisted,Full scheduler change audit interface remains
 NUI-P01-01-01,TESTED_LOCAL,"Actual personal supporter and professional account-purpose choice, eligibility guidance and real links verified",Actual production eligibility and role approvals remain separately gated
 NUI-P01-01-03,PARTIAL,Actual duplicate email submission has identical non-enumerating response and one persisted account; real recovery link,Duplicate-person record review/resolution remains
-NUI-P01-02-02,PARTIAL,Patient authenticator actual enroll/cancel/challenge/disable reverified; prior clinician/operator sign-in evidence,Remaining configured roles and lost-device recovery need their own acceptance
+NUI-P01-02-02,PARTIAL,Patient actual authenticator setup cancel/enroll/challenge/disable plus secure backup-code sign-in and replacement passed,Other configured professional factor enrolment and approved lost-factor policies remain
 NUI-P01-02-03,PARTIAL,Actual patient and clinician expired-session sign-in explanation; operator expiry clears workspace and shows explanation,Other configured professional entry roles need own expiry coverage
 NUI-P01-06-05,PARTIAL,Authenticated patient clinician and operator expiry rehearsals passed,Other configured role and context combinations remain
 NUI-P01-06-07,TESTED_LOCAL,Actual patient provider operator organization missing routes return HTTP 404 with working recovery links,Production deployment and public routing audit separate
@@ -74,3 +74,4 @@ NUI-P01-05-02,PARTIAL,"Real current-password secondary email verification, scope
 NUI-P01-05-03,PARTIAL,"Real account preference save and read-back; Igbo communication preference, increased root text size and reduced motion verified in three viewports",Other professional workspaces and full localization not claimed
 NUI-P01-05-04,PARTIAL,"Actual authenticated own-account password reset uses server-derived activated email, email sink, token replay denied, all prior sessions revoked and new password accepted",Other professional credential recovery remains
 NUI-P01-04-04,PARTIAL,"Actual personal MFA applicant submission, interrupted write blocked until refresh, operator correction/re-submission, independent approval and suspension; three-width Axe passed",Other professional application roles require distinct linked workflows
+NUI-P01-03-03,PARTIAL,"Actual patient backup-code issuance under password+fresh factor; codes stored hashed, one-use login revokes old sessions, replay denied; recovered session permits guarded new-factor confirmation",Professional-role lost-authenticator recovery and operational policy remain

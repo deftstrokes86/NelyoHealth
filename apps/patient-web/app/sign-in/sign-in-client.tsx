@@ -15,7 +15,13 @@ import { signInSchema } from "../../src/lib/auth-schemas";
 
 type SubmitState = "idle" | "submitting" | "success";
 
-export default function SignInClient({ sessionEnded = false }: { sessionEnded?: boolean }) {
+export default function SignInClient({
+  sessionEnded = false,
+  recoveryEnabled = false
+}: {
+  sessionEnded?: boolean;
+  recoveryEnabled?: boolean;
+}) {
   const router = useRouter();
   const ready = useAuthReady();
   const card = useContent("auth-signin.card.title");
@@ -36,6 +42,8 @@ export default function SignInClient({ sessionEnded = false }: { sessionEnded?: 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [patientTotpCode, setPatientTotpCode] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false),
+    [recoveryCode, setRecoveryCode] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [state, setState] = useState<SubmitState>("idle");
@@ -65,7 +73,8 @@ export default function SignInClient({ sessionEnded = false }: { sessionEnded?: 
         body: JSON.stringify({
           email: parsed.data.email,
           password: parsed.data.password,
-          patientTotpCode: patientTotpCode || undefined
+          patientTotpCode: useRecovery ? undefined : patientTotpCode || undefined,
+          patientRecoveryCode: useRecovery ? recoveryCode || undefined : undefined
         })
       });
       const body = await response.json();
@@ -142,15 +151,42 @@ export default function SignInClient({ sessionEnded = false }: { sessionEnded?: 
               onChange={(event) => setPassword(event.target.value)}
               error={fieldErrors.password}
             />
-            <AuthInput
-              label={fieldAuthenticator.title}
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={patientTotpCode}
-              onChange={handleAuthenticatorChange}
-            />
+            {useRecovery ? (
+              <AuthInput
+                label="One-time recovery code"
+                type="password"
+                autoComplete="one-time-code"
+                maxLength={32}
+                required
+                value={recoveryCode}
+                onChange={(e) =>
+                  setRecoveryCode(e.target.value.toLowerCase().replace(/[^a-f0-9]/g, ""))
+                }
+              />
+            ) : (
+              <AuthInput
+                label={fieldAuthenticator.title}
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={patientTotpCode}
+                onChange={handleAuthenticatorChange}
+              />
+            )}
+            {recoveryEnabled && (
+              <button
+                type="button"
+                className={styles.supportLink}
+                onClick={() => {
+                  setUseRecovery((v) => !v);
+                  setPatientTotpCode("");
+                  setRecoveryCode("");
+                }}
+              >
+                {useRecovery ? "Use authenticator code" : "Use a recovery code"}
+              </button>
+            )}
             <div className="flex justify-end">
               <a href="/forgot-password" className={styles.supportLink}>
                 {forgotPassword.title}

@@ -28,7 +28,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     body: JSON.stringify({
       email: body.email,
       password: body.password,
-      patientTotpCode: typeof body.patientTotpCode === "string" ? body.patientTotpCode : undefined
+      patientTotpCode: typeof body.patientTotpCode === "string" ? body.patientTotpCode : undefined,
+      patientRecoveryCode:
+        typeof body.patientRecoveryCode === "string" ? body.patientRecoveryCode : undefined
     })
   });
   const payload = (await upstream.json()) as NestSessionResponse;
