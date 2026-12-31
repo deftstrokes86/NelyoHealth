@@ -236,6 +236,7 @@ test("books in the patient portal, signs in the clinician portal and reads only 
         fixture.totpSeeds?.[assignedClinician]
       );
       await clinician.getByRole("link", { name: "Synthetic identity review" }).click();
+      await expect(clinician.getByRole("heading", { name: "Review inbox" })).toBeVisible();
       await patient.getByRole("link", { name: "Open identity review" }).click();
       await expect(patient).toHaveURL(patientOrigin + "/account/identity-review");
       await expect(
@@ -250,7 +251,15 @@ test("books in the patient portal, signs in the clinician portal and reads only 
       ).toBe(true);
       const identityAudit = await new AxeBuilder({ page: patient }).include("main").analyze();
       expect(identityAudit.violations.map((v) => v.id)).toEqual([]);
-
+      for (const width of [768, 390]) {
+        await patient.setViewportSize({ width, height: 900 });
+        expect(
+          await patient.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+        ).toBe(true);
+        const audit = await new AxeBuilder({ page: patient }).include("main").analyze();
+        expect(audit.violations.map((v) => v.id)).toEqual([]);
+      }
+      await patient.setViewportSize({ width: 1440, height: 900 });
       expect(
         await postFromPage(patient, "/api/appointments/book", { slotId: fixture.slots.desktop!.id })
       ).toBe(403);
@@ -265,12 +274,35 @@ test("books in the patient portal, signs in the clinician portal and reads only 
       };
       const initial = await submit("SYN-ID-CASE0001");
       await initial.getByRole("button", { name: "Request more information" }).click();
+      const correction = clinician.getByRole("dialog", { name: "Confirm correction request" });
+      await expect(correction).toBeVisible();
+      await correction.getByRole("button", { name: "Keep in queue" }).click();
+      await expect(initial).toHaveCount(1);
+      await initial.getByRole("button", { name: "Request more information" }).click();
+      await correction.getByRole("button", { name: "Confirm decision" }).click();
       await expect(initial).toHaveCount(0);
       await patient.getByRole("button", { name: "Refresh review status" }).click();
       await expect(patient.getByText(/reviewer needs more information/i)).toBeVisible();
       const revised = await submit("SYN-ID-CASE0002");
+      for (const width of [1440, 768, 390]) {
+        await clinician.setViewportSize({ width, height: 900 });
+        expect(
+          await clinician.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+        ).toBe(true);
+        const audit = await new AxeBuilder({ page: clinician }).include("main").analyze();
+        expect(audit.violations.map((v) => v.id)).toEqual([]);
+      }
+      await clinician.emulateMedia({ colorScheme: "dark" });
+      const darkReviewAudit = await new AxeBuilder({ page: clinician }).include("main").analyze();
+      expect(darkReviewAudit.violations.map((v) => v.id)).toEqual([]);
+      await clinician.emulateMedia({ colorScheme: "light" });
       await revised.getByRole("button", { name: "Approve fixture" }).click();
+      const approval = clinician.getByRole("dialog", { name: "Confirm fictional approval" });
+      await expect(approval).toBeVisible();
+      await approval.getByRole("button", { name: "Confirm decision" }).click();
       await expect(revised).toHaveCount(0);
+      await expect(clinician.getByText("Fictional reference approved.")).toBeVisible();
+      await clinician.setViewportSize({ width: 1440, height: 900 });
       await patient.getByRole("button", { name: "Refresh review status" }).click();
       await expect(patient.getByText("Identity review approved.", { exact: true })).toBeVisible();
       await patient.getByRole("link", { name: "Open appointments" }).click();
@@ -334,6 +366,19 @@ test("books in the patient portal, signs in the clinician portal and reads only 
       await expect(otherClinician.getByRole("article").filter({ hasText: reference! })).toHaveCount(
         0
       );
+      if (identityReview) {
+        await expect(
+          otherClinician.getByRole("link", { name: "Synthetic identity review" })
+        ).toHaveCount(0);
+        await otherClinician.goto(providerOrigin + "/identity-review");
+        await expect(
+          otherClinician.getByText("This review workspace is unavailable for your current account.")
+        ).toBeVisible();
+        await expect(otherClinician.getByRole("button", { name: "Approve fixture" })).toHaveCount(
+          0
+        );
+        await otherClinician.getByRole("link", { name: "Back to the schedule" }).click();
+      }
       const unassigned = await postFromPage(
         otherClinician,
         `/api/appointments/${reference}/start`,

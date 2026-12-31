@@ -55,6 +55,13 @@ export default async function ClinicianSchedulePage() {
   if (response?.status === 401) redirect("/sign-in");
   const accessDenied = response?.status === 403 || response?.status === 404;
   const rows = response?.ok ? readAppointments(await response.json().catch(() => null)) : null;
+  const reviewAccess =
+    access === "allowed" &&
+    process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+    process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" &&
+    !process.env.RENDER
+      ? await providerApi("/api/local-identity-review/reviewer", session)
+      : null;
 
   return (
     <main className="nh-shell provider-schedule">
@@ -76,9 +83,7 @@ export default async function ClinicianSchedulePage() {
           {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
             process.env.NELYO_LOCAL_PATIENT_INTAKE === "1" &&
             !process.env.RENDER && <Link href="/intake-review">Synthetic intake review</Link>}
-          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
-            process.env.NELYO_LOCAL_SYNTHETIC_ID_REVIEW === "1" &&
-            !process.env.RENDER && <Link href="/identity-review">Synthetic identity review</Link>}
+          {reviewAccess?.ok && <Link href="/identity-review">Synthetic identity review</Link>}
         </div>
         <form action="/api/auth/sign-out" method="post">
           <button type="submit" className="nh-button nh-button--secondary">
