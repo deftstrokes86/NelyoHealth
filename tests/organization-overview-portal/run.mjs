@@ -189,7 +189,7 @@ try {
   assert.equal(await scopedPage.getByText(second.displayName).count(), 0);
   await updateMembershipStatus(db, staff.membership.id, "suspended");
   await scopedPage.getByRole("button", { name: "Refresh access" }).click();
-  await scopedPage.getByRole("alert").waitFor();
+  await scopedPage.getByRole("alert").filter({ hasText: "This organization workspace" }).waitFor();
   assert.equal(await scopedPage.getByText(first.displayName).count(), 0);
   assert.equal(await scopedPage.getByText(org.displayName).count(), 0);
   console.log(

@@ -58,4 +58,13 @@ export class LaboratoryMfaController {
     if (!id) throw new UnauthorizedException("laboratory-sign-in-not-accepted");
     return { data: { sessionId: id } };
   }
+  @Post(":role/cancel")
+  @Public()
+  @HttpCode(204)
+  @Header("Cache-Control", "no-store")
+  async cancel(@Param("role") role: string, @Body() body: { challengeToken?: unknown }) {
+    await this.role(role).cancel(
+      typeof body?.challengeToken === "string" ? body.challengeToken : ""
+    );
+  }
 }

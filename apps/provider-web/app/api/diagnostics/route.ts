@@ -38,6 +38,19 @@ async function relay(req: NextRequest, method: "GET" | "POST") {
     r.cookies.set(challengeCookie, token, { ...cookieOptions, maxAge: 300 });
     return r;
   }
+  if (method === "POST" && view !== "clinician" && raw.action === "cancel-challenge") {
+    const challenge = req.cookies.get(challengeCookie)?.value;
+    if (challenge) {
+      const res = await providerApi("/api/auth/laboratory-mfa/" + view + "/cancel", undefined, {
+        method: "POST",
+        body: { challengeToken: challenge }
+      });
+      if (!res?.ok) return portalResponse(503, { data: null });
+    }
+    const result = portalResponse(200, { step: "signed-out" });
+    result.cookies.set(challengeCookie, "", { ...cookieOptions, maxAge: 0 });
+    return result;
+  }
   if (method === "POST" && view !== "clinician" && raw.action === "complete") {
     const challenge = req.cookies.get(challengeCookie)?.value;
     if (!challenge || typeof raw.code !== "string") return portalResponse(401, { data: null });

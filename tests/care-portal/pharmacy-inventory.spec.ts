@@ -31,11 +31,59 @@ test("patient pharmacy search and reservation through actual portal, pharmacist 
     .newContext({ viewport: page.viewportSize() ?? undefined });
   try {
     const pharmacist = await staff.newPage();
+    pharmacist.on("response", (response) => {
+      const u = new URL(response.url());
+      if (u.pathname === "/api/pharmacist")
+        console.log(
+          "Pharmacist portal request:",
+          response.request().method(),
+          u.searchParams.get("view") ?? "action",
+          response.status()
+        );
+    });
     await pharmacist.goto(providerOrigin + "/pharmacy-workspace");
+    await expect(pharmacist.getByLabel("Email address")).toBeVisible();
+    for (const width of [390, 768, 1440]) {
+      await pharmacist.setViewportSize({ width, height: 900 });
+      expect(
+        await pharmacist.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
+      ).toBe(true);
+      const audit = await new AxeBuilder({ page: pharmacist }).include("form").analyze();
+      expect(audit.violations.map((v) => v.id)).toEqual([]);
+    }
+
     await pharmacist.getByLabel("Email address").fill(login.email);
     await pharmacist.getByLabel("Password", { exact: true }).fill(fixture.password);
     await pharmacist.getByRole("button", { name: "Sign in", exact: true }).click();
     const code = pharmacist.getByLabel("Authenticator code");
+    await expect(code).toBeVisible();
+    const previousChallenge = (await staff.cookies()).find(
+      (c) => c.name === "__Host-nelyo_pharmacist_challenge"
+    );
+    expect(previousChallenge).toBeTruthy();
+    await pharmacist.getByRole("button", { name: "Start sign-in again" }).click();
+    await expect(pharmacist.getByLabel("Email address")).toBeVisible();
+    const oldCounter = Buffer.alloc(8);
+    oldCounter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const oldDigest = createHmac("sha1", Buffer.from(login.seed, "hex"))
+      .update(oldCounter)
+      .digest();
+    const validOldCode = String(
+      (oldDigest.readUInt32BE(oldDigest[oldDigest.length - 1] & 15) & 0x7fffffff) % 1000000
+    ).padStart(6, "0");
+    const cancelled = await fetch(apiOrigin + "/api/auth/pharmacist-mfa/complete", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ challengeToken: previousChallenge!.value, code: validOldCode })
+    });
+    expect(cancelled.status).toBe(401);
+    expect(
+      (await staff.cookies()).some((c) => c.name === "__Host-nelyo_pharmacist_challenge")
+    ).toBe(false);
+
+    await pharmacist.getByLabel("Email address").fill(login.email);
+    await pharmacist.getByLabel("Password", { exact: true }).fill(fixture.password);
+    await pharmacist.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(code).toBeVisible();
     const counter = Buffer.alloc(8);
     counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
@@ -46,7 +94,11 @@ test("patient pharmacy search and reservation through actual portal, pharmacist 
         "0"
       )
     );
+    const verified = pharmacist.waitForResponse(
+      (r) => r.url().endsWith("/api/pharmacist") && r.request().method() === "POST"
+    );
     await pharmacist.getByRole("button", { name: "Verify authenticator" }).click();
+    expect((await verified).status()).toBe(200);
     await pharmacist.getByRole("textbox", { name: "Medication SKU", exact: true }).fill(sku);
     await pharmacist.getByLabel("Strength").fill("SYN-Strength");
     await pharmacist.getByLabel("Dosage form").fill("SYN-Tablet");
@@ -181,7 +233,12 @@ test("patient pharmacy search and reservation through actual portal, pharmacist 
     } finally {
       await provider.close();
     }
-    await page.getByRole("link", { name: "Explore fictional pharmacy fulfilment" }).click();
+    if ((page.viewportSize()?.width ?? 1440) < 900)
+      await page.getByRole("button", { name: "Open care navigation" }).click();
+    await page
+      .getByRole("navigation", { name: "Care workspace navigation" })
+      .getByRole("link", { name: "Pharmacy", exact: true })
+      .click();
     await expect(page.getByRole("heading", { name: "Prescription pharmacy search" })).toBeVisible();
     await expect(
       page.getByText("SYN-Medicine " + project.name.toUpperCase() + " · 2 units")
@@ -409,7 +466,14 @@ test("patient pharmacy search and reservation through actual portal, pharmacist 
         await owner.getByLabel("Search staff").fill(rep.email);
         await expect(owner.getByText(new RegExp(rep.email + ".*active"))).toBeVisible();
         await expect(owner.getByRole("heading", { name: "Branch oversight" })).not.toBeVisible();
-        await owner.getByRole("button", { name: "Sign out" }).click();
+        await pool.query(
+          "UPDATE nelyo_identity.session SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1",
+          [adminSession]
+        );
+        await owner.getByRole("button", { name: "Refresh head office" }).click();
+        await expect(owner.getByText(/Your session ended or your access changed/)).toBeVisible();
+        await expect(owner.getByLabel("Email address")).toBeVisible();
+        await expect(owner.getByRole("heading", { name: "Branch oversight" })).toHaveCount(0);
       } finally {
         await ownerContext.close();
       }
@@ -566,7 +630,38 @@ test("patient pharmacy search and reservation through actual portal, pharmacist 
         )
       ).rows[0].count
     ).toBe(1);
-    await pharmacist.getByRole("button", { name: "Sign out" }).click();
+    await pharmacist.getByRole("navigation", { name: "Pharmacy work areas" })
+      .getByRole("button", { name: "Inventory", exact: true }).click();
+    await expect(pharmacist.getByRole("textbox", { name: "Medication SKU", exact: true })).toBeVisible();
+    await pharmacist.route("**/api/pharmacist?view=inventory&branch=*", (route) =>
+      route.abort("failed")
+    );
+    await pharmacist.getByRole("button", { name: "Refresh workspace" }).click();
+    await expect(pharmacist.getByRole("button", { name: "Retry workspace access" })).toBeVisible();
+    await expect(
+      pharmacist.getByRole("textbox", { name: "Medication SKU", exact: true })
+    ).toHaveCount(0);
+    await pharmacist.unroute("**/api/pharmacist?view=inventory&branch=*");
+    await pharmacist.getByRole("button", { name: "Retry workspace access" }).click();
+    await expect(
+      pharmacist.getByRole("textbox", { name: "Medication SKU", exact: true })
+    ).toBeVisible();
+    await expect(pharmacist.getByRole("button", { name: "Edit " + sku, exact: true })).toBeVisible();
+    if (opsPage && opsSession) {
+      await pool.query(
+        "UPDATE nelyo_identity.session SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1",
+        [opsSession]
+      );
+      await opsPage.getByRole("button", { name: "Refresh workspace" }).click();
+      await expect(opsPage.getByText(/Your session ended or your access changed/)).toBeVisible();
+      await expect(opsPage.getByLabel("Email address")).toBeVisible();
+    }
+    await pool.query(
+      "UPDATE nelyo_identity.session SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1",
+      [session]
+    );
+    await pharmacist.getByRole("button", { name: "Refresh workspace" }).click();
+    await expect(pharmacist.getByText(/Your session ended or your access changed/)).toBeVisible();
     await expect(pharmacist.getByLabel("Email address")).toBeVisible();
     expect((await fetch(stockUrl, { headers: { "x-nelyo-session": session } })).ok).toBe(false);
     console.log(

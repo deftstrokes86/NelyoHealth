@@ -1,11 +1,16 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import {
   assignedSyntheticReview,
   listSyntheticReviews,
   readSyntheticReview,
   saveSyntheticReview,
-  syntheticAccount
+  syntheticAccount,
+  PgTransactionAdapter,
+  PgOutboxStore,
+  PgAuditSink,
+  ExternalCallPolicy,
+  runTransactionalCommand
 } from "@nelyohealth/database";
 import type { ActingContext } from "../acting-context-resolver.js";
 import {
@@ -20,6 +25,12 @@ import {
 
 export function createSyntheticIdentityReviewService(pool: Pool) {
   const scope = localReviewScope(process.env, pool.options);
+  const deps = {
+    transaction: new PgTransactionAdapter(pool),
+    outbox: new PgOutboxStore<Record<string, unknown>>(pool),
+    auditSink: new PgAuditSink(),
+    externalCallPolicy: new ExternalCallPolicy()
+  };
   const digest = (evidence: string) =>
     createHash("sha256")
       .update("synthetic-id:" + evidence)
@@ -106,7 +117,7 @@ export function createSyntheticIdentityReviewService(pool: Pool) {
       decision: IdentityDecision
     ) {
       if (!scope || !isAssignedReviewer(ctx, scope) || !localUuid.test(reviewId)) return null;
-      return transaction(async (client) => {
+      const perform = async (client: PoolClient) => {
         const review = await assignedSyntheticReview(
           client,
           scope.tenant,
@@ -146,7 +157,39 @@ export function createSyntheticIdentityReviewService(pool: Pool) {
           actor: ctx.identity.accountId
         });
         return next;
+      };
+      const requestId = randomUUID();
+      const result = await runTransactionalCommand({
+        ...deps,
+        command: {
+          name: "identity.synthetic-review.decision",
+          aggregateId: reviewId,
+          action: decision,
+          actor: {
+            accountRef: ctx.identity.accountId,
+            personaKind: "staff",
+            actorRole: "clinician",
+            tenantRef: scope.tenant
+          },
+          safeContext: {
+            requestId,
+            correlationId: requestId,
+            idempotencyKey: requestId,
+            operationTag: "identity.synthetic-review.decision"
+          }
+        },
+        work: async ({ client }) => {
+          const value = await perform(client);
+          return {
+            result: value,
+            audit: {
+              outcome: value && value !== "conflict" ? "committed" : "denied",
+              safeDetails: { decision }
+            }
+          };
+        }
       });
+      return result.result;
     }
   };
 }

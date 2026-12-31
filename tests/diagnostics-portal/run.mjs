@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
+import { hashPassword } from "../../apps/api/lib/password-hashing.js";
+import { sealClinicianTotp, totpAtStep } from "../../apps/api/lib/clinician-totp.js";
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
 import {
   createDatabaseClient,
   localDatabaseConfigFromEnv
@@ -37,7 +40,10 @@ try {
       "INSERT INTO nelyo_tenancy.organization(id,legal_name,display_name,organization_type) VALUES($1,'SYN-Browser','SYN-Browser',$2)",
       [id, type]
     );
-  async function account(tenant) {
+  const password = "Synthetic-lab-" + randomUUID() + "!",
+    labKey = randomBytes(32),
+    credential = await hashPassword(password);
+  async function account(tenant, role = "lab-technician") {
     const person = randomUUID(),
       id = randomUUID(),
       session = randomUUID();
@@ -56,19 +62,33 @@ try {
         [m, tenant, person]
       );
       await db.query(
-        "INSERT INTO nelyo_tenancy.role_assignment(organization_id,membership_id,role_code) VALUES($1,$2,'lab-technician')",
-        [tenant, m]
+        "INSERT INTO nelyo_tenancy.role_assignment(organization_id,membership_id,role_code) VALUES($1,$2,$3)",
+        [tenant, m, role]
       );
     }
     await db.query(
       "INSERT INTO nelyo_identity.session(id,user_account_id,active_tenant_id,auth_level,expires_at) VALUES($1,$2,$3,$4,NOW()+INTERVAL '1 hour')",
       [session, id, tenant ?? null, tenant ? "elevated" : "primary"]
     );
-    return { id, session };
+    const email = id + "@example.invalid";
+    let seed;
+    if (tenant) {
+      seed = randomBytes(20);
+      await db.query(
+        "INSERT INTO nelyo_identity.password_credential(user_account_id,password_hash,algorithm) VALUES($1,$2,$3)",
+        [id, credential.hash, credential.algorithm]
+      );
+      await db.query(
+        "INSERT INTO nelyo_identity.clinician_totp(user_account_id,tenant_id,secret_box) VALUES($1,$2,$3)",
+        [id, tenant, sealClinicianTotp(seed, labKey, id, tenant)]
+      );
+    }
+    return { id, session, email, seed };
   }
   const patient = await account(),
     tech = await account(lab),
-    reviewer = await account(lab);
+    reviewer = await account(lab),
+    labAdmin = await account(lab, "organization-admin");
   await db.query(
     "INSERT INTO nelyo_tenancy.facility(id,organization_id,display_name) VALUES($1,$2,'SYN-Browser Branch')",
     [branch, lab]
@@ -92,6 +112,8 @@ try {
   const env = {
     ...process.env,
     NELYO_LOCAL_DIAGNOSTICS: "1",
+    NELYO_LOCAL_LABORATORY_TENANT: lab,
+    NELYO_LOCAL_LABORATORY_MFA_KEY: labKey.toString("hex"),
     NELYO_LOCAL_SYNTHETIC_ID_REVIEW: "1",
     NELYO_LOCAL_CARE_JOURNEY_TENANT: care,
     NELYO_LOCAL_SYNTHETIC_ID_REVIEWER: randomUUID(),
@@ -140,17 +162,59 @@ try {
     await context.route("**/*", (r) =>
       new URL(r.request().url()).origin === url ? r.continue() : r.abort()
     );
-    await context.addCookies([
-      {
-        name: staff ? "nelyo_provider_session_id" : "nelyo_session_id",
-        value: who.session,
-        url,
-        httpOnly: true,
-        sameSite: "Lax"
-      }
-    ]);
+    if (!staff)
+      await context.addCookies([
+        {
+          name: staff ? "nelyo_provider_session_id" : "nelyo_session_id",
+          value: who.session,
+          url,
+          httpOnly: true,
+          sameSite: "Lax"
+        }
+      ]);
     const page = await context.newPage();
     await page.goto(url + "/diagnostics");
+    if (staff) {
+      await page.getByLabel("Fixture email").waitFor();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+      const audit = await new AxeBuilder({ page }).include("form").analyze();
+      assert.deepEqual(
+        audit.violations.map((v) => v.id),
+        []
+      );
+      await page.getByLabel("Fixture email").fill(who.email);
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page.getByLabel("Authenticator code").waitFor();
+      const oldChallenge = (await context.cookies()).find(
+        (c) => c.name === "__Host-nelyo_diagnostic_staff_challenge"
+      );
+      assert.ok(oldChallenge);
+      await page.getByRole("button", { name: "Start sign-in again" }).click();
+      await page.getByLabel("Fixture email").waitFor();
+      const denied = await fetch(api + "/api/auth/laboratory-mfa/staff/complete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          challengeToken: oldChallenge.value,
+          code: totpAtStep(who.seed, Math.floor(Date.now() / 30000))
+        })
+      });
+      assert.equal(denied.status, 401);
+      assert.equal(
+        (await context.cookies()).some((c) => c.name === "__Host-nelyo_diagnostic_staff_challenge"),
+        false
+      );
+
+      await page.getByLabel("Fixture email").fill(who.email);
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page
+        .getByLabel("Authenticator code")
+        .fill(totpAtStep(who.seed, Math.floor(Date.now() / 30000)));
+      await page.getByRole("button", { name: "Verify", exact: true }).click();
+      await page.getByRole("button", { name: "Sign out" }).waitFor();
+    }
     return { context, page };
   }
   const p = await open(patient, patientWeb, { width: 390, height: 844 });
@@ -205,9 +269,51 @@ try {
   await p.page.getByText(/Reviewed fictional result .*SYN-BROWSER-RESULT/).waitFor();
   assert.ok(!(await p.page.locator("body").textContent()).includes("SYN-CRITICAL-REVIEW"));
 
-  console.log(
-    "PASS: actual local API/BFF/Next patient/mobile, lab/desktop, independent reviewer/tablet, verified result, critical fixture release hold, prior result preservation and responsive patient viewport."
+  const managementContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const management = await managementContext.newPage();
+  await management.goto(providerWeb + "/diagnostics/management");
+  await management.getByLabel("Fixture email").fill(labAdmin.email);
+  await management.getByLabel("Password", { exact: true }).fill(password);
+  await management.getByRole("button", { name: "Continue", exact: true }).click();
+  await management
+    .getByLabel("Authenticator code")
+    .fill(totpAtStep(labAdmin.seed, Math.floor(Date.now() / 30000)));
+  await management.getByRole("button", { name: "Verify", exact: true }).click();
+  await management.getByRole("button", { name: "Sign out" }).waitFor();
+  const managementCookie = (await managementContext.cookies()).find(
+    (c) => c.name === "__Host-nelyo_diagnostic_management_session"
   );
+  assert.ok(managementCookie);
+  await db.query(
+    "UPDATE nelyo_identity.session SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1",
+    [managementCookie.value]
+  );
+  await management.reload();
+  await management.getByLabel("Fixture email").waitFor();
+  await managementContext.close();
+  const staffCookie = (await t.context.cookies()).find(
+    (c) => c.name === "__Host-nelyo_diagnostic_staff_session"
+  );
+  assert.ok(staffCookie);
+  await db.query(
+    "UPDATE nelyo_identity.session SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1",
+    [staffCookie.value]
+  );
+  await t.page.reload();
+  await t.page.getByLabel("Fixture email").waitFor();
+  assert.equal(await t.page.getByLabel("Confirm specimen reference").count(), 0);
+  children[0].kill("SIGTERM");
+  if (children[0].exitCode === null)
+    await new Promise((resolve) => children[0].once("exit", resolve));
+  await r.page.reload();
+  await r.page.getByRole("button", { name: "Retry workspace access" }).waitFor();
+  assert.equal(await r.page.getByRole("button", { name: "Release to patient" }).count(), 0);
+  await r.page.getByRole("button", { name: "Retry workspace access" }).click();
+  await r.page.getByRole("button", { name: "Retry workspace access" }).waitFor();
+  console.log(
+    "PASS: actual laboratory staff, reviewer and management MFA, challenge cancellation, expired sessions, dependency outage and scoped real browser result workflow."
+  );
+
   await Promise.all([p.context.close(), t.context.close(), r.context.close()]);
 } finally {
   await browser?.close();

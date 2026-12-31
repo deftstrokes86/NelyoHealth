@@ -1,11 +1,14 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { SecureProfessionalForm } from "../../src/components/secure-professional-form";
 export function LaboratorySignIn({
   view,
-  onSignedIn
+  onSignedIn,
+  accessState
 }: {
   view: "staff" | "management";
   onSignedIn: () => void;
+  accessState: "unknown" | "authorized" | "denied" | "unavailable";
 }) {
   const [step, setStep] = useState<"credentials" | "authenticator" | "signed-in">("credentials"),
     [email, setEmail] = useState(""),
@@ -13,6 +16,13 @@ export function LaboratorySignIn({
     [code, setCode] = useState(""),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (accessState === "authorized") setStep("signed-in");
+    else if (accessState === "denied" && step === "signed-in") {
+      setStep("credentials");
+      setNotice("Your session ended or your access changed. Sign in again.");
+    }
+  }, [accessState]);
   async function post(action: string, fields: Record<string, unknown>) {
     setBusy(true);
     setNotice("");
@@ -34,7 +44,7 @@ export function LaboratorySignIn({
         onSignedIn();
       } else {
         setStep("credentials");
-        onSignedIn();
+        if (action !== "cancel-challenge") onSignedIn();
       }
     } catch {
       setNotice("Connection unavailable.");
@@ -50,12 +60,18 @@ export function LaboratorySignIn({
     <section className="provider-card">
       <h2>Fictional laboratory sign-in</h2>
       <p>Use only an enrolled local fixture account. Real accounts are not supported.</p>
-      {step === "signed-in" ? (
+      {accessState === "unknown" ? (
+        <p role="status">Checking your assigned access…</p>
+      ) : accessState === "unavailable" ? (
+        <button type="button" onClick={onSignedIn}>
+          Retry workspace access
+        </button>
+      ) : step === "signed-in" ? (
         <button disabled={busy} onClick={() => void post("sign-out", {})}>
           Sign out
         </button>
       ) : (
-        <form onSubmit={submit}>
+        <SecureProfessionalForm onSubmit={submit} busy={busy}>
           {step === "credentials" ? (
             <>
               <label>
@@ -85,6 +101,8 @@ export function LaboratorySignIn({
               <input
                 required
                 inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
                 autoComplete="one-time-code"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
@@ -92,7 +110,12 @@ export function LaboratorySignIn({
             </label>
           )}
           <button disabled={busy}>{step === "credentials" ? "Continue" : "Verify"}</button>
-        </form>
+          {step === "authenticator" && (
+            <button type="button" disabled={busy} onClick={() => void post("cancel-challenge", {})}>
+              Start sign-in again
+            </button>
+          )}
+        </SecureProfessionalForm>
       )}
       <p role="status">{notice}</p>
     </section>

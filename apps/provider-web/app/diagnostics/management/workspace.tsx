@@ -30,17 +30,27 @@ export function Management() {
   const [data, setData] = useState<Dashboard | null>(null),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false);
+  const [accessState, setAccessState] = useState<
+    "unknown" | "authorized" | "denied" | "unavailable"
+  >("unknown");
   async function load() {
     const r = await fetch("/api/diagnostics?view=management", { cache: "no-store" });
     if (!r.ok) {
       setNotice("Management is unavailable for this role.");
+      setAccessState([401, 403].includes(r.status) ? "denied" : "unavailable");
       setData(null);
       return;
     }
     setData((await r.json()).data);
+    setAccessState("authorized");
+    setNotice("");
   }
   useEffect(() => {
-    void load().catch(() => setNotice("Connection unavailable."));
+    void load().catch(() => {
+      setData(null);
+      setAccessState("unavailable");
+      setNotice("Connection unavailable.");
+    });
   }, []);
   async function submit(command: Record<string, unknown>) {
     setBusy(true);
@@ -56,6 +66,8 @@ export function Management() {
       );
       await load();
     } catch {
+      setData(null);
+      setAccessState("unavailable");
       setNotice("Connection unavailable. Check the saved state before retrying.");
     } finally {
       setBusy(false);
@@ -76,7 +88,16 @@ export function Management() {
         Approved fictional catalogues, branch credentials and appointment slots only. This is not
         clinical licensing or real provider verification.
       </p>
-      <LaboratorySignIn view="management" onSignedIn={() => void load()} />
+      <LaboratorySignIn
+        view="management"
+        accessState={accessState}
+        onSignedIn={() =>
+          void load().catch(() => {
+            setData(null);
+            setAccessState("unavailable");
+          })
+        }
+      />
       <p role="status">{notice}</p>
       {data && (
         <>

@@ -48,6 +48,19 @@ export async function POST(req: NextRequest) {
     res.cookies.set(challengeCookie, challenge, { ...opts, maxAge: 300 });
     return res;
   }
+  if (x.action === "cancel-challenge") {
+    const challenge = req.cookies.get(challengeCookie)?.value;
+    if (challenge) {
+      const r = await providerApi("/api/auth/pharmacy-operations-mfa/cancel", undefined, {
+        method: "POST",
+        body: { challengeToken: challenge }
+      });
+      if (!r?.ok) return response(503, { data: null });
+    }
+    const res = response(200, { step: "signed-out" });
+    res.cookies.set(challengeCookie, "", { ...opts, maxAge: 0 });
+    return res;
+  }
   if (x.action === "complete") {
     const challenge = req.cookies.get(challengeCookie)?.value;
     if (!challenge || typeof x.code !== "string") return response(401, { data: null });

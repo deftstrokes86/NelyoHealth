@@ -20,18 +20,27 @@ export function DiagnosticsWorkspace() {
     [value, setValue] = useState<Record<string, string>>({}),
     [specimen, setSpecimen] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(false);
+  const [accessState, setAccessState] = useState<
+    "unknown" | "authorized" | "denied" | "unavailable"
+  >("unknown");
   async function load(v = view) {
     setRequests([]);
     const r = await fetch("/api/diagnostics?view=" + v, { cache: "no-store" });
     if (!r.ok) {
+      if (v === "staff") setAccessState([401, 403].includes(r.status) ? "denied" : "unavailable");
       setError("This view is unavailable for your current role or tenant.");
       return;
     }
+    if (v === "staff") setAccessState("authorized");
     setError("");
     setRequests((await r.json()).data.requests);
   }
   useEffect(() => {
-    void load(view).catch(() => setError("Connection unavailable."));
+    void load(view).catch(() => {
+      setRequests([]);
+      if (view === "staff") setAccessState("unavailable");
+      setError("Connection unavailable.");
+    });
   }, [view]);
   async function command(r: Request, action: string) {
     setBusy(true);
@@ -57,6 +66,8 @@ export function DiagnosticsWorkspace() {
       if (!response.ok)
         setError("The action was denied or the request changed. Review the latest state.");
     } catch {
+      setRequests([]);
+      setAccessState("unavailable");
       setError("Connection unavailable. Reload before retrying.");
     } finally {
       setBusy(false);
@@ -77,7 +88,18 @@ export function DiagnosticsWorkspace() {
           <option value="clinician">Ordering clinician results</option>
         </select>
       </label>
-      {view === "staff" && <LaboratorySignIn view="staff" onSignedIn={() => void load("staff")} />}
+      {view === "staff" && (
+        <LaboratorySignIn
+          view="staff"
+          accessState={accessState}
+          onSignedIn={() =>
+            void load("staff").catch(() => {
+              setRequests([]);
+              setAccessState("unavailable");
+            })
+          }
+        />
+      )}
       <p role="status">{error}</p>
       {requests.map((r) => (
         <article key={r.requestId} className="provider-card">
