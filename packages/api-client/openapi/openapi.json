@@ -16,6 +16,34 @@
         ]
       }
     },
+    "/api/session/workspace-options": {
+      "get": {
+        "operationId": "WorkspaceSwitchController_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
+    "/api/session/workspace-switch": {
+      "post": {
+        "operationId": "WorkspaceSwitchController_switch",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "session"
+        ]
+      }
+    },
     "/api/auth/sessions": {
       "post": {
         "operationId": "AuthSessionsController_createSession",
@@ -251,6 +279,141 @@
           }
         },
         "summary": "Cancel a local synthetic operator challenge",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/pharmacist-mfa/start": {
+      "post": {
+        "operationId": "PharmacistMfaController_start",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Start a local synthetic pharmacist authenticator challenge",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/pharmacist-mfa/complete": {
+      "post": {
+        "operationId": "PharmacistMfaController_complete",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Verify a local synthetic pharmacist authenticator",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/pharmacist-mfa/cancel": {
+      "post": {
+        "operationId": "PharmacistMfaController_cancel",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Cancel a local synthetic pharmacist challenge",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/pharmacy-admin-mfa/start": {
+      "post": {
+        "operationId": "PharmacyAdminMfaController_start",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Start a local synthetic pharmacy administrator authenticator challenge",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/pharmacy-admin-mfa/complete": {
+      "post": {
+        "operationId": "PharmacyAdminMfaController_complete",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Verify a local synthetic pharmacy administrator authenticator",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/pharmacy-admin-mfa/cancel": {
+      "post": {
+        "operationId": "PharmacyAdminMfaController_cancel",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Cancel a local synthetic pharmacy administrator challenge",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/pharmacy-operations-mfa/start": {
+      "post": {
+        "operationId": "PharmacyOperationsMfaController_start",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Start a local synthetic pharmacy operations authenticator challenge",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/pharmacy-operations-mfa/complete": {
+      "post": {
+        "operationId": "PharmacyOperationsMfaController_complete",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Verify a local synthetic pharmacy operations authenticator",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/pharmacy-operations-mfa/cancel": {
+      "post": {
+        "operationId": "PharmacyOperationsMfaController_cancel",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Cancel a local synthetic pharmacy operations challenge",
         "tags": [
           "auth"
         ]
@@ -910,7 +1073,7 @@
             "description": ""
           }
         },
-        "summary": "Acknowledge or resolve a synthetic operational exception with audit",
+        "summary": "Claim, escalate, accept handoff, reclaim or resolve a synthetic exception with audit",
         "tags": [
           "operator"
         ]

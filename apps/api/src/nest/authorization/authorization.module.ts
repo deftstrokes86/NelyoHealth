@@ -6,6 +6,7 @@ import { createPgActingContextPorts } from "../../acting-context-resolver.js";
 import { AuthorizationGuard } from "./authorization.guard.js";
 import { ACTING_CONTEXT_PORTS, DATABASE_POOL } from "./authorization-tokens.js";
 import { SessionContextController } from "./session-context.controller.js";
+import { WorkspaceSwitchController } from "./workspace-switch.controller.js";
 
 /**
  * Authorization infrastructure module (roadmap M2.3).
@@ -17,7 +18,7 @@ import { SessionContextController } from "./session-context.controller.js";
  * without a database still work.
  */
 @Module({
-  controllers: [SessionContextController],
+  controllers: [SessionContextController, WorkspaceSwitchController],
   providers: [
     { provide: DATABASE_POOL, useFactory: (): Pool => createDatabasePool() },
     {
