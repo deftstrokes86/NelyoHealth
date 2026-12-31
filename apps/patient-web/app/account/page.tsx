@@ -72,6 +72,13 @@ export default async function AccountPage() {
         process.env.NELYO_LOCAL_PATIENT_MFA === "1" && <PatientMfaSettings />}
       {context.workspace === "personal" && process.env.NELYO_DEPLOYMENT_ENV === "local" && (
         <>
+          {!process.env.RENDER &&
+            context.persona.actorRole === "patient" &&
+            process.env.NELYO_LOCAL_PATIENT_INTAKE === "1" && (
+              <a href="/care-intake#profile" className="nh-button nh-button--secondary">
+                Open care profile
+              </a>
+            )}
           {process.env.NELYO_LOCAL_PATIENT_SUPPORT === "1" && (
             <a href="/account/support">{content("account.link.support").title}</a>
           )}

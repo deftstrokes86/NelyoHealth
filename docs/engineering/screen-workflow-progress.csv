@@ -20,3 +20,8 @@ NUI-P02-01-01,TESTED_LOCAL,Actual independent new homepage visible in browser ac
 NUI-P02-01-02,TESTED_LOCAL,Real keyboard and click patient/supporter selector with verified hrefs,Complete subsequent patient and sponsor pathways remain
 NUI-P02-01-03,TESTED_LOCAL,Interactive step explanation and actual public service links tested,Full service discovery and real availability remain open
 NUI-P02-01-04,TESTED_LOCAL,Development scope explicitly displayed; no live availability claimed,Approved production scope and availability evidence remain
+NUI-P01-05-01,PARTIAL,Account links to actual profile save journey and existing synthetic preferred-name and language fields,Complete profile/contact/security preferences remain
+NUI-P03-01-04,PARTIAL,Actual synthetic profile completion and progress rail verified,Demographics contact and comprehensive onboarding remain
+NUI-P04-01-01,PARTIAL,Actual fictional reason input submitted to clinician review,Broader care intake and full clinical context remain
+NUI-P04-01-03,PARTIAL,Actual bounded fictional reference urgency communication and consent fields tested,Expanded clinical context requires approved rules
+NUI-P04-01-05,PARTIAL,Actual emergency guidance link and mobile scenario tested; no self-downgrade and gated booking,All real emergency policies and clinical approvals remain

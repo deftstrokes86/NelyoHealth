@@ -57,19 +57,35 @@ test("verified personal profile, explicit intake sharing, clinician routing and 
   async function setup(page: Page, ref: string, urgency: string) {
     await page.goto(patientOrigin + "/care-intake");
     await expect(page.getByRole("heading", { name: "Care profile" })).toBeVisible();
+    const rail = page.getByRole("list", { name: "Care intake progress" });
+    await expect(rail).toBeVisible();
+    await expect(rail.locator('[aria-current="step"]')).toContainText("Care profile");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true
+    );
+    const emergency = page.getByRole("link", { name: "Open emergency guidance" });
+    expect(await emergency.getAttribute("href")).toBe("/emergency");
+    expect((await emergency.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await page.getByLabel("Synthetic preferred name").fill("SYN-Test Patient");
     await page.getByLabel("Preferred language").selectOption("Igbo");
     await page.getByLabel(/I explicitly agree/).check();
     await page.getByRole("button", { name: "Save care profile" }).click();
     await expect(page.getByRole("heading", { name: "Structured intake" })).toBeVisible();
+    await expect(rail.locator('[aria-current="step"]')).toContainText("Structured intake");
     await page.getByLabel("Synthetic intake reference").fill(ref);
     await page.getByLabel("Patient-reported urgency").selectOption(urgency);
     await page.getByLabel(/I authorize sharing/).check();
     await page.getByRole("button", { name: "Submit for review" }).click();
     await expect(page.getByText("Synthetic intake submitted.", { exact: true })).toBeVisible();
+    await expect(rail.locator('[aria-current="step"]')).toContainText("Review status");
   }
   try {
     await login(patient, patientOrigin, fixture.emails.desktop);
+    await patient.goto(patientOrigin + "/account");
+    const profileLink = patient.getByRole("link", { name: "Open care profile" });
+    await expect(profileLink).toHaveAttribute("href", "/care-intake#profile");
+    await profileLink.click();
+    await expect(patient.getByRole("heading", { name: "Profile and care intake" })).toBeVisible();
     await patient.goto(patientOrigin + "/appointments");
     await expect(patient.getByRole("link", { name: "Open profile and intake" })).toBeVisible();
     expect(
