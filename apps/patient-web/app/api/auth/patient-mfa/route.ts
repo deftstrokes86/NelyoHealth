@@ -21,7 +21,10 @@ export async function POST(request: NextRequest) {
   const id = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (!id) return NextResponse.json({ error: "not-signed-in" }, { status: 401 });
   const body = await request.json().catch(() => null);
-  if (!body || typeof body.password !== "string")
+  if (
+    !body ||
+    (body.action === "cancel" ? Object.keys(body).length !== 1 : typeof body.password !== "string")
+  )
     return NextResponse.json({ error: "invalid-request" }, { status: 400 });
   const response = await fetch(nestApiBaseUrl() + "/api/auth/patient-mfa/manage", {
     method: "POST",

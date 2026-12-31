@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
+import { totpAtStep } from "../../apps/api/lib/clinician-totp.js";
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -32,6 +33,11 @@ const env = {
   NELYO_PATIENT_EMAIL_ORIGIN: web,
   NELYO_SYNTHETIC_AUTH_MAIL_FILE: mailFile
 };
+const exerciseMfa = process.env.NELYO_TEST_PATIENT_MFA === "1";
+if (exerciseMfa) {
+  env.NELYO_LOCAL_PATIENT_MFA = "1";
+  env.NELYO_PATIENT_MFA_KEY = randomBytes(32).toString("hex");
+}
 delete env.NELYO_AUTH_MAIL_ENDPOINT;
 delete env.NELYO_AUTH_MAIL_BEARER;
 function start(args, cwd, extra = {}) {
@@ -178,6 +184,66 @@ try {
   await page.waitForURL("**/sign-in");
   await signIn(changed);
   await page.waitForURL(/\/(dashboard|account)$/);
+  if (exerciseMfa) {
+    await page.goto(web + "/account");
+    const panel = page.getByRole("region", { name: "Two-step verification" });
+    await panel.getByRole("button", { name: "Set up authenticator" }).click();
+    await panel.getByLabel("Current password").fill(changed);
+    await panel.getByRole("button", { name: "Continue setup" }).click();
+    await panel.getByLabel("Private authenticator setup key").waitFor();
+    await panel.getByRole("button", { name: "Cancel setup" }).click();
+    await panel.getByRole("status").filter({ hasText: "Authenticator setup cancelled" }).waitFor();
+    assert.equal(await panel.getByLabel("Private authenticator setup key").count(), 0);
+    await panel.getByRole("button", { name: "Set up authenticator" }).click();
+    await panel.getByLabel("Current password").fill(changed);
+    await panel.getByRole("button", { name: "Continue setup" }).click();
+    const key = panel.getByLabel("Private authenticator setup key");
+    await key.waitFor();
+    const secret = await key.textContent();
+    let accumulator = 0,
+      bits = 0;
+    const decoded = [];
+    for (const c of secret) {
+      accumulator = (accumulator << 5) | "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c);
+      bits += 5;
+      if (bits >= 8) {
+        bits -= 8;
+        decoded.push((accumulator >> bits) & 255);
+        accumulator &= (1 << bits) - 1;
+      }
+    }
+    const seed = Buffer.from(decoded);
+    const step = Math.floor(Date.now() / 30000);
+    await panel.getByLabel("Current password").fill(changed);
+    await panel.getByLabel("Authenticator code").fill(totpAtStep(seed, step - 1));
+    await panel.getByRole("button", { name: "Confirm authenticator" }).click();
+    await page.waitForURL("**/sign-in");
+    await signIn(changed);
+    await page.getByRole("alert").waitFor();
+    await page.getByRole("textbox", { name: /email/i }).fill(email);
+    await page
+      .getByLabel(/password/i, { exact: false })
+      .first()
+      .fill(changed);
+    const loginStep = Math.max(step, Math.floor(Date.now() / 30000));
+    await page.locator('input[autocomplete="one-time-code"]').fill(totpAtStep(seed, loginStep));
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.waitForURL(/\/(dashboard|account)$/);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(web + "/account");
+    await panel.getByRole("button", { name: "Manage authenticator" }).click();
+    await panel.getByLabel("Current password").fill(changed);
+    await panel
+      .getByLabel("Authenticator code")
+      .fill(totpAtStep(seed, Math.max(loginStep + 1, Math.floor(Date.now() / 30000))));
+    await panel.getByRole("button", { name: "Disable authenticator" }).click();
+    await page.waitForURL("**/sign-in");
+    await signIn(changed);
+    await page.waitForURL(/\/(dashboard|account)$/);
+    console.log(
+      "PASS authenticator: actual cancellation, enrollment, code-required sign-in, fresh code accepted, disable, password-only sign-in restored."
+    );
+  }
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.waitForURL("**/sign-in");
   await page.setViewportSize({ width: 1280, height: 900 });

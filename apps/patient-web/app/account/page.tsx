@@ -66,7 +66,10 @@ export default async function AccountPage() {
           </div>
         </dl>
       </Card>
-      {context.workspace === "personal" && <PatientMfaSettings />}
+      {context.workspace === "personal" &&
+        process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        !process.env.RENDER &&
+        process.env.NELYO_LOCAL_PATIENT_MFA === "1" && <PatientMfaSettings />}
       {context.workspace === "personal" && process.env.NELYO_DEPLOYMENT_ENV === "local" && (
         <>
           {process.env.NELYO_LOCAL_PATIENT_SUPPORT === "1" && (
