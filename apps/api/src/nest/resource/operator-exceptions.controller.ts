@@ -31,7 +31,9 @@ export class OperatorExceptionsController {
   @Authorize({ minAuthLevel: "elevated", requireActiveTenant: true })
   @Header("Cache-Control", "no-store")
   @HttpCode(200)
-  @ApiOperation({ summary: "Acknowledge or resolve a synthetic operational exception with audit" })
+  @ApiOperation({
+    summary: "Claim, escalate, accept handoff, reclaim or resolve a synthetic exception with audit"
+  })
   async change(@Req() req: AuthenticatedRequest, @Param("id") id: string, @Body() body: unknown) {
     const data = await this.service.change(req.actingContext!, id, body);
     if (data === "invalid") throw new RequestValidationException("invalid-exception-action");

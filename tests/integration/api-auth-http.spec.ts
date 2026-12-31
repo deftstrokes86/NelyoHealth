@@ -516,6 +516,36 @@ describe.skipIf(!shouldRun)("auth HTTP endpoints (POST /api/auth/sessions, /regi
       expect(audit.rows.map((r) => r.reason_code)).toContain(
         "patient-mfa-revoked-sessions-revoked"
       );
+      const commandAudit = await client.query(
+        "SELECT command_name,action,outcome,safe_details FROM nelyo_foundation.audit_event WHERE actor_account_ref=(SELECT id::text FROM nelyo_identity.user_account WHERE login_email=$1) AND (command_name LIKE 'identity.patient-mfa.%' OR command_name='identity.session.password-login')",
+        [email]
+      );
+      expect(commandAudit.rows).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            command_name: "identity.patient-mfa.start",
+            outcome: "committed",
+            safe_details: {}
+          }),
+          expect.objectContaining({
+            command_name: "identity.patient-mfa.confirm",
+            outcome: "committed",
+            safe_details: {}
+          }),
+          expect.objectContaining({
+            command_name: "identity.patient-mfa.disable",
+            outcome: "committed",
+            safe_details: {}
+          }),
+          expect.objectContaining({
+            command_name: "identity.session.password-login",
+            outcome: "committed",
+            safe_details: {}
+          })
+        ])
+      );
+      expect(JSON.stringify(commandAudit.rows)).not.toContain(secret);
+      expect(JSON.stringify(commandAudit.rows)).not.toContain(password);
     } finally {
       if (previousFlag === undefined) delete process.env.NELYO_LOCAL_PATIENT_MFA;
       else process.env.NELYO_LOCAL_PATIENT_MFA = previousFlag;

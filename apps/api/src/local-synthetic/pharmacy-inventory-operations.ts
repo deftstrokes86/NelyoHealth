@@ -5,6 +5,8 @@ import { futureDate, lotCode } from "./pharmacy-batch-rules.js";
 import { randomUUID } from "node:crypto";
 import {
   batchMovement,
+  availableBatchesSql,
+  inventoryReconciledSql,
   ExternalCallPolicy,
   PgAuditSink,
   PgOutboxStore,
@@ -159,7 +161,7 @@ export function createInventoryOperations({ pool, scope, staff, pharmacist, expi
         const stock = (
           await db.query(
             `SELECT i.inventory_id AS id,i.sku,i.version,i.reorder_point AS "reorderPoint",i.on_hand AS "onHand",i.reserved,
-          COALESCE((SELECT sum(b.on_hand-b.reserved) FROM nelyo_marketplace.synthetic_inventory_batch b WHERE b.inventory_id=i.inventory_id AND NOT b.quarantined AND b.expires_on>CURRENT_DATE AND b.observed_at>=NOW()-INTERVAL '15 minutes'),0)::int AS available,
+          (${availableBatchesSql})::int AS available, CASE WHEN ${inventoryReconciledSql} THEN 'matched' ELSE 'review-required' END AS reconciliation,
           COALESCE((SELECT sum(b.on_hand-b.reserved) FROM nelyo_marketplace.synthetic_inventory_batch b WHERE b.inventory_id=i.inventory_id AND NOT b.quarantined AND b.expires_on>CURRENT_DATE AND b.observed_at<NOW()-INTERVAL '15 minutes'),0)::int AS stale,
           COALESCE((SELECT sum(b.on_hand) FROM nelyo_marketplace.synthetic_inventory_batch b WHERE b.inventory_id=i.inventory_id AND (b.quarantined OR b.expires_on<=CURRENT_DATE)),0)::int AS blocked,
           COALESCE((SELECT sum(b.on_hand) FROM nelyo_marketplace.synthetic_inventory_batch b WHERE b.inventory_id=i.inventory_id AND NOT b.quarantined AND b.expires_on>CURRENT_DATE AND b.expires_on<=CURRENT_DATE+30),0)::int AS "nearExpiry"

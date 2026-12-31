@@ -11,6 +11,7 @@ describe("synthetic patient support request boundary", () => {
     expect(parseSupportRequest({ kind: "account-help" })).toBe("account-help");
     expect(parseSupportRequest({ kind: "identity-review-help" })).toBe("identity-review-help");
     expect(parseSupportRequest({ kind: "lost-authenticator" })).toBe("lost-authenticator");
+    expect(parseSupportRequest({ kind: "service-complaint" })).toBe("service-complaint");
     for (const body of [
       null,
       {},

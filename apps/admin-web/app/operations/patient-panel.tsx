@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 type Case = {
   id: string;
-  kind: "account-help" | "identity-review-help" | "lost-authenticator";
+  kind: "account-help" | "identity-review-help" | "lost-authenticator" | "service-complaint";
   state: "open" | "triaged" | "awaiting-patient" | "handoff-ready" | "closed" | "cancelled";
   version: number;
   patientAcknowledged: boolean;
@@ -15,7 +15,8 @@ type Case = {
 const caseLabels: Record<Case["kind"], string> = {
   "account-help": "Account assistance",
   "identity-review-help": "Identity review assistance",
-  "lost-authenticator": "Lost authenticator handoff"
+  "lost-authenticator": "Lost authenticator handoff",
+  "service-complaint": "Fictional service complaint handoff (not a resolution)"
 };
 
 export function PatientPanel({ canManage }: { canManage: boolean }) {

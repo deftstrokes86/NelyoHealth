@@ -37,8 +37,9 @@ export async function listPortalSlots(client: ClientBase, organizationRef: strin
 export async function listPatientPortalVisits(client: ClientBase, scope: Scope) {
   const { rows } = await client.query<ScheduleRow>(
     `SELECT ${appointmentColumns},r.patient_summary,r.next_steps FROM nelyo_appointment.appointment a ${joinVisit}
-    LEFT JOIN nelyo_consultation.portal_visit_release r
-      ON r.consultation_ref=c.consultation_id AND c.status='completed' AND a.status='completed'
+    LEFT JOIN LATERAL (SELECT patient_summary,next_steps FROM nelyo_consultation.portal_visit_release_versions
+      WHERE consultation_ref=c.consultation_id ORDER BY version DESC LIMIT 1) r
+      ON c.status='completed' AND a.status='completed'
     WHERE a.organization_ref=$1 AND a.patient_ref=$2
     ORDER BY a.scheduled_start DESC,a.appointment_id LIMIT 100`,
     [scope.organizationRef, scope.personRef]
@@ -128,7 +129,9 @@ export async function signPortalVisitRelease(
 }
 
 export async function canUseLocalVideo(
-  client: ClientBase, scope: AppointmentScope, side: "patient" | "clinician"
+  client: ClientBase,
+  scope: AppointmentScope,
+  side: "patient" | "clinician"
 ) {
   const column = side === "patient" ? "patient_ref" : "clinician_ref";
   const result = await client.query(

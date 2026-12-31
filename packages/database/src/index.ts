@@ -392,6 +392,7 @@ export {
   createCareCircleProjectionConsumer,
   deleteCareCircleMember,
   listCareCircleForPatient,
+  listCurrentCareCircleMembers,
   listWardsForActor,
   rebuildCareCircleProjection,
   upsertCareCircleMember,

@@ -42,6 +42,7 @@ try {
     other,
     operator,
     testOperator,
+    handoffOperator,
     readOnly,
     noGrant,
     wrongMember,
@@ -96,6 +97,7 @@ try {
     }
     operator = await fixture("browser", tenant, "platform-admin");
     testOperator = await fixture("api", tenant, "platform-admin");
+    handoffOperator = await fixture("handoff", tenant, "platform-admin");
     readOnly = await fixture("read-only", tenant, "platform-admin");
     noGrant = await fixture("no-grants", tenant, "platform-admin");
     for (const [who, grants] of [
@@ -126,6 +128,7 @@ try {
         ]
       ],
       [testOperator, ["dashboard.read", "exceptions.read", "exceptions.manage"]],
+      [handoffOperator, ["dashboard.read", "exceptions.read", "exceptions.manage"]],
       [readOnly, ["exceptions.read"]]
     ]) {
       for (const capability of grants)
@@ -335,16 +338,25 @@ try {
     )
   );
   assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
+  const handoffSession = await operatorLogin(handoffOperator);
+  const command = (action, reason, version, actor) =>
+    request("/api/local-operator-exceptions/" + caseA, { action, reason, version }, actor);
+  assert.equal((await command("resolve", "fixture-verified", 2, handoffSession)).status, 409);
   assert.equal(
-    (
-      await request(
-        "/api/local-operator-exceptions/" + caseA,
-        { action: "resolve", reason: "fixture-verified", version: 2 },
-        session
-      )
-    ).status,
-    200
+    (await command("reclaim", "previous-owner-unavailable", 2, handoffSession)).status,
+    409
   );
+  assert.equal((await command("resolve", "escalated-to-owner", 2, session)).status, 400);
+  const escalation = await command("escalate", "requires-owner-follow-up", 2, session);
+  assert.equal(escalation.status, 200);
+  assert.equal((await escalation.json()).data.state, "escalated");
+  assert.equal((await command("resolve", "fixture-verified", 3, session)).status, 409);
+  assert.equal((await command("accept-handoff", "owner-handoff-accepted", 3, session)).status, 409);
+  const accepted = await command("accept-handoff", "owner-handoff-accepted", 3, handoffSession);
+  assert.equal(accepted.status, 200);
+  assert.equal((await accepted.json()).data.owner, "mine");
+  assert.equal((await command("resolve", "fixture-verified", 4, session)).status, 409);
+  assert.equal((await command("resolve", "fixture-verified", 4, handoffSession)).status, 200);
   const history = await pool.query(
     "SELECT action,reason,actor_account_id,version FROM nelyo_foundation.synthetic_operator_exception_history WHERE exception_id=$1 ORDER BY version",
     [caseA]
@@ -353,14 +365,16 @@ try {
     history.rows.map((r) => [r.action, r.version, r.actor_account_id]),
     [
       ["acknowledge", 2, testOperator.id],
-      ["resolve", 3, testOperator.id]
+      ["escalate", 3, testOperator.id],
+      ["accept-handoff", 4, handoffOperator.id],
+      ["resolve", 5, handoffOperator.id]
     ]
   );
   const audit = await pool.query(
     "SELECT command_name,outcome FROM nelyo_foundation.audit_event WHERE aggregate_id=$1 AND source='command'",
     [caseA]
   );
-  assert.equal(audit.rows.filter((r) => r.outcome === "committed").length, 2);
+  assert.equal(audit.rows.filter((r) => r.outcome === "committed").length, 4);
   assert.equal(
     (await request("/api/auth/sessions/current", undefined, session, "DELETE")).status,
     204
@@ -442,9 +456,9 @@ try {
   );
 
   const row = page.getByRole("listitem").filter({ hasText: "Notification delivery" });
-  await row.getByRole("button", { name: "Acknowledge" }).click();
+  await row.getByRole("button", { name: "Claim and acknowledge" }).click();
   await row.getByRole("button", { name: "Resolve verified fixture" }).click();
-  await row.getByText("State: resolved · Revision 3").waitFor();
+  await row.getByText("State: resolved · Owner: You · Revision 3").waitFor();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("heading", { name: "Operator sign-in" }).waitFor();
   assert.equal(
