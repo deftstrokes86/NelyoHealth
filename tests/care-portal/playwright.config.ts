@@ -3,15 +3,17 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: ".",
   testMatch:
-    process.env.NELYO_TEST_INVENTORY_ADVANCED === "1"
-      ? "inventory-advanced.spec.ts"
-      : process.env.NELYO_TEST_PHARMACY === "1"
-        ? "pharmacy-inventory.spec.ts"
-        : process.env.NELYO_TEST_PATIENT_INTAKE === "1"
-          ? "patient-intake.spec.ts"
-          : process.env.NELYO_TEST_APPOINTMENT_OPERATIONS === "1"
-            ? ["care-portal.spec.ts", "appointment-operations.spec.ts"]
-            : "care-portal.spec.ts",
+    process.env.NELYO_TEST_DASHBOARD === "1"
+      ? "dashboard.spec.ts"
+      : process.env.NELYO_TEST_INVENTORY_ADVANCED === "1"
+        ? "inventory-advanced.spec.ts"
+        : process.env.NELYO_TEST_PHARMACY === "1"
+          ? "pharmacy-inventory.spec.ts"
+          : process.env.NELYO_TEST_PATIENT_INTAKE === "1"
+            ? "patient-intake.spec.ts"
+            : process.env.NELYO_TEST_APPOINTMENT_OPERATIONS === "1"
+              ? ["care-portal.spec.ts", "appointment-operations.spec.ts"]
+              : "care-portal.spec.ts",
   outputDir: "../../test-results/care-portal",
   workers: 1,
   retries: 0,
