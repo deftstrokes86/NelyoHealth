@@ -81,6 +81,10 @@ export default async function DashboardPage(): Promise<React.JSX.Element> {
         <Link href="/pharmacy">Explore fictional pharmacy fulfilment</Link>
       )}
 
+      {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+        process.env.NELYO_LOCAL_DIAGNOSTICS === "1" && (
+          <Link href="/diagnostics">Laboratory and diagnostic rehearsal</Link>
+        )}
       {restrictions?.data?.identityReviewRequired === true && (
         <section aria-label="Identity verification required" className="rounded border p-4">
           <h2 className="font-semibold">Verify your identity before booking</h2>

@@ -1,3 +1,4 @@
+import { DiagnosticAction } from "./diagnostic-action";
 import { PrescriptionAction } from "./prescription-action";
 import { LocalVideoPanel } from "@nelyohealth/ui-foundation";
 import type { Metadata } from "next";
@@ -137,6 +138,10 @@ export default async function ClinicianSchedulePage() {
                       process.env.NELYO_LOCAL_PHARMACY === "1" &&
                       !process.env.RENDER &&
                       canComplete && <PrescriptionAction appointmentId={row.appointmentId} />}
+                    {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+                      process.env.NELYO_LOCAL_DIAGNOSTICS === "1" &&
+                      !process.env.RENDER &&
+                      canComplete && <DiagnosticAction appointmentId={row.appointmentId} />}
                     <VisitActions
                       appointmentId={row.appointmentId}
                       canStart={canStart}
