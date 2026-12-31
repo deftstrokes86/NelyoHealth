@@ -172,6 +172,8 @@ try {
     await card.getByRole("button", { name: "Record fixture " + state, exact: true }).click();
     await card.getByRole("heading", { name: new RegExp("· " + state + "$") }).waitFor();
   }
+  await card.getByText(/Balanced double-entry journal/).waitFor();
+  await card.getByText(/Captured.*1,000/).waitFor();
   await card.getByLabel("Synthetic refund amount (kobo)").fill("25000");
   await card.getByRole("button", { name: "Record fixture refund request", exact: true }).click();
   await card.getByText(/· requested$/).waitFor();
@@ -218,6 +220,10 @@ try {
     ).rows[0].state,
     "reviewed-fixture"
   );
+  const disputed = b.page.getByRole("article", { name: "Synthetic payment for " + appointment });
+  await disputed.getByLabel("Reported fictional dispute amount").fill("1000");
+  await disputed.getByRole("button", { name: "Record dispute hold only" }).click();
+  await disputed.getByText("Settlement held for independent review.").waitFor();
   await b.context.close();
 
   const c = await login(readOnly);
@@ -225,6 +231,8 @@ try {
     .getByRole("article", { name: "Synthetic payment for " + appointment })
     .getByText(/reviewed-fixture/)
     .waitFor();
+  await c.page.getByText("Settlement held for independent review.").waitFor();
+  assert.equal(await c.page.getByRole("button", { name: "Record dispute hold only" }).count(), 0);
   assert.equal(
     await c.page.getByRole("button", { name: "Record fixture quote", exact: true }).count(),
     0
@@ -239,14 +247,22 @@ try {
     await c.page.getByText("PRIVATE SYNTHETIC VISIT MARKER", { exact: true }).count(),
     0
   );
+  for (const width of [768, 390]) {
+    await c.page.setViewportSize({ width, height: 844 });
+    await c.page.getByText(/Balanced double-entry journal/).waitFor();
+    const overflows = await c.page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1
+    );
+    assert.equal(overflows, false, "Finance workspace must fit viewport " + width);
+  }
   await c.context.close();
   const history = await pool.query(
     "SELECT command_name,outcome FROM nelyo_foundation.audit_event WHERE command_name LIKE 'finance.synthetic.%' AND actor_account_ref=ANY($1::text[])",
     [[manager.id, reviewer.id]]
   );
-  assert.equal(history.rows.filter((r) => r.outcome === "committed").length, 13);
+  assert.equal(history.rows.filter((r) => r.outcome === "committed").length, 14);
   console.log(
-    "Finance browser: MFA, scoped read/manage, fixture quote/settle, partial refund, discrepancy/matched reconciliation, distinct reviewer, read-only controls, audit and no clinical marker passed."
+    "Finance browser: MFA, scoped read/manage, exact fixture capture, balanced ledger, partial refund, discrepancy/matched reconciliation, distinct reviewer, open dispute settlement hold, read-only controls, audit, desktop/tablet/mobile layout and no clinical marker passed."
   );
 } finally {
   await browser?.close();

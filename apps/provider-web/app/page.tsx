@@ -19,6 +19,9 @@ export default function ProviderWebHomePage() {
           <p>
             <Link href="/sign-in">Sign in to the clinician portal</Link>
           </p>
+          {process.env.NELYO_DEPLOYMENT_ENV === "local" &&
+            process.env.NELYO_LOCAL_DIAGNOSTICS === "1" &&
+            !process.env.RENDER && <Link href="/diagnostics">Local diagnostic workspace</Link>}
           <nav aria-label="Provider shell navigation scaffold">
             <ul className="nh-shell__nav">
               {providerShellNavigation.map((item) => (

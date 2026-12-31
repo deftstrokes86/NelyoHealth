@@ -1,0 +1,2 @@
+DROP TABLE nelyo_marketplace.synthetic_lab_result_release;
+DROP FUNCTION nelyo_marketplace.protect_synthetic_lab_release();

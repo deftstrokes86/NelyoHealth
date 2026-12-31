@@ -1,0 +1,9 @@
+# Stage 22 — enterprise finance dispute and fraud-review hold checkpoint
+
+Preserves the existing balanced consultation capture/refund ledger and independent payout tracking. A scoped finance operator may now record a fixed fictional processor-dispute or suspected-duplicate receipt with exact payment/order, amount and unique event reference. This is an operational review hold, never a chargeback, refund, authorization, settlement or new ledger posting. Capture/dispute event namespaces reject cross-use; exact duplicate dispute replay retains one immutable evidence record, and changed binding conflicts.
+
+A recorded hold invalidates the reconciliation eligibility projection and blocks new payout tracking and review of pending tracking, even for a different elevated operator. The office screen displays the open hold and does not offer payout review while it exists. Previously recorded payout tracking remains historical and no actual transfer occurs. No automatic closure, chargeback/refund policy or provider-detail disclosure change is inferred.
+
+Evidence: negative-first typed command check; final 21 PostgreSQL/Nest integration tests passed across local finance, family funding and payment/refund runtime. 61 migrations applied; 0081 rolled back/reapplied. API/admin builds, outbox, tenant and secret gates passed. Actual local finance browser (MFA, scoped read/manage, capture, refund, reconciliation, independent review, open dispute hold, read-only access and desktop/tablet/mobile) passed. No real money, processor callback, dispute or clinical data used.
+
+Remaining: actual settlement/callback contracts, independently approved dispute/chargeback/refund accounting and disclosure rules, fraud thresholds, support process, real PSP and bank reconciliation, security/finance/legal approval and controlled pilot.

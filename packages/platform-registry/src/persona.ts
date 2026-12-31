@@ -34,7 +34,8 @@ export const interactionPatternsSchema = z.object({
 export const personaBehaviorSchema = z.object({
   communicationStyle: z.enum(["supportive", "clinical", "concise"]).default("supportive"),
   notificationStrategy: z.enum(["proactive", "balanced", "minimal"]).default("balanced"),
-  aiInteractionProfile: z.enum(["off", "assistive", "autonomous"]).default("assistive"),
+  // Preference metadata is never permission to run AI or autonomously execute care.
+  aiInteractionProfile: z.enum(["off", "assistive"]).default("assistive"),
   preferredLandingExperience: z.string().default(""),
   defaultSearchPreference: z.string().default(""),
   defaultReportPreference: z.string().default("")

@@ -201,3 +201,65 @@ describe("M4.1 consent-gated authorization (persisted-consent read-through)", ()
     expect(draft.versions[0]?.grantedDomains).toEqual(["telemedicine", "provider-data-sharing"]);
   });
 });
+
+describe("Stage 13 delegated authority safety boundaries", () => {
+  it("denies an otherwise permissive decision with the wrong relationship identity, patient, tenant or type", () => {
+    expect(decideAuthorizationWithPersistedConsent(base, grantedRecord()).status).toBe("allowed");
+    const relationship = base.relationship!;
+    const mismatches = [
+      { ...relationship, actorId: "another-guardian" },
+      { ...relationship, patientId: "another-patient" },
+      { ...relationship, organizationId: "another-tenant" },
+      { ...relationship, relationshipType: "clinical-proxy" as const }
+    ];
+    for (const mismatched of mismatches)
+      expect(
+        decideAuthorizationWithPersistedConsent(
+          { ...base, relationship: mismatched },
+          grantedRecord()
+        ).status
+      ).toBe("denied");
+  });
+  it("denies invalid time windows and authority at the exact expiry boundary", () => {
+    const relationship = base.relationship!;
+    for (const lifecycle of [
+      { ...relationship.lifecycle, effectiveDate: "not-a-date" },
+      { ...relationship.lifecycle, expiryDate: "not-a-date" },
+      { ...relationship.lifecycle, expiryDate: EVALUATED_AT }
+    ])
+      expect(
+        decideAuthorizationWithPersistedConsent(
+          { ...base, relationship: { ...relationship, lifecycle } },
+          grantedRecord()
+        ).status
+      ).toBe("denied");
+  });
+  it("denies conflicting inactive state and a recorded unresolved or rejected review", () => {
+    const relationship = base.relationship!;
+    expect(
+      decideAuthorizationWithPersistedConsent(
+        { ...base, relationshipStatus: "revoked" },
+        grantedRecord()
+      ).status
+    ).toBe("denied");
+    for (const outcome of ["manual-review-required", "rejected"] as const) {
+      const lifecycle = {
+        ...relationship.lifecycle,
+        reviewHistory: [
+          {
+            reviewId: "fixture-review",
+            reviewedAt: EVALUATED_AT,
+            reviewedByActorId: "independent-reviewer",
+            outcome
+          }
+        ]
+      };
+      expect(
+        decideAuthorizationWithPersistedConsent(
+          { ...base, relationship: { ...relationship, lifecycle } },
+          grantedRecord()
+        ).status
+      ).toBe("denied");
+    }
+  });
+});

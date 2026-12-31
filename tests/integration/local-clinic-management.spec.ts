@@ -41,7 +41,10 @@ describe.skipIf(!shouldRun)("synthetic partner clinic operations", () => {
     "NELYO_LOCAL_OPERATOR_MFA_KEY"
   ] as const;
   const savedEnv = Object.fromEntries(envKeys.map((k) => [k, process.env[k]]));
-  let ctx: ActingContext, readonlyCtx: ActingContext, foreignCtx: ActingContext;
+  let ctx: ActingContext,
+    reviewerCtx: ActingContext,
+    readonlyCtx: ActingContext,
+    foreignCtx: ActingContext;
   let staffAccount: string, outsiderAccount: string, foreignClinic: string, operatorTenant: string;
   let service: ReturnType<typeof createClinicManagementService>;
   let clinicId: string,
@@ -134,6 +137,7 @@ describe.skipIf(!shouldRun)("synthetic partner clinic operations", () => {
     process.env.NELYO_LOCAL_OPERATOR_TENANT = operatorTenant;
     process.env.NELYO_LOCAL_OPERATOR_MFA_KEY = randomBytes(32).toString("hex");
     ctx = await operator(operatorTenant, "operator", ["clinics.read", "clinics.manage"]);
+    reviewerCtx = await operator(operatorTenant, "reviewer", ["clinics.read", "clinics.manage"]);
     readonlyCtx = await operator(operatorTenant, "viewer", ["clinics.read"]);
     foreignCtx = await operator(foreignTenant, "foreign", ["clinics.read", "clinics.manage"]);
     staffAccount = (await personAccount("staff")).accountId;
@@ -158,6 +162,10 @@ describe.skipIf(!shouldRun)("synthetic partner clinic operations", () => {
       [orgs]
     );
     // No PHI, visits, or real fixtures touched. Remove only this test's refs.
+    await pool.query(
+      "DELETE FROM nelyo_tenancy.synthetic_clinic_facility_review WHERE organization_id=ANY($1::uuid[])",
+      [orgs]
+    );
     await pool.query(
       "DELETE FROM nelyo_tenancy.synthetic_clinic_staff WHERE organization_id=ANY($1::uuid[])",
       [orgs]
@@ -237,13 +245,15 @@ describe.skipIf(!shouldRun)("synthetic partner clinic operations", () => {
     ).toBe("conflict");
   });
   it("activates via versioned command, adds facility, prevents stale and duplicate mutations", async () => {
+    expect(await service.change(ctx, clinicId, { action: "activate", version })).toBe("conflict");
     const results = await Promise.all([
-      service.change(ctx, clinicId, { action: "activate", version }),
-      service.change(ctx, clinicId, { action: "activate", version })
+      service.change(reviewerCtx, clinicId, { action: "activate", version }),
+      service.change(reviewerCtx, clinicId, { action: "activate", version })
     ]);
     expect(results.filter((r) => r === "conflict")).toHaveLength(1);
     version = Number(record(results.find((r) => r !== "conflict")).version);
     expect(version).toBe(2);
+    expect((await service.detail(ctx, clinicId))?.reviewedAt).toBeInstanceOf(Date);
     const added = record(
       await service.change(ctx, clinicId, {
         action: "add-facility",
@@ -260,6 +270,70 @@ describe.skipIf(!shouldRun)("synthetic partner clinic operations", () => {
       })
     ).toBe("conflict");
     expect((await service.detail(ctx, clinicId))?.facilities).toHaveLength(2);
+    const site = String(added.facilityId);
+    expect((await service.detail(ctx, clinicId))?.facilities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: site, status: "suspended", reviewState: "pending" })
+      ])
+    );
+    expect(
+      await service.change(ctx, clinicId, {
+        action: "activate-facility",
+        version,
+        facilityId: site
+      })
+    ).toBe("conflict");
+    version = Number(
+      record(
+        await service.change(reviewerCtx, clinicId, {
+          action: "activate-facility",
+          version,
+          facilityId: site
+        })
+      ).version
+    );
+    expect((await service.detail(ctx, clinicId))?.facilities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: site, status: "active", reviewState: "active" })
+      ])
+    );
+    expect(
+      await service.change(reviewerCtx, clinicId, {
+        action: "suspend-facility",
+        version: version - 1,
+        facilityId: site
+      })
+    ).toBe("conflict");
+    version = Number(
+      record(
+        await service.change(ctx, clinicId, {
+          action: "suspend-facility",
+          version,
+          facilityId: site
+        })
+      ).version
+    );
+    expect((await service.detail(ctx, clinicId))?.facilities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: site, status: "suspended", reviewState: "suspended" })
+      ])
+    );
+    expect(
+      await service.change(ctx, clinicId, {
+        action: "activate-facility",
+        version,
+        facilityId: site
+      })
+    ).toBe("conflict");
+    version = Number(
+      record(
+        await service.change(reviewerCtx, clinicId, {
+          action: "activate-facility",
+          version,
+          facilityId: site
+        })
+      ).version
+    );
   });
   it("only assigns a least-scoped admin role to a synthetic unassigned staff fixture; manages status", async () => {
     expect(
@@ -474,11 +548,25 @@ describe.skipIf(!shouldRun)("synthetic partner clinic operations", () => {
     }
     const audit = (
       await pool.query(
-        "SELECT actor_account_ref,tenant_ref,command_name,outcome,safe_details FROM nelyo_foundation.audit_event WHERE command_name LIKE 'operations.synthetic-clinic.%' AND tenant_ref=$1 AND actor_account_ref=$2",
-        [operatorTenant, ctx.identity.accountId]
+        "SELECT actor_account_ref,tenant_ref,command_name,outcome,safe_details FROM nelyo_foundation.audit_event WHERE command_name LIKE 'operations.synthetic-clinic.%' AND tenant_ref=$1 AND actor_account_ref=ANY($2::text[])",
+        [operatorTenant, [ctx.identity.accountId, reviewerCtx.identity.accountId]]
       )
     ).rows;
-    expect(audit.filter((r) => r.outcome === "committed")).toHaveLength(11);
+    expect(audit.filter((r) => r.outcome === "committed")).toHaveLength(14);
+    expect(
+      audit.filter(
+        (r) =>
+          r.outcome === "committed" &&
+          r.command_name === "operations.synthetic-clinic.activate-facility"
+      )
+    ).toHaveLength(2);
+    expect(
+      audit.filter(
+        (r) =>
+          r.outcome === "committed" &&
+          r.command_name === "operations.synthetic-clinic.suspend-facility"
+      )
+    ).toHaveLength(1);
     expect(
       audit.some(
         (r) =>
@@ -565,7 +653,10 @@ describe.skipIf(!shouldRun)("synthetic partner clinic operations", () => {
       const created = (await create.json()).data;
       orgs.push(created.id);
       expect(created).toMatchObject({ state: "pending", version: 1 });
-      const activate = await request("/" + created.id, ctx.sessionId, {
+      expect(
+        (await request("/" + created.id, ctx.sessionId, { action: "activate", version: 1 })).status
+      ).toBe(409);
+      const activate = await request("/" + created.id, reviewerCtx.sessionId, {
         action: "activate",
         version: 1
       });

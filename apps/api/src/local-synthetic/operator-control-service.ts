@@ -46,6 +46,7 @@ export function createOperatorControlService(pool: Pool) {
         exceptionCounts: {
           open: 0,
           acknowledged: 0,
+          escalated: 0,
           resolved: 0,
           ...Object.fromEntries(aggregate.rows.map((r) => [r.state, r.count]))
         },

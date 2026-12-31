@@ -3,8 +3,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 type ClinicState = "pending" | "active" | "suspended";
-type Clinic = { id: string; fixtureCode: string; state: ClinicState; version: number };
-type Facility = { id: string; displayName: string; status: string };
+type Clinic = {
+  id: string;
+  fixtureCode: string;
+  state: ClinicState;
+  version: number;
+  reviewedAt: string | null;
+};
+type Facility = { id: string; displayName: string; status: string; reviewState?: string };
 type Staff = {
   membershipId: string;
   personId: string;
@@ -28,7 +34,7 @@ const field = { display: "block", maxWidth: 480, width: "100%" };
 const controls = { display: "flex", flexWrap: "wrap" as const, gap: 10, alignItems: "center" };
 function message(status: number) {
   if (status === 409)
-    return "The clinic changed or the action conflicts with its current state. Refresh and try again.";
+    return "The clinic changed, requires an independent reviewer, or the action conflicts with its current state. Refresh and try again.";
   if (status === 404 || status === 403 || status === 401)
     return "This clinic or action is unavailable to your account.";
   if (status === 400) return "Check the fixture code, reference or slot time.";
@@ -216,6 +222,10 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
     <section aria-labelledby="clinic-operations" style={{ marginBlock: 24 }}>
       <h2 id="clinic-operations">Partner clinics</h2>
       <p>
+        New synthetic clinic registrations require another authorized operator to review and
+        activate them. No real facility approval is implied.
+      </p>
+      <p>
         Manage synthetic clinic fixtures, facilities, non-clinical staff and appointment
         availability. No live partner or clinical credentials are created.
       </p>
@@ -297,6 +307,11 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
           <p>
             Status: <strong>{detail.state}</strong> · Version {detail.version}
           </p>
+          <p>
+            {detail.reviewedAt
+              ? "Independent fixture review recorded"
+              : "Independent fixture review not recorded"}
+          </p>
           <p style={{ overflowWrap: "anywhere" }}>Clinic reference: {detail.id}</p>
           {canManage && (
             <div style={controls}>
@@ -306,7 +321,7 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
                 </button>
               ) : (
                 <button disabled={disabled} onClick={() => change("activate")}>
-                  Activate clinic
+                  Review and activate clinic
                 </button>
               )}
             </div>
@@ -316,7 +331,25 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
             <ul>
               {detail.facilities.map((item) => (
                 <li key={item.id}>
-                  {item.displayName} — {item.status}
+                  {item.displayName} — {item.status} · Review: {item.reviewState ?? "legacy"}
+                  {canManage &&
+                    active &&
+                    ["pending", "suspended"].includes(item.reviewState ?? "") && (
+                      <button
+                        disabled={disabled}
+                        onClick={() => change("activate-facility", { facilityId: item.id })}
+                      >
+                        Independently approve site
+                      </button>
+                    )}
+                  {canManage && active && item.reviewState === "active" && (
+                    <button
+                      disabled={disabled}
+                      onClick={() => change("suspend-facility", { facilityId: item.id })}
+                    >
+                      Suspend site
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -340,7 +373,7 @@ export function ClinicPanel({ canManage }: { canManage: boolean }) {
                     disabled={disabled}
                   />
                 </label>
-                <button disabled={disabled}>Add facility</button>
+                <button disabled={disabled}>Submit facility for independent review</button>
               </form>
             )}
           </section>

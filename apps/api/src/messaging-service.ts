@@ -54,6 +54,18 @@ import type { AuthorizationPolicyDecisionDraft } from "./authorization-policy.js
  */
 
 const MESSAGE_RESOURCE = "message";
+// Exact-visit conversations have a narrower authorization epoch than generic
+// organization messaging; the clinical-release service alone mediates them.
+async function isVisitScopedThread(pool: Pool, threadId: string): Promise<boolean> {
+  return (
+    (
+      await pool.query(
+        "SELECT 1 FROM nelyo_consultation.synthetic_visit_message_thread WHERE thread_ref=$1",
+        [threadId]
+      )
+    ).rowCount === 1
+  );
+}
 
 export type MessageAccessContext = Omit<
   ResourceAccessRequest,
@@ -227,8 +239,13 @@ export async function postMessage(
     return { status: "denied", decision };
   }
 
+  if (await isVisitScopedThread(deps.pool, input.threadId)) return { status: "not-found" };
   const thread = await withClient(deps.pool, (client) => loadMessageThread(client, input.threadId));
-  if (!thread || thread.patientRef !== input.access.patientId) {
+  if (
+    !thread ||
+    thread.patientRef !== input.access.patientId ||
+    thread.organizationRef !== input.access.organizationId
+  ) {
     return { status: "not-found" };
   }
   if (thread.status !== "open") {
@@ -337,6 +354,10 @@ export async function markMessageAsRead(
     await rejectNonRecipient();
     return { status: "not-found" };
   }
+  if (await isVisitScopedThread(deps.pool, message.threadRef)) {
+    await rejectNonRecipient();
+    return { status: "not-found" };
+  }
   const thread = await withClient(deps.pool, (client) =>
     loadMessageThread(client, message.threadRef)
   );
@@ -421,6 +442,7 @@ export async function closeMessageThread(
   input: CloseMessageThreadInput
 ): Promise<CloseMessageThreadOutcome> {
   const nowIso = (input.now?.() ?? new Date()).toISOString();
+  if (await isVisitScopedThread(deps.pool, input.threadId)) return { status: "not-found" };
   const thread = await withClient(deps.pool, (client) => loadMessageThread(client, input.threadId));
   if (!thread) {
     return { status: "not-found" };
@@ -520,8 +542,14 @@ export async function readMessageThread(
   if (decision.status !== "allowed") {
     return { status: "denied", decision };
   }
+  if (await isVisitScopedThread(deps.pool, input.threadId))
+    return { status: "not-found", decision };
   const thread = await withClient(deps.pool, (client) => loadMessageThread(client, input.threadId));
-  if (!thread || thread.patientRef !== input.access.patientId) {
+  if (
+    !thread ||
+    thread.patientRef !== input.access.patientId ||
+    thread.organizationRef !== input.access.organizationId
+  ) {
     return { status: "not-found", decision };
   }
   return { status: "allowed", thread, decision };

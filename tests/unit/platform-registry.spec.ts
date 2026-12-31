@@ -13,6 +13,7 @@ import {
   isKnownCapability,
   isKnownEvent,
   isWorkspaceComposable,
+  personaBehaviorSchema,
   resolveComposition,
   validatePlatformRegistry,
   workflowSchema
@@ -26,6 +27,15 @@ import {
 describe("platform registry (M8.3a)", () => {
   it("is internally coherent (schemas + cross-references)", () => {
     expect(validatePlatformRegistry()).toEqual([]);
+  });
+
+  it("cannot declare autonomous clinical or operational AI through persona preferences", () => {
+    expect(personaBehaviorSchema.safeParse({ aiInteractionProfile: "autonomous" }).success).toBe(
+      false
+    );
+    expect(personaBehaviorSchema.safeParse({ aiInteractionProfile: "assistive" }).success).toBe(
+      true
+    );
   });
 
   it("has a structured capability vocabulary (resource.action + domain + category + scope + tags)", () => {

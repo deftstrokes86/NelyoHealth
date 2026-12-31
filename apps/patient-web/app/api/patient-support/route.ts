@@ -4,7 +4,12 @@ import { nestApiBaseUrl } from "../../../src/lib/api-base";
 import { assertSameOrigin } from "../../../src/lib/csrf";
 import { SESSION_COOKIE_NAME } from "../../../src/lib/session-cookie";
 
-const kind = z.enum(["account-help", "identity-review-help", "lost-authenticator"]);
+const kind = z.enum([
+  "account-help",
+  "identity-review-help",
+  "lost-authenticator",
+  "service-complaint"
+]);
 const caseInput = z.object({ kind }).strict();
 const actionInput = z
   .object({

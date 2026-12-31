@@ -1309,7 +1309,15 @@ function evaluateRebacOutcome(
 
   const relationship = input.relationship;
 
-  if (!relationship || input.relationshipType === "none" || input.relationshipStatus === "none") {
+  if (
+    !relationship ||
+    input.relationshipType === "none" ||
+    input.relationshipStatus === "none" ||
+    relationship.relationshipType !== input.relationshipType ||
+    relationship.actorId !== input.actorId ||
+    relationship.patientId !== input.patientId ||
+    relationship.organizationId !== input.organizationId
+  ) {
     return {
       status: "denied",
       reasonCode: "relationship-missing"
@@ -1320,8 +1328,8 @@ function evaluateRebacOutcome(
   const effectiveAtMs = Date.parse(relationship.lifecycle.effectiveDate);
 
   if (
-    !Number.isNaN(effectiveAtMs) &&
-    !Number.isNaN(evaluatedAtMs) &&
+    !Number.isFinite(effectiveAtMs) ||
+    !Number.isFinite(evaluatedAtMs) ||
     evaluatedAtMs < effectiveAtMs
   ) {
     return {
@@ -1334,7 +1342,10 @@ function evaluateRebacOutcome(
     ? Date.parse(relationship.lifecycle.expiryDate)
     : Number.NaN;
 
-  if (!Number.isNaN(expiryAtMs) && !Number.isNaN(evaluatedAtMs) && evaluatedAtMs > expiryAtMs) {
+  if (
+    relationship.lifecycle.expiryDate !== undefined &&
+    (!Number.isFinite(expiryAtMs) || expiryAtMs <= effectiveAtMs || evaluatedAtMs >= expiryAtMs)
+  ) {
     return {
       status: "denied",
       reasonCode: "relationship-expired"
@@ -1342,6 +1353,7 @@ function evaluateRebacOutcome(
   }
 
   if (
+    input.relationshipStatus === "revoked" ||
     relationship.lifecycle.status === "revoked" ||
     Boolean(relationship.lifecycle.revocationInfo)
   ) {
@@ -1351,11 +1363,23 @@ function evaluateRebacOutcome(
     };
   }
 
-  if (relationship.lifecycle.status === "expired") {
+  if (input.relationshipStatus === "expired" || relationship.lifecycle.status === "expired") {
     return {
       status: "denied",
       reasonCode: "relationship-expired"
     };
+  }
+
+  if (relationship.lifecycle.status !== "active" || input.relationshipStatus !== "active") {
+    return { status: "denied", reasonCode: "relationship-missing" };
+  }
+  const latestReview = relationship.lifecycle.reviewHistory.at(-1);
+  if (
+    ["guardian", "clinical-proxy"].includes(relationship.relationshipType) &&
+    latestReview &&
+    latestReview.outcome !== "approved"
+  ) {
+    return { status: "denied", reasonCode: "relationship-missing" };
   }
 
   if (!relationship.lifecycle.permittedActions.includes(input.requestedAction)) {

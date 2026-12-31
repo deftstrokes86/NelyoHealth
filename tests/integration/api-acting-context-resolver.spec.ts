@@ -113,6 +113,32 @@ describe.skipIf(!shouldRun)("acting-context resolver integration (identity + ten
     expect(ctx.memberships[0].roleScopes[0].facilityIds).toEqual([facilityId]);
   });
 
+  it("removes facility-scoped authority immediately when the assigned site is suspended", async () => {
+    const session = await createSession(client, {
+      userAccountId: accountId,
+      expiresAtIso: new Date(Date.now() + 60000).toISOString(),
+      activeTenantId: orgId
+    });
+    await client.query("UPDATE nelyo_tenancy.facility SET status='suspended' WHERE id=$1", [
+      facilityId
+    ]);
+    try {
+      const ctx = await resolveActingContext(createPgActingContextPorts(pool), {
+        accountId,
+        sessionId: session.id
+      });
+      expect(ctx.activeTenantValid).toBe(true);
+      expect(ctx.persona.actorRoles).not.toContain("clinician");
+      expect(ctx.memberships[0]?.roleScopes.flatMap((r) => r.facilityIds)).not.toContain(
+        facilityId
+      );
+    } finally {
+      await client.query("UPDATE nelyo_tenancy.facility SET status='active' WHERE id=$1", [
+        facilityId
+      ]);
+    }
+  });
+
   it("derives the Personal workspace when the session has no active tenant", async () => {
     const session = await createSession(client, {
       userAccountId: accountId,

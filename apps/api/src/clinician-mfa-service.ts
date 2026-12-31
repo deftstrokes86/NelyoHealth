@@ -53,7 +53,13 @@ async function hasStaffRole(
   client: PoolClient,
   personId: string,
   tenantId: string,
-  role: "clinician" | "platform-admin" | "pharmacist" | "organization-admin" | "pharmacy-operations"
+  role:
+    | "clinician"
+    | "platform-admin"
+    | "pharmacist"
+    | "organization-admin"
+    | "pharmacy-operations"
+    | "lab-technician"
 ) {
   const org = await getOrganizationById(client, tenantId);
   if (org?.status !== "active") return false;
@@ -69,6 +75,13 @@ async function hasStaffRole(
     if (credential.rowCount !== 1) return false;
   }
 
+  if (role === "lab-technician") {
+    const credential = await client.query(
+      "SELECT 1 FROM nelyo_marketplace.synthetic_lab_staff s JOIN nelyo_marketplace.synthetic_lab_branch b ON b.branch_id=s.branch_id JOIN nelyo_identity.user_account a ON a.id=s.account_id WHERE a.person_id=$1 AND b.lab_org_id=$2 AND b.verified AND s.verified",
+      [personId, tenantId]
+    );
+    if (!credential.rowCount) return false;
+  }
   return (await listRoleAssignmentsForMembership(client, membership.id)).some(
     (a) => a.status === "active" && personaIdForRoleCode(a.roleCode) === role
   );
@@ -142,10 +155,53 @@ export function createLocalPharmacyAdminMfaService(pool: Pool) {
   return createStaffMfaService(pool, pharmacyMfaConfig(pool), "organization-admin");
 }
 
+export function createLocalLaboratoryMfaService(
+  pool: Pool,
+  role: "lab-technician" | "organization-admin"
+) {
+  const env = process.env,
+    tenantId = env.NELYO_LOCAL_LABORATORY_TENANT,
+    raw = env.NELYO_LOCAL_LABORATORY_MFA_KEY;
+  const enabled =
+    env.NELYO_LOCAL_DIAGNOSTICS === "1" &&
+    env.NELYO_DEPLOYMENT_ENV === "local" &&
+    !env.RENDER &&
+    pool.options.host === "127.0.0.1" &&
+    !pool.options.ssl &&
+    /^nelyohealth_synthetic_[a-z0-9_]+$/.test(pool.options.database ?? "") &&
+    [undefined, "127.0.0.1", "::1"].includes(env.HOST) &&
+    tenantId &&
+    tenantPattern.test(tenantId) &&
+    ![
+      env.NELYO_CLINICIAN_MFA_TENANT_ID,
+      env.NELYO_LOCAL_OPERATOR_TENANT,
+      env.NELYO_LOCAL_PHARMACY_TENANT
+    ].includes(tenantId) &&
+    raw &&
+    /^[0-9a-f]{64}$/i.test(raw) &&
+    ![
+      env.NELYO_CLINICIAN_MFA_KEY,
+      env.NELYO_PATIENT_MFA_KEY,
+      env.NELYO_LOCAL_OPERATOR_MFA_KEY,
+      env.NELYO_LOCAL_PHARMACY_MFA_KEY
+    ].some((v) => v?.toLowerCase() === raw.toLowerCase());
+  return createStaffMfaService(
+    pool,
+    enabled ? { tenantId, key: Buffer.from(raw, "hex") } : null,
+    role
+  );
+}
+
 function createStaffMfaService(
   pool: Pool,
   config: ReturnType<typeof clinicianMfaConfig>,
-  role: "clinician" | "platform-admin" | "pharmacist" | "organization-admin" | "pharmacy-operations"
+  role:
+    | "clinician"
+    | "platform-admin"
+    | "pharmacist"
+    | "organization-admin"
+    | "pharmacy-operations"
+    | "lab-technician"
 ) {
   const deps = {
     transaction: new PgTransactionAdapter(pool),
@@ -164,7 +220,7 @@ function createStaffMfaService(
   function command(action: string, accountId: string, tenantId: string) {
     const id = randomUUID();
     return {
-      name: `identity.${role === "clinician" ? "clinician" : role === "pharmacist" ? "pharmacist" : role === "organization-admin" ? "pharmacy-admin" : role === "pharmacy-operations" ? "pharmacy-operations" : "operator"}-mfa.${action}`,
+      name: `identity.${role === "clinician" ? "clinician" : role === "pharmacist" ? "pharmacist" : role === "organization-admin" ? "pharmacy-admin" : role === "pharmacy-operations" ? "pharmacy-operations" : role === "lab-technician" ? "laboratory" : "operator"}-mfa.${action}`,
       action,
       aggregateId: accountId,
       actor: {
@@ -191,7 +247,8 @@ function createStaffMfaService(
         password.length > 128 ||
         ((role === "pharmacist" ||
           role === "organization-admin" ||
-          role === "pharmacy-operations") &&
+          role === "pharmacy-operations" ||
+          role === "lab-technician") &&
           !email.toLowerCase().endsWith("@example.invalid"))
       )
         return null;

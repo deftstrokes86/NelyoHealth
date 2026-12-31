@@ -1,0 +1,5 @@
+# Stage 26 — bounded caregiver accessibility and Nigeria-time checkpoint
+
+A local caregiver workspace previously inherited a nested main landmark and displayed appointment timestamps in the browser's timezone. The workspace now has a single main landmark, a named section, a status description attached to its recipient control, and explicit West Africa Time (Africa/Lagos). Failed verification clears the displayed recipients and appointment events instead of retaining data from a stale response.
+
+Three focused unit checks passed, including a UTC-to-WAT date rollover; database and API builds, patient web type-check and production build passed. Actual authenticated browser rehearsal in an America/New_York browser timezone confirmed one main landmark, WAT timestamps, status association, mobile layout and immediate server denial after consent or relationship revocation. This is a scoped improvement, not sitewide accessibility certification, complete localization, validated translations or live partner training.

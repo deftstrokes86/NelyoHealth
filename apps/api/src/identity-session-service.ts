@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import type { AuthenticationEvent, Session, UserAccount } from "@nelyohealth/domain";
 import {
@@ -107,43 +108,59 @@ export function createPgIdentitySessionPorts(pool: Pool): IdentitySessionPorts {
           client.release();
         }
       }),
-    createSession: (input) =>
-      pool.connect().then(async (client) => {
-        try {
-          // This production port is password-backed; no unverified session issuance.
-          if (!input.expectedPasswordHash) return null;
-          await client.query("BEGIN");
-          try {
-            const valid = await lockAccountForPasswordSession(
-              client,
-              input.userAccountId,
-              input.expectedPasswordHash
-            );
-            const proof =
-              valid && !input.activeTenantId
-                ? await verifyPatientFactorForLogin(
-                    client,
-                    input.userAccountId,
-                    input.patientTotpCode
-                  )
-                : "none";
-            const session =
-              valid && proof !== "denied"
-                ? await createSession(client, {
-                    ...input,
-                    authLevel: proof === "verified" ? "elevated" : input.authLevel
-                  })
-                : null;
-            await client.query("COMMIT");
-            return session;
-          } catch (error) {
-            await client.query("ROLLBACK");
-            throw error;
+    createSession: async (input) => {
+      // The password-backed path must enforce current credentials and MFA under the same transaction and audit.
+      if (!input.expectedPasswordHash) return null;
+      const expectedPasswordHash = input.expectedPasswordHash;
+      const requestId = randomUUID();
+      const { result } = await runTransactionalCommand({
+        transaction,
+        outbox,
+        auditSink,
+        externalCallPolicy,
+        command: {
+          name: "identity.session.password-login",
+          action: "password-login",
+          aggregateId: input.userAccountId,
+          actor: {
+            accountRef: input.userAccountId,
+            personaKind: input.activeTenantId ? "staff" : "personal",
+            actorRole: input.activeTenantId ? "clinician" : "patient",
+            tenantRef: input.activeTenantId ?? null
+          },
+          safeContext: {
+            requestId,
+            correlationId: requestId,
+            idempotencyKey: requestId,
+            operationTag: "identity.session.password-login"
           }
-        } finally {
-          client.release();
+        },
+        work: async ({ client }) => {
+          const valid = await lockAccountForPasswordSession(
+            client,
+            input.userAccountId,
+            expectedPasswordHash
+          );
+          const proof =
+            valid && !input.activeTenantId
+              ? await verifyPatientFactorForLogin(
+                  client,
+                  input.userAccountId,
+                  input.patientTotpCode
+                )
+              : "none";
+          const session =
+            valid && proof !== "denied"
+              ? await createSession(client, {
+                  ...input,
+                  authLevel: proof === "verified" ? "elevated" : input.authLevel
+                })
+              : null;
+          return { result: session, audit: { outcome: session ? "committed" : "denied" } };
         }
-      }),
+      });
+      return result;
+    },
     elevateSession: (sessionId) =>
       pool.connect().then(async (client) => {
         try {

@@ -5,7 +5,8 @@ import { useEffect, useState, type FormEvent } from "react";
 const labels = {
   "account-help": "Account assistance",
   "identity-review-help": "Identity review assistance",
-  "lost-authenticator": "Lost authenticator assistance"
+  "lost-authenticator": "Lost authenticator assistance",
+  "service-complaint": "Fictional service complaint routing"
 };
 type Kind = keyof typeof labels;
 type Case = {
@@ -81,7 +82,8 @@ export function PatientSupport() {
       <p>
         Use this screen only while signed in. If you have lost access to your account, a separate
         secure recovery process is required and is not available in this rehearsal. These requests
-        cannot unlock accounts.
+        cannot unlock accounts. A fictional service complaint is routed to an operator;
+        acknowledgement of the handoff does not resolve a real complaint.
       </p>
       <form onSubmit={request} className="my-4 flex flex-col gap-3">
         <label>

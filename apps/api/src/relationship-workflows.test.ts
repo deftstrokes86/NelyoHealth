@@ -101,7 +101,9 @@ describe("relationship workflow service", () => {
       });
 
       expect(approved.relationshipType).toBe(relationshipType);
-      expect(approved.lifecycle.status).toBe("active");
+      expect(approved.lifecycle.status).toBe(
+        ["guardian", "clinical-proxy"].includes(relationshipType) ? "none" : "active"
+      );
     }
   });
 
@@ -146,5 +148,81 @@ describe("relationship workflow service", () => {
 
     const afterExpiry = workflows.getRelationship("rel-expire");
     expect(afterExpiry?.lifecycle.status).toBe("expired");
+  });
+});
+
+describe("guardian and clinical proxy synthetic review safety", () => {
+  it("keeps self-attested authority and subject self-review pending", () => {
+    const flows = new RelationshipWorkflowService(new InMemoryRelationshipRepository());
+    for (const kind of ["guardian", "clinical-proxy"] as const) {
+      flows.createRelationship({ relationship: createPendingRelationship(kind, kind) });
+      expect(
+        flows.reviewRelationship({
+          relationshipId: kind,
+          reviewedByActorId: "reviewer-1",
+          reviewedAt: "2026-01-02T00:00:00Z",
+          outcome: "approved"
+        }).lifecycle.status
+      ).toBe("none");
+      flows.verifyRelationship({
+        relationshipId: kind,
+        verificationMethod: "legal-document",
+        verifiedByActorId: "verifier-1",
+        verifiedAt: "2026-01-02T01:00:00Z"
+      });
+      flows.addSupportingDocument({
+        relationshipId: kind,
+        document: {
+          documentId: "fixture-only-evidence",
+          documentType: "fixture",
+          addedAt: "2026-01-02T01:00:00Z",
+          addedByActorId: "verifier-1"
+        }
+      });
+      expect(
+        flows.reviewRelationship({
+          relationshipId: kind,
+          reviewedByActorId: "actor-1",
+          reviewedAt: "2026-01-03T00:00:00Z",
+          outcome: "approved"
+        }).lifecycle.status
+      ).toBe("none");
+      expect(
+        flows.reviewRelationship({
+          relationshipId: kind,
+          reviewedByActorId: "independent-reviewer",
+          reviewedAt: "2026-01-03T01:00:00Z",
+          outcome: "approved"
+        }).lifecycle.status
+      ).toBe("active");
+      expect(
+        flows.reviewRelationship({
+          relationshipId: kind,
+          reviewedByActorId: "independent-reviewer",
+          reviewedAt: "2026-01-04T00:00:00Z",
+          outcome: "manual-review-required"
+        }).lifecycle.status
+      ).toBe("none");
+    }
+  });
+  it("cannot silently renew revoked authority or resurrect expired authority", () => {
+    const flows = new RelationshipWorkflowService(new InMemoryRelationshipRepository());
+    flows.createRelationship({
+      relationship: {
+        ...createPendingRelationship("revoked-proxy", "clinical-proxy"),
+        lifecycle: {
+          ...createPendingRelationship("revoked-proxy", "clinical-proxy").lifecycle,
+          status: "revoked"
+        }
+      }
+    });
+    expect(
+      flows.reviewRelationship({
+        relationshipId: "revoked-proxy",
+        reviewedByActorId: "independent-reviewer",
+        reviewedAt: "2026-01-04T00:00:00Z",
+        outcome: "approved"
+      }).lifecycle.status
+    ).toBe("revoked");
   });
 });

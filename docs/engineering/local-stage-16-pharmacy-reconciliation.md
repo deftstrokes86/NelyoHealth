@@ -1,0 +1,9 @@
+# Stage 16 — synthetic pharmacy inventory reconciliation checkpoint
+
+The existing FEFO, batch expiry/quarantine, reservations, transfer receiving/return and stocktake workflow is retained. New availability and fulfilment checks reconcile aggregate on-hand/reserved to all batch totals, active batch hold allocations and append-only movement quantities. A divergence produces a branch-scoped review-required alert and zero available stock; it is not silently repaired. Existing historical unverified opening lots remain quarantined and unsellable with no invented movement history. Reservation eligibility, exact allocated stock and pre-dispense recheck share the integrity expression. Migration 0069 indexes the lookups and prevents movement update/delete.
+
+The provider inventory screen displays and filters reconciliation-required stock without exposing additional patient, supplier or payment data. The fictional delivery and pickup workflows remain local fixtures; no external carrier, medicine delivery, prescription or pharmacy was activated.
+
+Evidence: negative-first existing workflow reproduced the missing reconciliation signal. Final PostgreSQL tests (seven across pharmacy inventory and prescription) passed, including full FEFO/stocktake/transfer/return baseline, deliberate synthetic aggregate and movement discrepancy, blocked new quote/reservation, blocked dispense after simulated payment, restored consistent dispense and immutable movement history. 55 migrations applied; 0069 rolled back/reapplied. Database build, API and provider typechecks, outbox, tenant and secret gates passed.
+
+Remaining: actual stock records, approved supplier and pharmacy credentials, source-ledger migration/physical-count reconciliation, authorized carrier integration, real financial settlement, data protection and pharmacy/clinical operations review. No real stock or clinical data was used.

@@ -27,6 +27,7 @@ const decisions = {
   reject: { from: "submitted", to: "rejected", reason: "fixture-ineligible" },
   approve: { from: "submitted", to: "approved", reason: "fixture-verified" },
   suspend: { from: "approved", to: "suspended", reason: "fixture-compliance-suspension" },
+  expire: { from: "approved", to: "suspended", reason: "fixture-credential-expired" },
   reinstate: { from: "suspended", to: "approved", reason: "fixture-compliance-cleared" }
 } as const;
 type State = "submitted" | "needs-information" | "rejected" | "approved" | "suspended";
@@ -38,6 +39,7 @@ type Result = {
   credentialRef: string;
   specialty: Specialty;
   updatedAt: Date;
+  credentialExpiredAt: Date | null;
 };
 type AppRow = Result & {
   account_id: string;
@@ -47,7 +49,7 @@ type AppRow = Result & {
 };
 type ChangeResult = Result | null | "invalid" | "conflict";
 const publicColumns =
-  'id,state,version,credential_ref AS "credentialRef",specialty,updated_at AS "updatedAt"';
+  'id,state,version,credential_ref AS "credentialRef",specialty,updated_at AS "updatedAt",credential_expired_at AS "credentialExpiredAt"';
 const internalColumns = publicColumns + ",account_id,person_id,membership_id,role_assignment_id";
 
 function configuredScope(pool: Pool) {
@@ -95,7 +97,8 @@ function publicResult(row: AppRow): Result {
     version: row.version,
     credentialRef: row.credentialRef,
     specialty: row.specialty,
-    updatedAt: row.updatedAt
+    updatedAt: row.updatedAt,
+    credentialExpiredAt: row.credentialExpiredAt
   };
 }
 async function targetActive(db: ClientBase, target: string, lock = false) {
@@ -376,7 +379,7 @@ export function createClinicianOnboardingService(pool: Pool) {
             });
             membershipId = membership.id;
             roleId = role.id;
-          } else if (action === "suspend" || action === "reinstate") {
+          } else if (action === "suspend" || action === "expire" || action === "reinstate") {
             // Only change the dedicated membership created by this workflow.
             // Lock membership before slot rows; availability provisioning takes the same lock.
             const membership = await client.query<{ status: string }>(
@@ -399,7 +402,7 @@ export function createClinicianOnboardingService(pool: Pool) {
             );
             if (membership.rowCount !== 1 || !ownerRole)
               return noop("conflict", "membership-state-conflict");
-            if (action === "suspend") {
+            if (action === "suspend" || action === "expire") {
               if (membership.rows[0].status !== "active" || ownerRole.status !== "active")
                 return noop("conflict", "membership-state-conflict");
               // Remove all clinical capacities (including historic role aliases)
@@ -447,7 +450,7 @@ export function createClinicianOnboardingService(pool: Pool) {
                   [membershipId, scope.target]
                 );
             }
-            if (action === "suspend") {
+            if (action === "suspend" || action === "expire") {
               await client.query(
                 `UPDATE nelyo_identity.session SET status='revoked',updated_at=NOW(),revoked_at=NOW()
                    WHERE user_account_id=$1 AND active_tenant_id=$2 AND status='active'`,
@@ -468,9 +471,10 @@ export function createClinicianOnboardingService(pool: Pool) {
           }
           const updated = await client.query<AppRow>(
             `UPDATE nelyo_foundation.synthetic_clinician_application SET state=$3,version=version+1,
-               membership_id=$4,role_assignment_id=$5,updated_at=NOW()
+               membership_id=$4,role_assignment_id=$5,updated_at=NOW(),
+               credential_expired_at=CASE WHEN $8='expire' THEN NOW() WHEN $8='reinstate' THEN NULL ELSE credential_expired_at END
                WHERE tenant_id=$1 AND id=$2 AND version=$6 AND state=$7 RETURNING ${internalColumns}`,
-            [scope.target, id, step.to, membershipId, roleId, input.version, step.from]
+            [scope.target, id, step.to, membershipId, roleId, input.version, step.from, action]
           );
           if (!updated.rows[0]) throw new Error("Locked application update failed");
           await client.query(

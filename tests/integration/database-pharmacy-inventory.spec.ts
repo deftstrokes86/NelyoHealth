@@ -599,6 +599,92 @@ describe.skipIf(process.env.NELYO_RUN_DB_INTEGRATION !== "1")(
           "conflict"
         );
         expect((await invRow(near)).reserved).toBe(2);
+        // A reconciliation defect must not be silently trusted or repaired by discovery.
+        expect(await receipt("SYN-INTEGRITY", later(120), 3)).toEqual({ state: "received" });
+        const integrityRx = await rx(p.person);
+        const integrityOffers = await svc.discover(p.ctx, integrityRx, 0, 0, true);
+        if (!Array.isArray(integrityOffers)) throw Error("Integrity fixture offer unavailable");
+        const integrityOffer = integrityOffers.find(
+          (offer) => offer.providerDisplayName === "SYN-Near"
+        )!;
+        expect(integrityOffer).toBeDefined();
+        expect((await svc.advancedInventory(opsCtx, near))?.stock).toEqual(
+          expect.arrayContaining([expect.objectContaining({ id: src, reconciliation: "matched" })])
+        );
+        const beforeMismatch = await invRow(near);
+        await db.query(
+          "UPDATE nelyo_marketplace.synthetic_inventory SET on_hand=on_hand+1 WHERE inventory_id=$1",
+          [src]
+        );
+        expect((await svc.advancedInventory(opsCtx, near))?.stock).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ id: src, reconciliation: "review-required", available: 0 })
+          ])
+        );
+        expect(await svc.reserve(p.ctx, integrityOffer.token, "pickup")).toBe("conflict");
+        const blocked = await svc.discover(p.ctx, integrityRx, 0, 0, true);
+        expect(
+          Array.isArray(blocked) &&
+            blocked.some((offer) => offer.providerDisplayName === "SYN-Near")
+        ).toBe(false);
+        expect((await invRow(near)).on_hand).toBe(beforeMismatch.on_hand + 1);
+        await db.query(
+          "UPDATE nelyo_marketplace.synthetic_inventory SET on_hand=$2 WHERE inventory_id=$1",
+          [src, beforeMismatch.on_hand]
+        );
+        const lot = await lotRow("SYN-INTEGRITY", src);
+        await expect(
+          db.query(
+            "UPDATE nelyo_marketplace.synthetic_batch_movement SET quantity_delta=0 WHERE batch_id=$1",
+            [lot.batch_id]
+          )
+        ).rejects.toThrow("append-only");
+        await db.query(
+          "UPDATE nelyo_marketplace.synthetic_inventory_batch SET on_hand=on_hand+1 WHERE batch_id=$1",
+          [lot.batch_id]
+        );
+        await db.query(
+          "UPDATE nelyo_marketplace.synthetic_inventory SET on_hand=on_hand+1 WHERE inventory_id=$1",
+          [src]
+        );
+        // Even matching aggregate and batch counts do not excuse a missing movement.
+        expect((await svc.advancedInventory(opsCtx, near))?.stock).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ id: src, reconciliation: "review-required", available: 0 })
+          ])
+        );
+        await db.query(
+          "UPDATE nelyo_marketplace.synthetic_inventory_batch SET on_hand=$2 WHERE batch_id=$1",
+          [lot.batch_id, lot.on_hand]
+        );
+        await db.query(
+          "UPDATE nelyo_marketplace.synthetic_inventory SET on_hand=$2 WHERE inventory_id=$1",
+          [src, beforeMismatch.on_hand]
+        );
+        // Recheck the same reconciliation invariant after payment and before dispense.
+        const cleanHold = await holdFor(await rx(p.person)),
+          cleanOrder = await submit(cleanHold);
+        expect(await svc.pharmacyOrder(pharmacist.ctx, near, cleanOrder, "accept", 1)).toEqual({
+          state: "accepted"
+        });
+        expect(await svc.patientOrder(p.ctx, cleanHold, "fixture-pay", 2)).toMatchObject({
+          state: "fixture-paid"
+        });
+        const beforeDispenseDrift = await invRow(near);
+        await db.query(
+          "UPDATE nelyo_marketplace.synthetic_inventory SET on_hand=on_hand+1 WHERE inventory_id=$1",
+          [src]
+        );
+        expect(await svc.pharmacyOrder(pharmacist.ctx, near, cleanOrder, "dispense", 3)).toBe(
+          "conflict"
+        );
+        await db.query(
+          "UPDATE nelyo_marketplace.synthetic_inventory SET on_hand=$2 WHERE inventory_id=$1",
+          [src, beforeDispenseDrift.on_hand]
+        );
+        expect(await svc.pharmacyOrder(pharmacist.ctx, near, cleanOrder, "dispense", 3)).toEqual({
+          state: "dispensed"
+        });
         expect(
           await adv(opsCtx, near, { action: "supplier-disable", supplierId: supplier })
         ).toEqual({ state: "disabled" });
