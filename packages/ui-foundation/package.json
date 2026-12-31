@@ -10,7 +10,8 @@
       "types": "./lib/index.d.ts",
       "import": "./lib/index.js"
     },
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./professional-entry.css": "./src/professional-entry.css"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
