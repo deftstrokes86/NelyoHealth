@@ -1,0 +1,22 @@
+{
+  "reviewOnly": true,
+  "localEvidenceComplete": true,
+  "tests": {
+    "unit": {
+      "files": 41,
+      "passed": 318
+    },
+    "integration": {
+      "files": 54,
+      "passed": 239
+    },
+    "contract": {
+      "files": 2,
+      "passed": 7
+    }
+  },
+  "recoveryPassed": true,
+  "missingBrowsers": [],
+  "pilotVerdict": "PILOT-NO-GO",
+  "mainMergeAuthorized": false
+}
