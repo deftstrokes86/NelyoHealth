@@ -64,14 +64,10 @@ Do not require every task to read every Phase 0 document unless the task touches
 - State transitions must use domain workflows.
 - Callbacks must be authenticated and idempotent.
 
-## Manual Git Rule
-
-- Codex must never commit, push, merge, tag, release, or deploy.
-- Codex must never alter GitHub repository settings.
-- Codex may trigger or re-run GitHub Actions workflows when explicitly requested by the human owner.
-- Codex may inspect Git state with read-only commands.
-- The human owner performs every repository-changing Git and GitHub write.
-- Codex may provide a suggested commit message.
+## Git publishing rule
+- Codex may commit and publish tested NelyoHealth changes when the owner explicitly authorizes the work.
+- Target `main` through the normal protected-branch workflow and existing permissions.
+- Do not change or disable branch protection, required checks, or repository access settings. Production deployment remains separately approved.
 
 ## Completion Requirements
 
